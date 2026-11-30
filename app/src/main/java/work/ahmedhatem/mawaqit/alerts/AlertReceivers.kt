@@ -60,13 +60,15 @@ class AlertReceiver : BroadcastReceiver() {
                 val from = maxOf(now, alert?.let { Instant.ofEpochMilli(it.atMillis) } ?: Instant.EPOCH)
                 val outcome = runCatching { AlertPlanning.run(context, from, alert) }
                 if (alert == null) Log.w(TAG, "Alarm fired with a damaged alert; nothing shown")
-                // Counted from the moment of showing, and each notification goes away at the next prayer time (never sooner than
-                // the minimum). If the saved settings could not be read, the default place is used so it still goes away.
-                val expiresAt = AlertScheduler.expiryAfter(from, outcome.getOrNull()?.settings ?: Settings())
+                // `from` is only where planning starts. The words and the expiry count from the moment of showing, which is
+                // after planning (it waited for the lock and read the stores). Each notification goes away at the next prayer
+                // time (never sooner than the minimum); if the saved settings could not be read, the default place is used.
+                val shownAt = Instant.now()
+                val expiresAt = AlertScheduler.expiryAfter(shownAt, outcome.getOrNull()?.settings ?: Settings())
                 // The fired alert is dropped only when the saved answers say its question was already answered.
                 val firedToShow = alert.takeIf { outcome.getOrNull()?.firedStillWanted ?: true }
                 for (a in listOfNotNull(firedToShow) + (outcome.getOrNull()?.companions ?: emptyList())) {
-                    if (!AlertNotifications.show(context, a, from, expiresAt)) Log.w(TAG, "Notifications are not allowed; alert ${a.ruleId} not shown")
+                    if (!AlertNotifications.show(context, a, shownAt, expiresAt)) Log.w(TAG, "Notifications are not allowed; alert ${a.ruleId} not shown")
                 }
                 (outcome.exceptionOrNull() ?: outcome.getOrNull()?.plan?.exceptionOrNull())?.let { throw it }
             } finally {
