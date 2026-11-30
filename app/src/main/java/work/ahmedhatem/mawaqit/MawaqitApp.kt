@@ -34,9 +34,9 @@ class MawaqitApp : Application() {
             var first = true
             combine(alerts.rules, alerts.prayed, settingsStore(this@MawaqitApp).settings) { _, _, _ -> }
                 .collectLatest {
-                    val catchUp = first
+                    // The flag is cleared only when the catch-up finished: a newer change can cancel this one halfway.
+                    rescheduleFromStores(this@MawaqitApp, catchUp = first)
                     first = false
-                    rescheduleFromStores(this@MawaqitApp, catchUp = catchUp)
                 }
         }
     }

@@ -138,4 +138,16 @@ class AlertStoreTest {
         assertEquals(SaveResult.SAVED, store.markHandled(earlier))
         assertEquals(earlier, store.handledUntil.first())
     }
+
+    @Test
+    fun forwardOnlyMarkingNeverMovesTheHandledMomentBack() = runBlocking {
+        val store = AlertStore(dataStore())
+        val newer = java.time.Instant.ofEpochMilli(2_000_000)
+        val older = java.time.Instant.ofEpochMilli(1_000_000)
+        assertEquals(SaveResult.SAVED, store.markHandled(older, onlyForward = true))
+        assertEquals(older, store.handledUntil.first())
+        store.markHandled(newer)
+        assertEquals(SaveResult.SAVED, store.markHandled(older, onlyForward = true))
+        assertEquals(newer, store.handledUntil.first())
+    }
 }

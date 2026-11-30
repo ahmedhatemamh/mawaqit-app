@@ -51,6 +51,8 @@ object AlertNotifications {
             .setCategory(if (alarm) Notification.CATEGORY_ALARM else Notification.CATEGORY_REMINDER)
             .setPriority(if (alarm) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
+            // The same alert shown twice (a late alarm and the catch-up at start) updates quietly instead of ringing again.
+            .setOnlyAlertOnce(true)
             .apply { expiresAt?.let { setTimeoutAfter(Duration.between(now, it).toMillis().coerceAtLeast(1)) } }
             .build()
         @Suppress("MissingPermission") // checked above with areNotificationsEnabled()

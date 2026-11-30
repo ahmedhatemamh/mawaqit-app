@@ -50,8 +50,11 @@ class AlertStore(
         p[PRAYED] = AlertCodec.encodePrayed(kept)
     }
 
-    /** Sets (not only moves forward) the moment alerts are handled up to, so a clock set back cannot hide later alerts. */
-    suspend fun markHandled(at: Instant): SaveResult = write { it[HANDLED_UNTIL] = at.toEpochMilli().toString() }
+    /** Sets the moment alerts are handled up to. By default it can move back, so a clock set back cannot hide later alerts; with [onlyForward] an older value never replaces a newer one (a receiver that finished late must not undo a newer catch-up). */
+    suspend fun markHandled(at: Instant, onlyForward: Boolean = false): SaveResult = write {
+        val saved = it[HANDLED_UNTIL]?.toLongOrNull()
+        if (!onlyForward || saved == null || saved < at.toEpochMilli()) it[HANDLED_UNTIL] = at.toEpochMilli().toString()
+    }
 
     private fun <T> readFlow(read: (Preferences) -> T): Flow<T> = flow { emitAll(store.data.map(read)) }
         .retryWhen { cause, attempt ->

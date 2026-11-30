@@ -116,7 +116,7 @@ class AlertScheduler(private val backend: AlarmBackend) {
         private const val FAR_LOOK_AHEAD_DAYS = 400
         private const val NEAR_LOOK_AHEAD_DAYS = 2
 
-        /** More than the rules can ever put on one minute (3 per kind and side for each of the 7 times). */
+        /** More than the rules can put on one minute or in the two-hour overdue window (3 per kind and side for each of the 7 times). */
         private const val MAX_SIMULTANEOUS = 100
     }
 }

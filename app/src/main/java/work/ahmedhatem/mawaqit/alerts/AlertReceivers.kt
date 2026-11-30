@@ -53,19 +53,15 @@ object AlertPlanning {
         val companions = fired?.let { scheduler.companionsOf(it, rules, settings, prayed, until = now) } ?: emptyList()
         val wanted = fired == null || !scheduler.isAnswered(fired, prayed)
         val overdue = if (fired == null && catchUp && handled != null) scheduler.overdue(rules, settings, prayed, handled, now) else emptyList()
-        Outcome(
-            settings, wanted, companions,
-            runCatching {
-                val plan = scheduler.reschedule(rules, settings, prayed, now)
-                if (fired == null && (!catchUp || handled == null)) check(alerts.markHandled(now) == SaveResult.SAVED) { "Could not save the handled moment" }
-                plan
-            },
-            overdue,
-        )
+        val planned = runCatching { scheduler.reschedule(rules, settings, prayed, now) }
+        // Marked even when setting the alarm failed, or the next catch-up would show alerts this change meant to leave out.
+        val marked = if (fired == null && (!catchUp || handled == null)) runCatching { check(alerts.markHandled(now) == SaveResult.SAVED) { "Could not save the handled moment" } } else Result.success(Unit)
+        Outcome(settings, wanted, companions, if (planned.isFailure) planned else marked.fold({ planned }, { Result.failure(it) }), overdue)
     }
 
     /** Remembers that alerts up to [at] were handled. Called after they were shown, so a crash in between shows them again instead of losing them. */
-    suspend fun markHandled(context: Context, at: Instant): SaveResult = lock.withLock { alertStore(context.applicationContext).markHandled(at) }
+    suspend fun markHandled(context: Context, at: Instant, onlyForward: Boolean = false): SaveResult =
+        lock.withLock { alertStore(context.applicationContext).markHandled(at, onlyForward) }
 }
 
 /**
@@ -117,7 +113,7 @@ class AlertReceiver : BroadcastReceiver() {
                     if (!AlertNotifications.show(context, a, shownAt, expiresAt)) Log.w(TAG, "Notifications are not allowed; alert ${a.ruleId} not shown")
                 }
                 // The alerts are shown; now remember it, so the next catch-up does not show them again.
-                val marked = runCatching { check(AlertPlanning.markHandled(context, from) == SaveResult.SAVED) { "Could not save the handled moment" } }
+                val marked = runCatching { check(AlertPlanning.markHandled(context, from, onlyForward = true) == SaveResult.SAVED) { "Could not save the handled moment" } }
                 (outcome.exceptionOrNull() ?: outcome.getOrNull()?.plan?.exceptionOrNull() ?: marked.exceptionOrNull())?.let { throw it }
             } finally {
                 pending.finish()
