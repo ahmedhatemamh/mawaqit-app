@@ -27,6 +27,8 @@ Read STATUS.md first in every session.
 - One topic per branch, named for it. Big or sensitive changes via PR; small ones (docs, config) direct.
 - Never `git add -A`; add paths by name.
 - Merge and release only on Ahmed's explicit order.
+- No merge on "green and clean" alone: send Ahmed a full decision card first (what changes, files, checks on the last commit, CodeRabbit thread state, guard files/STATUS) (DEC-044, 2026-11-30).
+- No merge while CodeRabbit is still reviewing, even if it asked for comments and I fixed them. Merge only after CodeRabbit finished reviewing the last commit with no new comments (DEC-046, Ahmed's order 2026-11-30).
 
 ## CodeRabbit
 - Request with plain `@coderabbitai review` only, and only when all checks are green and the PR is complete.
@@ -58,7 +60,7 @@ Read STATUS.md first in every session.
 - One active session only; others read-only.
 
 ## Standing rules
-- Full list of the adopted working rules (reply format, PR flow, auto-merge for non-guard PRs, guard files): `docs/standing-rules.md`. Read it at the start of every session. Added 2026-11-23 by Ahmed's order.
+- Full list of the adopted working rules (reply format, PR flow, merge rules, guard files): `docs/standing-rules.md`. Read it at the start of every session. Added 2026-11-23 by Ahmed's order.
 
 ## Decision log
 - `docs/decisions-log.md` is the record of Ahmed's decisions (DEC-001, DEC-002, ...). Append at the end only; never edit or delete an old entry except its "الحالة" line, and when a decision changes write a new DEC and mark the old one "اتلغى بـ DEC-0xx".
