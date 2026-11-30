@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import work.ahmedhatem.mawaqit.settings.SaveResult
 import work.ahmedhatem.mawaqit.settings.Settings
 import work.ahmedhatem.mawaqit.settings.settingsStore
 
@@ -22,24 +23,68 @@ import work.ahmedhatem.mawaqit.settings.settingsStore
 object AlertPlanning {
     private val lock = Mutex()
 
-    /** [companions] are the alerts due together with the fired one; they are found before the alarm is set, so a failure to set it does not lose them. */
-    class Outcome(val settings: Settings, val firedStillWanted: Boolean, val companions: List<FiredAlert>, val plan: Result<Plan>)
+    /**
+     * [companions] are the alerts due together with the fired one; they are found before the alarm is set, so a failure to
+     * set it does not lose them. [overdue] are alerts that never reached the user (see [AlertScheduler.overdue]); only a
+     * catching-up plan fills it.
+     */
+    class Outcome(
+        val settings: Settings,
+        val firedStillWanted: Boolean,
+        val companions: List<FiredAlert>,
+        val plan: Result<Plan>,
+        val overdue: List<FiredAlert> = emptyList(),
+    )
 
-    suspend fun run(context: Context, now: Instant, fired: FiredAlert?): Outcome = lock.withLock {
+    /**
+     * [catchUp] is true when the app starts or the phone says the alarm may have been lost (restart, update, clock or
+     * exact-alarm change): alerts that fell due meanwhile are returned in [Outcome.overdue] and the caller shows them,
+     * then calls [markHandled]. Any other plan (a rule, an answer or the city changed) leaves old alerts out: the moment
+     * handled is moved to [now] at once. With nothing saved yet there is nothing older to show.
+     */
+    suspend fun run(context: Context, now: Instant, fired: FiredAlert?, catchUp: Boolean = false): Outcome = lock.withLock {
         val app = context.applicationContext
-        val rules = alertStore(app).rules.first().rules
-        val prayed = alertStore(app).prayed.first()
+        val alerts = alertStore(app)
+        val rules = alerts.rules.first().rules
+        val prayed = alerts.prayed.first()
         val settings = settingsStore(app).settings.first()
+        val handled = alerts.handledUntil.first()
         val scheduler = AlertScheduler(SystemAlarmBackend(app))
         val companions = fired?.let { scheduler.companionsOf(it, rules, settings, prayed, until = now) } ?: emptyList()
         val wanted = fired == null || !scheduler.isAnswered(fired, prayed)
-        Outcome(settings, wanted, companions, runCatching { scheduler.reschedule(rules, settings, prayed, now) })
+        val overdue = if (fired == null && catchUp && handled != null) scheduler.overdue(rules, settings, prayed, handled, now) else emptyList()
+        val planned = runCatching { scheduler.reschedule(rules, settings, prayed, now) }
+        // Marked even when setting the alarm failed, or the next catch-up would show alerts this change meant to leave out.
+        val marked = if (fired == null && (!catchUp || handled == null)) runCatching { check(alerts.markHandled(now) == SaveResult.SAVED) { "Could not save the handled moment" } } else Result.success(Unit)
+        Outcome(settings, wanted, companions, if (planned.isFailure) planned else marked.fold({ planned }, { Result.failure(it) }), overdue)
     }
+
+    /** Remembers that alerts up to [at] were handled. Called after they were shown, so a crash in between shows them again instead of losing them. */
+    suspend fun markHandled(context: Context, at: Instant, onlyForward: Boolean = false): SaveResult =
+        lock.withLock { alertStore(context.applicationContext).markHandled(at, onlyForward) }
 }
 
-/** Plans the next alarm from what is saved on the phone. */
-suspend fun rescheduleFromStores(context: Context, now: Instant = Instant.now()): Plan =
-    AlertPlanning.run(context, now, null).plan.getOrThrow()
+/**
+ * Plans the next alarm from what is saved on the phone. With [catchUp] it also shows the alerts that fell due while the
+ * phone was off or the app stopped (at most [AlertScheduler.OVERDUE_MAX_HOURS] hours old, each gone at its own next prayer time).
+ */
+suspend fun rescheduleFromStores(context: Context, now: Instant = Instant.now(), catchUp: Boolean = false): Plan {
+    val outcome = AlertPlanning.run(context, now, null, catchUp)
+    var failure = outcome.plan.exceptionOrNull()
+    if (catchUp) {
+        for (a in outcome.overdue) {
+            // Planning and the lock may have taken a while: decide again at the moment of showing whether it is still worth showing.
+            val shownAt = Instant.now()
+            val at = Instant.ofEpochMilli(a.atMillis)
+            // Whether to show it depends on its own time (so an expired one never comes back); it goes away at the next prayer after its own time, but stays at least the minimum visible time from now.
+            if (!AlertScheduler.stillOverdue(at, outcome.settings, shownAt)) continue
+            if (!AlertNotifications.show(context, a, shownAt, AlertScheduler.overdueExpiry(at, shownAt, outcome.settings))) Log.w("AlertPlanning", "Notifications are not allowed; late alert ${a.ruleId} not shown")
+        }
+        if (failure == null && AlertPlanning.markHandled(context, now) != SaveResult.SAVED) failure = IllegalStateException("Could not save the handled moment")
+    }
+    failure?.let { throw it }
+    return outcome.plan.getOrThrow()
+}
 
 /**
  * The alarm went off: plan the next one first (so a failure while showing cannot stop the chain), then show this one and
@@ -70,7 +115,9 @@ class AlertReceiver : BroadcastReceiver() {
                 for (a in listOfNotNull(firedToShow) + (outcome.getOrNull()?.companions ?: emptyList())) {
                     if (!AlertNotifications.show(context, a, shownAt, expiresAt)) Log.w(TAG, "Notifications are not allowed; alert ${a.ruleId} not shown")
                 }
-                (outcome.exceptionOrNull() ?: outcome.getOrNull()?.plan?.exceptionOrNull())?.let { throw it }
+                // The alerts are shown; now remember it, so the next catch-up does not show them again.
+                val marked = runCatching { check(AlertPlanning.markHandled(context, from, onlyForward = true) == SaveResult.SAVED) { "Could not save the handled moment" } }
+                (outcome.exceptionOrNull() ?: outcome.getOrNull()?.plan?.exceptionOrNull() ?: marked.exceptionOrNull())?.let { throw it }
             } finally {
                 pending.finish()
             }
@@ -89,7 +136,7 @@ class RescheduleReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                rescheduleFromStores(context)
+                rescheduleFromStores(context, catchUp = true)
             } finally {
                 pending.finish()
             }

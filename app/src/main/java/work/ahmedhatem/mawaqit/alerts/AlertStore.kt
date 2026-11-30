@@ -5,9 +5,11 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.IOException
+import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -33,6 +35,9 @@ class AlertStore(
     /** The answers "I prayed", only the last [KEEP_DAYS] days of them. */
     val prayed: Flow<Set<Pair<LocalDate, Prayer>>> = readFlow { AlertCodec.decodePrayed(it[PRAYED]) }
 
+    /** The moment up to which alerts were handled (shown, or deliberately left out). Null before the first time; alerts after it that are overdue can still be shown. */
+    val handledUntil: Flow<Instant?> = readFlow { p -> p[HANDLED_UNTIL]?.toLongOrNull()?.let(Instant::ofEpochMilli) }
+
     /** Replaces the whole list. INVALID (nothing changed) when [rules] has any problem. */
     suspend fun save(rules: List<AlertRule>): SaveResult {
         if (AlertRules.problems(rules).isNotEmpty()) return SaveResult.INVALID
@@ -46,7 +51,13 @@ class AlertStore(
         p[PRAYED] = AlertCodec.encodePrayed(kept)
     }
 
-    private fun <T> readFlow(read: (Preferences) -> T): Flow<T> = flow { emitAll(store.data.map(read)) }
+    /** Sets the moment alerts are handled up to. By default it can move back, so a clock set back cannot hide later alerts; with [onlyForward] an older value never replaces a newer one (a receiver that finished late must not undo a newer catch-up). */
+    suspend fun markHandled(at: Instant, onlyForward: Boolean = false): SaveResult = write {
+        val saved = it[HANDLED_UNTIL]?.toLongOrNull()
+        if (!onlyForward || saved == null || saved < at.toEpochMilli()) it[HANDLED_UNTIL] = at.toEpochMilli().toString()
+    }
+
+    private fun <T> readFlow(read: (Preferences) -> T): Flow<T> = flow { emitAll(store.data.map(read).distinctUntilChanged()) }  // saving one key must not wake the readers of the others
         .retryWhen { cause, attempt ->
             if (cause !is IOException) return@retryWhen false
             if (attempt == 0L) emit(read(androidx.datastore.preferences.core.emptyPreferences()))
@@ -67,5 +78,6 @@ class AlertStore(
         private const val MAX_RETRY_PAUSE_MILLIS = 30_000L
         private val RULES = stringPreferencesKey("rules")
         private val PRAYED = stringPreferencesKey("prayed")
+        private val HANDLED_UNTIL = stringPreferencesKey("handled_until")
     }
 }

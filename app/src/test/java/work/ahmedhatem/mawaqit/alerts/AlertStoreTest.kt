@@ -14,6 +14,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -28,6 +29,7 @@ import work.ahmedhatem.mawaqit.engine.alerts.AlertTarget
 import work.ahmedhatem.mawaqit.settings.SaveResult
 
 class AlertStoreTest {
+    private var emitted = 0
     @get:Rule
     val folder = TemporaryFolder()
     private val scopes = ArrayList<CoroutineScope>()
@@ -124,5 +126,48 @@ class AlertStoreTest {
         val store = AlertStore(failing)
         assertEquals(SaveResult.STORAGE_FAILED, store.save(listOf(rule("a"))))
         assertEquals(SaveResult.STORAGE_FAILED, store.markPrayed(today, Prayer.ASR, today))
+    }
+
+    @Test
+    fun theHandledMomentIsEmptyAtFirstAndCanBeMovedBothWays() = runBlocking {
+        val store = AlertStore(dataStore())
+        assertEquals(null, store.handledUntil.first())
+        val later = java.time.Instant.ofEpochMilli(2_000_000)
+        assertEquals(SaveResult.SAVED, store.markHandled(later))
+        assertEquals(later, store.handledUntil.first())
+        // A clock set back must be able to move it back, or later alerts would be hidden.
+        val earlier = java.time.Instant.ofEpochMilli(1_000_000)
+        assertEquals(SaveResult.SAVED, store.markHandled(earlier))
+        assertEquals(earlier, store.handledUntil.first())
+    }
+
+    @Test
+    fun forwardOnlyMarkingNeverMovesTheHandledMomentBack() = runBlocking {
+        val store = AlertStore(dataStore())
+        val newer = java.time.Instant.ofEpochMilli(2_000_000)
+        val older = java.time.Instant.ofEpochMilli(1_000_000)
+        assertEquals(SaveResult.SAVED, store.markHandled(older, onlyForward = true))
+        assertEquals(older, store.handledUntil.first())
+        store.markHandled(newer)
+        assertEquals(SaveResult.SAVED, store.markHandled(older, onlyForward = true))
+        assertEquals(newer, store.handledUntil.first())
+    }
+
+    @Test
+    fun savingTheHandledMomentDoesNotWakeTheReadersOfTheRules() = runBlocking {
+        // The planner re-plans on every new value of the rules; it also writes the handled moment, so a rules flow that
+        // emitted again for that write would plan, write and plan again without end.
+        val store = AlertStore(dataStore())
+        store.save(listOf(rule("a")))
+        val seen = kotlinx.coroutines.withTimeoutOrNull(700) {
+            val job = launch { store.rules.collect { emitted++ } }
+            kotlinx.coroutines.delay(200)
+            store.markHandled(java.time.Instant.ofEpochMilli(5_000_000))
+            store.markHandled(java.time.Instant.ofEpochMilli(6_000_000))
+            kotlinx.coroutines.delay(300)
+            job.cancelAndJoin()
+            emitted
+        }
+        assertEquals(1, seen)
     }
 }
