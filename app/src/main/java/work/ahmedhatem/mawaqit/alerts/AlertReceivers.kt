@@ -76,9 +76,9 @@ suspend fun rescheduleFromStores(context: Context, now: Instant = Instant.now(),
             // Planning and the lock may have taken a while: decide again at the moment of showing whether it is still worth showing.
             val shownAt = Instant.now()
             val at = Instant.ofEpochMilli(a.atMillis)
-            // Whether to show it depends on its own time (so an expired one never comes back); how long it stays counts from now (so the minimum visible time holds).
+            // Whether to show it depends on its own time (so an expired one never comes back); it goes away at the next prayer after its own time, but stays at least the minimum visible time from now.
             if (!AlertScheduler.stillOverdue(at, outcome.settings, shownAt)) continue
-            if (!AlertNotifications.show(context, a, shownAt, AlertScheduler.expiryAfter(shownAt, outcome.settings))) Log.w("AlertPlanning", "Notifications are not allowed; late alert ${a.ruleId} not shown")
+            if (!AlertNotifications.show(context, a, shownAt, AlertScheduler.overdueExpiry(at, shownAt, outcome.settings))) Log.w("AlertPlanning", "Notifications are not allowed; late alert ${a.ruleId} not shown")
         }
         if (failure == null && AlertPlanning.markHandled(context, now) != SaveResult.SAVED) failure = IllegalStateException("Could not save the handled moment")
     }

@@ -103,6 +103,10 @@ class AlertScheduler(private val backend: AlarmBackend) {
         ).firstOrNull()
 
     companion object {
+        /** When a late alert shown at [shownAt] disappears: at the next prayer time after its own time, but never sooner than [MIN_VISIBLE_MINUTES] after it is shown. */
+        fun overdueExpiry(at: Instant, shownAt: Instant, settings: Settings): Instant =
+            maxOf(expiryAfter(at, settings), shownAt.plusSeconds(MIN_VISIBLE_MINUTES * 60))
+
         /** True when an alert due at [at] may still be shown at [now]: already due, at most [OVERDUE_MAX_HOURS] hours old, and before its own expiry. Checked again at the moment of showing. */
         fun stillOverdue(at: Instant, settings: Settings, now: Instant): Boolean =
             at <= now && !at.isBefore(now.minusSeconds(OVERDUE_MAX_HOURS * 3600)) && expiryAfter(at, settings) > now

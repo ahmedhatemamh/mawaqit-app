@@ -297,4 +297,19 @@ class AlertSchedulerTest {
         // Checked again later (at showing time) it can have expired in the meantime.
         assertTrue(!AlertScheduler.stillOverdue(asr(day).minusSeconds(30 * 60), settings, asr(day).plusSeconds(60)))
     }
+
+    @Test
+    fun aLateAlertGoesAwayAtItsOwnNextPrayerButStaysAtLeastTheMinimumFromShowing() {
+        val prayer = asr(day)
+        val due = prayer.minusSeconds(5 * 60)
+        // Shown one minute before the prayer: its own next prayer is in a minute, so the minimum applies.
+        val early = prayer.minusSeconds(60)
+        assertEquals(early.plusSeconds(AlertScheduler.MIN_VISIBLE_MINUTES * 60), AlertScheduler.overdueExpiry(due, early, settings))
+        // Shown a little after the prayer (still within the minimum after the alert's time): it does not wait for the prayer after that.
+        val after = prayer.plusSeconds(60)
+        assertEquals(after.plusSeconds(AlertScheduler.MIN_VISIBLE_MINUTES * 60), AlertScheduler.overdueExpiry(due, after, settings))
+        assertTrue(AlertScheduler.overdueExpiry(due, after, settings) < at(day, Prayer.MAGHRIB))
+        // Shown right away: it keeps the normal rule, the next prayer after its own time.
+        assertEquals(AlertScheduler.expiryAfter(due, settings), AlertScheduler.overdueExpiry(due, due, settings))
+    }
 }
