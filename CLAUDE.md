@@ -28,7 +28,7 @@ Read STATUS.md first in every session.
 - Never `git add -A`; add paths by name.
 - Merge and release only on Ahmed's explicit order.
 - No merge on "green and clean" alone: send Ahmed a full decision card first (what changes, files, checks on the last commit, CodeRabbit thread state, guard files/STATUS) (DEC-044, 2026-11-30).
-- No merge while CodeRabbit is still reviewing, even if it asked for comments and I fixed them. Merge only after CodeRabbit finished reviewing the last commit with no new comments (DEC-046, Ahmed's order 2026-11-30).
+- No merge while CodeRabbit is still reviewing, even if it asked for comments and I fixed them. Merge only after CodeRabbit finished reviewing the last commit with no new comments (DEC-046, Ahmed's order 2026-11-30). Exception (DEC-047): a docs-only PR (markdown and logs, no code, no workflows) does not wait for CodeRabbit; it is merged on Ahmed's explicit order after the decision card.
 
 ## CodeRabbit
 - Request with plain `@coderabbitai review` only, and only when all checks are green and the PR is complete.
