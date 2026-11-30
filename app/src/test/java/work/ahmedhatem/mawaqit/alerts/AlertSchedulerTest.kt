@@ -283,4 +283,18 @@ class AlertSchedulerTest {
         val list = scheduler.overdue(rules, settings, emptySet(), asr(day).minusSeconds(3 * 3600), now)
         assertEquals(listOf("first", "second"), list.map { it.ruleId })
     }
+
+    @Test
+    fun anAlertExactlyAtTheAgeLimitStillCountsAndOneMomentOlderDoesNot() {
+        val isha = at(day, Prayer.ISHA)
+        val rules = listOf(AlertRule("late", AlertKind.ALARM, setOf(AlertTarget.ISHA), 10))
+        val due = isha.plusSeconds(10 * 60)
+        val scheduler = AlertScheduler(FakeBackend())
+        assertEquals(1, scheduler.overdue(rules, settings, emptySet(), isha, due.plusSeconds(2 * 3600)).size)
+        assertTrue(scheduler.overdue(rules, settings, emptySet(), isha, due.plusSeconds(2 * 3600 + 1)).isEmpty())
+        assertTrue(AlertScheduler.stillOverdue(due, settings, due.plusSeconds(2 * 3600)))
+        assertTrue(!AlertScheduler.stillOverdue(due, settings, due.plusSeconds(2 * 3600 + 1)))
+        // Checked again later (at showing time) it can have expired in the meantime.
+        assertTrue(!AlertScheduler.stillOverdue(asr(day).minusSeconds(30 * 60), settings, asr(day).plusSeconds(60)))
+    }
 }

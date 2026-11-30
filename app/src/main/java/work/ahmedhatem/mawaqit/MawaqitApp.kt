@@ -1,6 +1,8 @@
 package work.ahmedhatem.mawaqit
 
 import android.app.Application
+import android.util.Log
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,9 +36,17 @@ class MawaqitApp : Application() {
             var first = true
             combine(alerts.rules, alerts.prayed, settingsStore(this@MawaqitApp).settings) { _, _, _ -> }
                 .collectLatest {
-                    // The flag is cleared only when the catch-up finished: a newer change can cancel this one halfway.
-                    rescheduleFromStores(this@MawaqitApp, catchUp = first)
-                    first = false
+                    // The flag is cleared only when the catch-up finished: a newer emission can cancel this one halfway
+                    // (for example a store that was unreadable and then read), and then the catch-up must still happen.
+                    // A failure is reported in the log and does not end the watching, or later changes would never be planned.
+                    try {
+                        rescheduleFromStores(this@MawaqitApp, catchUp = first)
+                        first = false
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.e("MawaqitApp", "Planning the next alert failed; it is tried again at the next change or start", e)
+                    }
                 }
         }
     }

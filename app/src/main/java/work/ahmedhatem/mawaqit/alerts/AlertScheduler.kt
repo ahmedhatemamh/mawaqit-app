@@ -78,13 +78,15 @@ class AlertScheduler(private val backend: AlarmBackend) {
         handledUntil: Instant,
         now: Instant,
     ): List<FiredAlert> {
-        val from = maxOf(handledUntil, now.minusSeconds(OVERDUE_MAX_HOURS * 3600))
+        // One millisecond earlier, because the planner starts strictly after `from`: an alert exactly at the age limit still counts.
+        val from = maxOf(handledUntil, now.minusSeconds(OVERDUE_MAX_HOURS * 3600).minusMillis(1))
         if (from >= now) return emptyList()
         return AlertPlanner.upcoming(
             rules, from, MAX_SIMULTANEOUS, settings.place.latitude, settings.place.longitude,
             settings.makruhMinutes, prayed, NEAR_LOOK_AHEAD_DAYS,
-        ).filter { it.at <= now && expiryAfter(it.at, settings) > now }.map { FiredAlert.of(it) }
+        ).filter { stillOverdue(it.at, settings, now) }.map { FiredAlert.of(it) }
     }
+
 
     /** True when the user already answered "I prayed" for the question [fired] asks, so it must not be shown (the answer may arrive after the alarm was set). */
     fun isAnswered(fired: FiredAlert, prayed: Set<Pair<LocalDate, Prayer>>): Boolean {
@@ -101,6 +103,10 @@ class AlertScheduler(private val backend: AlarmBackend) {
         ).firstOrNull()
 
     companion object {
+        /** True when an alert due at [at] may still be shown at [now]: already due, at most [OVERDUE_MAX_HOURS] hours old, and before its own expiry. Checked again at the moment of showing. */
+        fun stillOverdue(at: Instant, settings: Settings, now: Instant): Boolean =
+            at <= now && !at.isBefore(now.minusSeconds(OVERDUE_MAX_HOURS * 3600)) && expiryAfter(at, settings) > now
+
         /** A shown alert stays at least this long, even when the next prayer is very near. */
         const val MIN_VISIBLE_MINUTES = 15L
 
