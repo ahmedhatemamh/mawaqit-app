@@ -125,4 +125,17 @@ class AlertStoreTest {
         assertEquals(SaveResult.STORAGE_FAILED, store.save(listOf(rule("a"))))
         assertEquals(SaveResult.STORAGE_FAILED, store.markPrayed(today, Prayer.ASR, today))
     }
+
+    @Test
+    fun theHandledMomentIsEmptyAtFirstAndCanBeMovedBothWays() = runBlocking {
+        val store = AlertStore(dataStore())
+        assertEquals(null, store.handledUntil.first())
+        val later = java.time.Instant.ofEpochMilli(2_000_000)
+        assertEquals(SaveResult.SAVED, store.markHandled(later))
+        assertEquals(later, store.handledUntil.first())
+        // A clock set back must be able to move it back, or later alerts would be hidden.
+        val earlier = java.time.Instant.ofEpochMilli(1_000_000)
+        assertEquals(SaveResult.SAVED, store.markHandled(earlier))
+        assertEquals(earlier, store.handledUntil.first())
+    }
 }

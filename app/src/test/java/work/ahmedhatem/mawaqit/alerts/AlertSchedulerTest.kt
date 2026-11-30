@@ -232,4 +232,55 @@ class AlertSchedulerTest {
         val reminder = FiredAlert("r", AlertKind.REMINDER, AlertTarget.ASR, AlertRole.BEFORE, -30, null, asr(day).toEpochMilli())
         assertTrue(!scheduler.isAnswered(reminder, setOf(day to Prayer.DHUHR)))
     }
+
+    @Test
+    fun anAlertThatFellDueWhilePhoneWasOffIsOverdueUntilTheNextPrayerTime() {
+        val rules = listOf(rule("r", offset = -30, kind = AlertKind.REMINDER))
+        val due = asr(day).minusSeconds(30 * 60)
+        val scheduler = AlertScheduler(FakeBackend())
+        val handled = due.minusSeconds(30 * 60)
+        // Phone came back 20 minutes late: shown.
+        assertEquals(listOf("r"), scheduler.overdue(rules, settings, emptySet(), handled, due.plusSeconds(20 * 60)).map { it.ruleId })
+        // On the exact moment of the prayer the alert has expired (its own next prayer time): not shown.
+        assertTrue(scheduler.overdue(rules, settings, emptySet(), handled, asr(day).plusSeconds(60)).isEmpty())
+        // Not yet due: nothing is overdue.
+        assertTrue(scheduler.overdue(rules, settings, emptySet(), handled, due.minusSeconds(60)).isEmpty())
+    }
+
+    @Test
+    fun anAlertAlreadyHandledOrAnsweredIsNeverOverdue() {
+        val rules = listOf(rule("alarm", offset = -30, kind = AlertKind.ALARM))
+        val due = asr(day).minusSeconds(30 * 60)
+        val scheduler = AlertScheduler(FakeBackend())
+        val now = due.plusSeconds(10 * 60)
+        // Handled after it fell due (shown, or left out on purpose): not shown again.
+        assertTrue(scheduler.overdue(rules, settings, emptySet(), due, now).isEmpty())
+        assertTrue(scheduler.overdue(rules, settings, emptySet(), now, now).isEmpty())
+        // A clock set back leaves handled in the future: nothing is overdue and nothing breaks.
+        assertTrue(scheduler.overdue(rules, settings, emptySet(), now.plusSeconds(3600), now).isEmpty())
+        // The question was already answered: not shown.
+        assertTrue(scheduler.overdue(rules, settings, setOf(day to Prayer.DHUHR), due.minusSeconds(600), now).isEmpty())
+        assertEquals(1, scheduler.overdue(rules, settings, emptySet(), due.minusSeconds(600), now).size)
+    }
+
+    @Test
+    fun anOverdueAlertOlderThanTwoHoursIsLeftOut() {
+        // After Isha the next prayer is far away, so only the two-hour limit decides.
+        val isha = at(day, Prayer.ISHA)
+        val rules = listOf(AlertRule("late", AlertKind.ALARM, setOf(AlertTarget.ISHA), 10))
+        val due = isha.plusSeconds(10 * 60)
+        val scheduler = AlertScheduler(FakeBackend())
+        val handled = isha
+        assertEquals(1, scheduler.overdue(rules, settings, emptySet(), handled, due.plusSeconds(119 * 60)).size)
+        assertTrue(scheduler.overdue(rules, settings, emptySet(), handled, due.plusSeconds(121 * 60)).isEmpty())
+    }
+
+    @Test
+    fun severalOverdueAlertsComeEarliestFirstAndAreEachLimitedByTheirOwnExpiry() {
+        val rules = listOf(rule("first", offset = -60, kind = AlertKind.REMINDER), rule("second", offset = -30, kind = AlertKind.REMINDER))
+        val scheduler = AlertScheduler(FakeBackend())
+        val now = asr(day).minusSeconds(10 * 60)
+        val list = scheduler.overdue(rules, settings, emptySet(), asr(day).minusSeconds(3 * 3600), now)
+        assertEquals(listOf("first", "second"), list.map { it.ruleId })
+    }
 }

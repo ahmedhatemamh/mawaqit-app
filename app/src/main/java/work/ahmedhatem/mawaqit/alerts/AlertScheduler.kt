@@ -65,6 +65,27 @@ class AlertScheduler(private val backend: AlarmBackend) {
         ).filter { it.at <= maxOf(at, until) && !(it.ruleId == fired.ruleId && it.target == fired.target) }.map { FiredAlert.of(it) }
     }
 
+    /**
+     * Alerts that fell due after [handledUntil] and up to [now] but never reached the user (the phone was off or the app
+     * was stopped), for planning that catches up. Only those no older than [OVERDUE_MAX_HOURS] hours and not past
+     * their own expiry (the next prayer time after them, see [expiryAfter]) are returned, earliest first, so old
+     * notifications cannot pile up. Answers already given are respected.
+     */
+    fun overdue(
+        rules: List<AlertRule>,
+        settings: Settings,
+        prayed: Set<Pair<LocalDate, Prayer>>,
+        handledUntil: Instant,
+        now: Instant,
+    ): List<FiredAlert> {
+        val from = maxOf(handledUntil, now.minusSeconds(OVERDUE_MAX_HOURS * 3600))
+        if (from >= now) return emptyList()
+        return AlertPlanner.upcoming(
+            rules, from, MAX_SIMULTANEOUS, settings.place.latitude, settings.place.longitude,
+            settings.makruhMinutes, prayed, NEAR_LOOK_AHEAD_DAYS,
+        ).filter { it.at <= now && expiryAfter(it.at, settings) > now }.map { FiredAlert.of(it) }
+    }
+
     /** True when the user already answered "I prayed" for the question [fired] asks, so it must not be shown (the answer may arrive after the alarm was set). */
     fun isAnswered(fired: FiredAlert, prayed: Set<Pair<LocalDate, Prayer>>): Boolean {
         val question = fired.question ?: return false
@@ -88,6 +109,9 @@ class AlertScheduler(private val backend: AlarmBackend) {
             AlertPlanner.nextDailyTimeAfter(shownAt, settings.place.latitude, settings.place.longitude),
             shownAt.plusSeconds(MIN_VISIBLE_MINUTES * 60),
         )
+
+        /** An alert that never reached the user is shown late only when it fell due at most this many hours ago. */
+        const val OVERDUE_MAX_HOURS = 2L
 
         private const val FAR_LOOK_AHEAD_DAYS = 400
         private const val NEAR_LOOK_AHEAD_DAYS = 2

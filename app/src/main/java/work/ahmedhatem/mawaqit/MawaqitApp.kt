@@ -30,8 +30,14 @@ class MawaqitApp : Application() {
     private fun keepNextAlertPlanned() {
         val alerts = alertStore(this)
         scope.launch {
+            // The first plan (app start) also shows alerts that fell due while the app was stopped; later ones (a change) do not.
+            var first = true
             combine(alerts.rules, alerts.prayed, settingsStore(this@MawaqitApp).settings) { _, _, _ -> }
-                .collectLatest { rescheduleFromStores(this@MawaqitApp) }
+                .collectLatest {
+                    val catchUp = first
+                    first = false
+                    rescheduleFromStores(this@MawaqitApp, catchUp = catchUp)
+                }
         }
     }
 }

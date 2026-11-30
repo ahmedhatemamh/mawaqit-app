@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.IOException
+import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -33,6 +34,9 @@ class AlertStore(
     /** The answers "I prayed", only the last [KEEP_DAYS] days of them. */
     val prayed: Flow<Set<Pair<LocalDate, Prayer>>> = readFlow { AlertCodec.decodePrayed(it[PRAYED]) }
 
+    /** The moment up to which alerts were handled (shown, or deliberately left out). Null before the first time; alerts after it that are overdue can still be shown. */
+    val handledUntil: Flow<Instant?> = readFlow { p -> p[HANDLED_UNTIL]?.toLongOrNull()?.let(Instant::ofEpochMilli) }
+
     /** Replaces the whole list. INVALID (nothing changed) when [rules] has any problem. */
     suspend fun save(rules: List<AlertRule>): SaveResult {
         if (AlertRules.problems(rules).isNotEmpty()) return SaveResult.INVALID
@@ -45,6 +49,9 @@ class AlertStore(
         if (date >= today.minusDays(KEEP_DAYS.toLong())) kept += date to prayer
         p[PRAYED] = AlertCodec.encodePrayed(kept)
     }
+
+    /** Sets (not only moves forward) the moment alerts are handled up to, so a clock set back cannot hide later alerts. */
+    suspend fun markHandled(at: Instant): SaveResult = write { it[HANDLED_UNTIL] = at.toEpochMilli().toString() }
 
     private fun <T> readFlow(read: (Preferences) -> T): Flow<T> = flow { emitAll(store.data.map(read)) }
         .retryWhen { cause, attempt ->
@@ -67,5 +74,6 @@ class AlertStore(
         private const val MAX_RETRY_PAUSE_MILLIS = 30_000L
         private val RULES = stringPreferencesKey("rules")
         private val PRAYED = stringPreferencesKey("prayed")
+        private val HANDLED_UNTIL = stringPreferencesKey("handled_until")
     }
 }
