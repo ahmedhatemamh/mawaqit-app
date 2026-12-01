@@ -43,6 +43,7 @@
     <string name="year_dst_unconfirmed">غير مؤكد: قاعدة التوقيت الصيفي لهذه السنة لم تُعلن بعد</string>
 
     <string name="search_open">بحث بتاريخ</string>
+    <string name="search_none">—</string>
     <string name="search_today">النهارده</string>
     <string name="search_title">ابحث بتاريخ أو سنة</string>
     <string name="search_gregorian">ميلادي</string>
@@ -50,7 +51,7 @@
     <string name="search_day">اليوم</string>
     <string name="search_month">الشهر</string>
     <string name="search_year">السنة</string>
-    <string name="search_hint">اكتب السنة وحدها لعرض جدولها، أو السنة والشهر لعرض الشهر، أو التاريخ كاملًا لعرض اليوم.</string>
+    <string name="search_hint">اختار السنة وحدها لعرض جدولها، أو السنة والشهر لعرض الشهر، أو التاريخ كاملًا لعرض اليوم. «—» معناها من غير.</string>
     <string name="search_go">اعرض</string>
     <string name="search_error_year">اكتب السنة.</string>
     <string name="search_error_day_without_month">اكتب الشهر مع اليوم.</string>
