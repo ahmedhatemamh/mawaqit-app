@@ -101,7 +101,7 @@ fun DateSearchDialog(calendar: HijriCalendar, today: LocalDate, onResult: (Searc
                     )) {
                         Row(
                             modifier = Modifier
-                                .selectable(selected = hijri == isHijri, role = Role.RadioButton, onClick = { hijri = isHijri; error = null })
+                                .selectable(selected = hijri == isHijri, role = Role.RadioButton, onClick = { hijri = isHijri; if (isHijri && day > 30) day = 0; error = null })
                                 .testTag(tag),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -153,8 +153,14 @@ private fun Picker(
     var open by remember { mutableStateOf(false) }
     val scroll = rememberScrollState()
     val itemHeightPx = with(LocalDensity.current) { 48.dp.toPx() }.toInt()
-    LaunchedEffect(open) {
-        if (open) scroll.scrollTo((values.indexOf(selected).coerceAtLeast(0) - 2).coerceAtLeast(0) * itemHeightPx)
+    var placed by remember { mutableStateOf(false) }
+    LaunchedEffect(open) { if (!open) placed = false }
+    // The menu is measured after it opens (its scroll range is 0 until then), so the scroll waits for a real range, once per opening.
+    LaunchedEffect(open, scroll.maxValue) {
+        if (open && !placed && scroll.maxValue > 0) {
+            scroll.scrollTo(((values.indexOf(selected).coerceAtLeast(0) - 2).coerceAtLeast(0) * itemHeightPx).coerceAtMost(scroll.maxValue))
+            placed = true
+        }
     }
     Box(modifier) {
         OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth().testTag(tag), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {

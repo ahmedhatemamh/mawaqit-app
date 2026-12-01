@@ -44,6 +44,7 @@ class SearchTest {
         rule.onNodeWithTag("tab_YEAR").performClick()
         rule.waitUntil(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("search_open")).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("search_open").performClick()
+        rule.waitUntil(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("search_go")).fetchSemanticsNodes().isNotEmpty() }
     }
 
     /** Opens the drop-down of [field] and picks [value] ("search_day_5"): a day, a month number (1 to 12, 0 is "—") or a year. */
@@ -59,6 +60,20 @@ class SearchTest {
         if (!shown.contains(expected)) throw AssertionError("$tag shows [$shown] but expected it to contain [$expected]")
     }
 
+    /** The text shown must be exactly [expected]: "contains" would accept "11 مارس" for "1 مارس". */
+    private fun expectExactly(tag: String, expected: String) {
+        val shown = rule.onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString(" ")
+        if (shown != expected) throw AssertionError("$tag shows [$shown] but expected exactly [$expected]")
+    }
+
+    private fun string(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
+
+    /** The error shown is exactly the message for [id] (a refused entry for the wrong reason must not pass). */
+    private fun waitForError(id: Int) {
+        rule.waitUntil(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("search_error")).fetchSemanticsNodes().isNotEmpty() }
+        expectExactly("search_error", string(id))
+    }
+
     private fun fill(day: Int, month: Int, year: Int) {
         if (day != 0) pick("search_day", day)
         if (month != 0) pick("search_month", month)
@@ -71,11 +86,11 @@ class SearchTest {
         fill(1, 3, 2025)
         rule.onNodeWithTag("search_go").performClick()
         rule.waitUntil(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("back_to_today")).fetchSemanticsNodes().isNotEmpty() }
-        expectShown("gregorian", ArabicFormat.gregorian(LocalDate.of(2025, 3, 1)))
+        expectExactly("gregorian", "${ArabicFormat.weekday(LocalDate.of(2025, 3, 1))}، ${ArabicFormat.gregorian(LocalDate.of(2025, 3, 1))}")
         rule.onNodeWithTag("back_to_today").performClick()
         rule.waitUntil(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("back_to_today")).fetchSemanticsNodes().isEmpty() }
         val today = EgyptClock.localDateTime(Instant.now()).toLocalDate()
-        expectShown("gregorian", ArabicFormat.gregorian(today))
+        expectExactly("gregorian", "${ArabicFormat.weekday(today)}، ${ArabicFormat.gregorian(today)}")
     }
 
     @Test
@@ -86,7 +101,7 @@ class SearchTest {
         rule.onNodeWithTag("search_go").performClick()
         rule.waitUntil(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("back_to_today")).fetchSemanticsNodes().isNotEmpty() }
         // The device may hold a newer synced calendar than the bundled one, so the shown day is checked by its own Hijri date.
-        rule.onNodeWithTag("hijri").assertTextContains("1 ${ArabicFormat.hijriMonthName(9)} 1446")
+        expectExactly("hijri", "1 ${ArabicFormat.hijriMonthName(9)} 1446")
     }
 
     @Test
@@ -94,7 +109,7 @@ class SearchTest {
         open()
         fill(31, 4, 2026)
         rule.onNodeWithTag("search_go").performClick()
-        rule.onNodeWithTag("search_error").assertIsDisplayed()
+        waitForError(R.string.search_error_day)
         rule.onNodeWithTag("search_go").assertIsDisplayed()
     }
 
@@ -119,10 +134,43 @@ class SearchTest {
     fun theListsShowTheChosenValuesAndDayWithoutMonthIsRefused() {
         open()
         pick("search_day", 7)
-        expectShown("search_day_shown", "7")
+        expectExactly("search_day_shown", "7")
         pick("search_year", 2031)
-        expectShown("search_year_shown", "2031")
+        expectExactly("search_year_shown", "2031")
         rule.onNodeWithTag("search_go").performClick()
-        rule.onNodeWithTag("search_error").assertIsDisplayed()
+        waitForError(R.string.search_error_day_without_month)
+    }
+
+    @Test
+    fun dashPutsTheDayBackToNothing() {
+        open()
+        pick("search_day", 7)
+        expectExactly("search_day_shown", "7")
+        pick("search_day", 0)
+        expectExactly("search_day_shown", string(R.string.search_none))
+    }
+
+    @Test
+    fun switchingToHijriKeepsNoDayThatListDoesNotHaveAndShowsHijriYears() {
+        open()
+        pick("search_day", 31)
+        rule.onNodeWithTag("search_hijri").performClick()
+        expectExactly("search_day_shown", string(R.string.search_none))
+        val year = rule.onNodeWithTag("search_year_shown").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("").toInt()
+        check(year in 1370..1520) { "the Hijri year list starts at $year, not inside 1370 to 1520" }
+        rule.onNodeWithTag("search_gregorian").performClick()
+        val gregorian = rule.onNodeWithTag("search_year_shown").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("").toInt()
+        check(gregorian in 1950..2100) { "the Gregorian year is $gregorian, not inside 1950 to 2100" }
+    }
+
+    @Test
+    fun aListOpensWithTheChosenValueInView() {
+        open()
+        val year = rule.onNodeWithTag("search_year_shown").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("")
+        rule.onNodeWithTag("search_year").performClick()
+        // Without scrolling by the test: the menu itself must open at the chosen year (a list of 151 years).
+        // The scroll happens after the menu is measured, so polling until the chosen year is in view; the final check fails with the reason.
+        rule.waitUntil(UI_WAIT_MS) { runCatching { rule.onNodeWithTag("search_year_$year").assertIsDisplayed() }.isSuccess }
+        rule.onNodeWithTag("search_year_$year").assertIsDisplayed()
     }
 }
