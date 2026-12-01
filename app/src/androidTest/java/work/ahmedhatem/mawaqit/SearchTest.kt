@@ -62,7 +62,8 @@ class SearchTest {
 
     /** The text shown must be exactly [expected]: "contains" would accept "11 مارس" for "1 مارس". */
     private fun expectExactly(tag: String, expected: String) {
-        val shown = rule.onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString(" ")
+        // Unmerged: the "_shown" texts sit inside a button, which merges its children into one node.
+        val shown = rule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString(" ")
         if (shown != expected) throw AssertionError("$tag shows [$shown] but expected exactly [$expected]")
     }
 
@@ -156,17 +157,17 @@ class SearchTest {
         pick("search_day", 31)
         rule.onNodeWithTag("search_hijri").performClick()
         expectExactly("search_day_shown", string(R.string.search_none))
-        val year = rule.onNodeWithTag("search_year_shown").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("").toInt()
+        val year = rule.onNodeWithTag("search_year_shown", useUnmergedTree = true).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("").toInt()
         check(year in 1370..1520) { "the Hijri year list starts at $year, not inside 1370 to 1520" }
         rule.onNodeWithTag("search_gregorian").performClick()
-        val gregorian = rule.onNodeWithTag("search_year_shown").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("").toInt()
+        val gregorian = rule.onNodeWithTag("search_year_shown", useUnmergedTree = true).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("").toInt()
         check(gregorian in 1950..2100) { "the Gregorian year is $gregorian, not inside 1950 to 2100" }
     }
 
     @Test
     fun aListOpensWithTheChosenValueInView() {
         open()
-        val year = rule.onNodeWithTag("search_year_shown").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("")
+        val year = rule.onNodeWithTag("search_year_shown", useUnmergedTree = true).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("")
         rule.onNodeWithTag("search_year").performClick()
         // Without scrolling by the test: the menu itself must open at the chosen year (a list of 151 years).
         // The scroll happens after the menu is measured, so polling until the chosen year is in view; the final check fails with the reason.
