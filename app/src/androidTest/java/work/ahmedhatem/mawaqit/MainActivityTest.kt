@@ -81,9 +81,10 @@ class MainActivityTest {
         rule.onNodeWithTag("city_search").performTextInput("اسوان")
         rule.onNodeWithTag("city_أسوان").performClick()
         rule.waitUntil(timeoutMillis = UI_WAIT_MS) { runBlocking { store.settings.first() }.place.label == "أسوان" }
-        rule.onNodeWithTag("current_place").assertTextContains("أسوان", substring = true)
+        // The saved value reaches the screen a moment later, so each look waits for it instead of reading it at once.
+        rule.eventually { rule.onNodeWithTag("current_place").assertTextContains("أسوان", substring = true) }
         rule.onNodeWithTag("tab_TODAY").performClick()
-        rule.onNodeWithTag("place").performScrollTo().assertTextContains("أسوان", substring = true)
+        rule.eventually { rule.onNodeWithTag("place").performScrollTo().assertTextContains("أسوان", substring = true) }
         // the choice is in the saved file, not only on the screen
         val saved = runBlocking { store.settings.first() }
         org.junit.Assert.assertEquals("أسوان", saved.place.label)
@@ -98,6 +99,6 @@ class MainActivityTest {
         rule.waitUntil(timeoutMillis = UI_WAIT_MS) {
             runBlocking { store.settings.first() }.makruhMinutes == 10
         }
-        rule.onNodeWithTag("makruh_10").assertIsSelected()
+        rule.eventually { rule.onNodeWithTag("makruh_10").assertIsSelected() }
     }
 }
