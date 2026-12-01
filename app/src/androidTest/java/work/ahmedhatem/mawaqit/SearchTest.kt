@@ -158,7 +158,7 @@ class SearchTest {
         rule.onNodeWithTag("search_hijri").performClick()
         expectExactly("search_day_shown", string(R.string.search_none))
         val year = rule.onNodeWithTag("search_year_shown", useUnmergedTree = true).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("").toInt()
-        check(year in 1370..1520) { "the Hijri year list starts at $year, not inside 1370 to 1520" }
+        check(year in 1369..1525) { "the Hijri year shown is $year, not a year of 1950 to 2100 (about 1369 to 1524)" }
         rule.onNodeWithTag("search_gregorian").performClick()
         val gregorian = rule.onNodeWithTag("search_year_shown", useUnmergedTree = true).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("").toInt()
         check(gregorian in 1950..2100) { "the Gregorian year is $gregorian, not inside 1950 to 2100" }

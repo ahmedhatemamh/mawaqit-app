@@ -53,8 +53,12 @@ private fun SearchError.message(): Int = when (this) {
     SearchError.YEAR_OUT_OF_RANGE -> R.string.search_error_range
 }
 
-/** Hijri years offered in the list: those whose first day falls inside the table's Gregorian years (about 1370 to 1520). */
-private val HIJRI_YEARS = 1370..1520
+/**
+ * Hijri years offered in the list: every year that has a day inside the table's Gregorian years (1950 to 2100), taken from
+ * the calendar itself. The first and the last year may be only partly inside; the search still refuses what is outside.
+ */
+private fun hijriYears(calendar: HijriCalendar): IntRange =
+    calendar.dateOf(LocalDate.of(YearModel.FIRST_YEAR, 1, 1)).year..calendar.dateOf(LocalDate.of(YearModel.LAST_YEAR, 12, 31)).year
 
 /**
  * Search by a Gregorian or Hijri date, a month, or a year (spec 3.1). The day, month and year are picked from fixed lists
@@ -68,7 +72,8 @@ fun DateSearchDialog(calendar: HijriCalendar, today: LocalDate, onResult: (Searc
     var day by rememberSaveable { mutableStateOf(0) }
     var month by rememberSaveable { mutableStateOf(0) }
     var gregorianYear by rememberSaveable { mutableStateOf(today.year.coerceIn(YearModel.FIRST_YEAR, YearModel.LAST_YEAR)) }
-    var hijriYear by rememberSaveable { mutableStateOf(calendar.dateOf(today).year.coerceIn(HIJRI_YEARS.first, HIJRI_YEARS.last)) }
+    val hijriRange = remember(calendar) { hijriYears(calendar) }
+    var hijriYear by rememberSaveable { mutableStateOf(calendar.dateOf(today).year.coerceIn(hijriRange.first, hijriRange.last)) }
     var error by rememberSaveable { mutableStateOf<SearchError?>(null) }
 
     fun submit() {
@@ -125,7 +130,7 @@ fun DateSearchDialog(calendar: HijriCalendar, today: LocalDate, onResult: (Searc
                     )
                     Picker(
                         label = R.string.search_year, tag = "search_year", modifier = Modifier.weight(1.2f),
-                        values = if (hijri) HIJRI_YEARS.toList() else (YearModel.FIRST_YEAR..YearModel.LAST_YEAR).toList(),
+                        values = if (hijri) hijriRange.toList() else (YearModel.FIRST_YEAR..YearModel.LAST_YEAR).toList(),
                         selected = if (hijri) hijriYear else gregorianYear,
                         text = { it.toString() }, onPick = { if (hijri) hijriYear = it else gregorianYear = it; error = null },
                     )
