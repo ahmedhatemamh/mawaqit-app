@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Card
@@ -17,6 +18,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,6 +52,8 @@ fun YearScreen(
     /** The shown month as year * 12 + month - 1, kept by the caller so a search can move the table. */
     monthIndex: Int,
     onMonthIndex: (Int) -> Unit,
+    /** Opens the date search (it lives in this tab since the decision of 2026-11-30). */
+    onSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val month = YearModel.clamp(YearMonth.of(Math.floorDiv(monthIndex, 12), Math.floorMod(monthIndex, 12) + 1))
@@ -60,6 +64,10 @@ fun YearScreen(
     val table = remember(month, place, calendar) { YearModel.build(month, place, calendar) }
 
     Column(modifier = modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = onSearch, modifier = Modifier.fillMaxWidth().testTag("search_open")) {
+            Icon(Icons.Filled.Search, contentDescription = null)
+            Text(stringResource(R.string.search_open), modifier = Modifier.padding(start = 8.dp))
+        }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             IconButton(onClick = { go(-1) }, modifier = Modifier.testTag("year_prev")) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.year_prev_month))

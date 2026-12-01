@@ -115,7 +115,6 @@ fun MawaqitRoot(store: SettingsStore, hijriStore: HijriStore) {
                         else TodayModel.forDate(java.time.LocalDate.ofEpochDay(chosen), current, hijri)
                     },
                     dataAgeDays = dataAgeDays(syncState?.lastSuccessMillis, now.toEpochMilli()),
-                    onSearch = { searching = true },
                     onBackToToday = if (chosen == null) null else ({ chosenDay = null }),
                     modifier = scroll,
                 )
@@ -123,13 +122,15 @@ fun MawaqitRoot(store: SettingsStore, hijriStore: HijriStore) {
             // The year table scrolls by itself (a list), so it must not sit inside the scrolling column of the other tabs.
             Tab.YEAR -> YearScreen(
                 current.place, hijri, EgyptClock.localDateTime(now).toLocalDate(),
-                monthIndex = yearMonth, onMonthIndex = { yearMonth = it }, modifier = Modifier.padding(padding),
+                monthIndex = yearMonth, onMonthIndex = { yearMonth = it }, onSearch = { searching = true },
+                modifier = Modifier.padding(padding),
             )
             Tab.SETTINGS -> SettingsScreen(current, store, scroll)
         }
         if (searching) {
             DateSearchDialog(
                 calendar = hijri,
+                today = EgyptClock.localDateTime(now).toLocalDate(),
                 onResult = { result ->
                     searching = false
                     when (result) {

@@ -10,7 +10,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,7 +29,6 @@ import work.ahmedhatem.mawaqit.today.TodayModel
 fun TodayScreen(
     model: TodayModel,
     dataAgeDays: Int?,
-    onSearch: () -> Unit,
     /** Set when a chosen day (not the live one) is shown: the button that goes back to today. */
     onBackToToday: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -41,11 +39,8 @@ fun TodayScreen(
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.primary,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = onSearch, modifier = Modifier.testTag("search_open")) { Text(stringResource(R.string.search_open)) }
-            if (onBackToToday != null) {
-                Button(onClick = onBackToToday, modifier = Modifier.testTag("back_to_today")) { Text(stringResource(R.string.search_today)) }
-            }
+        if (onBackToToday != null) {
+            Button(onClick = onBackToToday, modifier = Modifier.testTag("back_to_today")) { Text(stringResource(R.string.search_today)) }
         }
         DateBlock(model)
         model.next?.let { NextBlock(model, it) }
@@ -93,13 +88,13 @@ private fun DateBlock(model: TodayModel) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
             text = "${ArabicFormat.weekday(model.date)}، ${ArabicFormat.gregorian(model.date)}",
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.headlineLarge,
             modifier = Modifier.testTag("gregorian"),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = ArabicFormat.hijri(model.hijri),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.headlineLarge,
                 modifier = Modifier.testTag("hijri"),
             )
             if (!model.hijri.certain) {
