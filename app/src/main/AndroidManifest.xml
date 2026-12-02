@@ -35,6 +35,11 @@
             android:name=".alerts.AlertReceiver"
             android:exported="false" />
 
+        <!-- The buttons of an alert's notification ("I prayed", "stop"): only this app can call it (not exported). -->
+        <receiver
+            android:name=".alerts.AlertActionReceiver"
+            android:exported="false" />
+
         <!-- Only protected system broadcasts: restart, app update, clock or time zone change, exact-alarm permission granted. Plans the next alert again. -->
         <receiver
             android:name=".alerts.RescheduleReceiver"
