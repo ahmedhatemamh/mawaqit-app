@@ -46,6 +46,14 @@ class MainActivityTest {
         }
     }
 
+    /** How many city rows the picker shows now (the rows are tagged "city_<name>"; the search field and the list are not rows). */
+    private fun cityRows(): Int = rule.onAllNodes(
+        androidx.compose.ui.test.SemanticsMatcher("a city row") { node ->
+            val tag = if (androidx.compose.ui.semantics.SemanticsProperties.TestTag in node.config) node.config[androidx.compose.ui.semantics.SemanticsProperties.TestTag] else ""
+            tag.startsWith("city_") && tag != "city_search" && tag != "city_list"
+        },
+    ).fetchSemanticsNodes().size
+
     private fun androidx.compose.ui.test.junit4.ComposeTestRule.onAllNodesWithTagExists(tag: String): Boolean =
         onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
 
@@ -79,6 +87,9 @@ class MainActivityTest {
         rule.onNodeWithTag("tab_SETTINGS").performClick()
         rule.onNodeWithTag("pick_city").performClick()
         rule.onNodeWithTag("city_search").performTextInput("اسوان")
+        // The list filters itself after the typing. A click while it is still being laid out can land on another city, so wait
+        // until only the matching city is left, then click it.
+        rule.waitUntil(timeoutMillis = UI_WAIT_MS) { cityRows() == 1 }
         rule.onNodeWithTag("city_أسوان").performClick()
         rule.waitUntil(timeoutMillis = UI_WAIT_MS) { runBlocking { store.settings.first() }.place.label == "أسوان" }
         // The saved value reaches the screen a moment later, so each look waits for it instead of reading it at once.
