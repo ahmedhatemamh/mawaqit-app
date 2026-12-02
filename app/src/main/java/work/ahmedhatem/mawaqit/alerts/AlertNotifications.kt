@@ -18,6 +18,9 @@ object AlertNotifications {
     /** Showing and taking down notifications of a question happen one at a time (the lock is re-entrant: showing takes the others down inside it). */
     private val gate = Any()
 
+    /** The ids posted under each tag by this process: the system's list of active notifications can miss one posted a moment ago, so they are also taken down by id. Guarded by [gate]. */
+    private val posted = HashMap<String, MutableSet<Int>>()
+
     const val REMINDERS = "reminders"
     const val ALARMS = "alarms"
 
@@ -70,6 +73,7 @@ object AlertNotifications {
         synchronized(gate) {
             cancelGroupExcept(context, tag, id)
             manager.notify(tag, id, notification)
+            posted.getOrPut(tag) { mutableSetOf() }.add(id)
         }
         return true
     }
@@ -87,6 +91,12 @@ object AlertNotifications {
         val manager = context.getSystemService(NotificationManager::class.java)
         synchronized(gate) {
             for (n in manager.activeNotifications) if (n.tag == tag && n.id != exceptId) manager.cancel(tag, n.id)
+            // Also those this process posted that the list above may not show yet; each id is dropped once taken down.
+            posted[tag]?.let { ids ->
+                for (id in ids) if (id != exceptId) manager.cancel(tag, id)
+                ids.retainAll { it == exceptId }
+                if (ids.isEmpty()) posted.remove(tag)
+            }
         }
     }
 
