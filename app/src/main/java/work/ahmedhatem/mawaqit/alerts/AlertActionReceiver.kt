@@ -20,12 +20,14 @@ class AlertActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION) return
         val kind = AlertActions.Kind.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_KIND) } ?: return
-        val tag = intent.getStringExtra(EXTRA_TAG) ?: return
-        val id = intent.getIntExtra(EXTRA_ID, 0)
         val alert = FiredAlert.fromMap(
             listOf(FiredAlert.ID, FiredAlert.KIND, FiredAlert.TARGET, FiredAlert.ROLE, FiredAlert.OFFSET, FiredAlert.QUESTION, FiredAlert.AT)
                 .associateWith { intent.getStringExtra(it) },
         )
+        // The notification to take down and the button's own meaning come from the alert, not from extras that could say otherwise.
+        if (alert != null && kind !in AlertActions.buttonsFor(alert).map { it.kind }) return
+        val tag = alert?.let { AlertScheduler.groupKey(it) } ?: intent.getStringExtra(EXTRA_TAG) ?: return
+        val id = alert?.let { AlertNotifications.notificationId(it) } ?: intent.getIntExtra(EXTRA_ID, 0)
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
