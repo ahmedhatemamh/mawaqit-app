@@ -106,8 +106,12 @@ class AlertScheduler(private val backend: AlarmBackend) {
             return questionDate to AlertPlanner.questionPrayer(question)
         }
 
-        /** The alerts that are one question asked again and again share this key (rule, time and the moment it is about). */
-        fun groupKey(fired: FiredAlert): String = "${fired.ruleId}|${fired.target.name}|${fired.targetAtMillis}"
+        /**
+         * What a notification is filed under: every alert that asks the same question (the repeats of one rule and the other
+         * rules asking it too) shares the question's key, so one answer takes all of them down; any other alert is its own.
+         */
+        fun groupKey(fired: FiredAlert): String =
+            questionKey(fired)?.let { (date, prayer) -> "q|$date|${prayer.name}" } ?: "${fired.ruleId}|${fired.target.name}|${fired.targetAtMillis}"
 
         /** Of the repeats of one question only the latest is kept, so a late phone shows it once. */
         fun latestOfEachQuestion(alerts: List<FiredAlert>): List<FiredAlert> =
@@ -136,7 +140,10 @@ class AlertScheduler(private val backend: AlarmBackend) {
         private const val FAR_LOOK_AHEAD_DAYS = 400
         private const val NEAR_LOOK_AHEAD_DAYS = 2
 
-        /** More than the rules can put on one minute or in the two-hour overdue window (3 per kind and side for each of the 7 times). */
-        private const val MAX_SIMULTANEOUS = 100
+        /**
+         * More than the planner can find in a window of a few hours: at most 3 alarms per side for each of the 7 times, each
+         * asking again every minute for up to 180 minutes. The planner stops early, so a large number costs nothing.
+         */
+        private const val MAX_SIMULTANEOUS = 5_000
     }
 }

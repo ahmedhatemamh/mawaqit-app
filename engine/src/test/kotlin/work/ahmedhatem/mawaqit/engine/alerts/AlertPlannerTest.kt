@@ -249,4 +249,31 @@ class AlertPlannerTest {
         val after = upcoming(listOf(rule(offset = 5, repeat = 1)), asr.minusSeconds(60), count = 3)
         assertEquals(1, after.count { EgyptClock.localDateTime(it.at).toLocalDate() == day })
     }
+
+    @Test
+    fun aQuestionAskedEveryMinuteHasOneHundredEightyRepeatsAndTheWindowStillHoldsThem() {
+        val asr = instant(day, times(day)[Prayer.ASR])
+        val list = upcoming(listOf(rule(offset = -180, repeat = 1)), asr.minusSeconds(181 * 60), count = 5_000)
+            .filter { EgyptClock.localDateTime(it.at).toLocalDate() == day }
+        assertEquals(180, list.size)
+        assertEquals(-180L, Duration.between(asr, list.first().at).toMinutes())
+        assertEquals(-1L, Duration.between(asr, list.last().at).toMinutes())
+    }
+
+    @Test
+    fun theFirstAlertIsFoundWithoutBuildingEveryRepeatOfEveryDay() {
+        // The next alert is the first repeat of today's question; the planner may stop before the later days.
+        val asr = instant(day, times(day)[Prayer.ASR])
+        val rules = listOf(rule("a", offset = -180, repeat = 1), rule("b", offset = -180, repeat = 1, targets = setOf(AlertTarget.MAGHRIB, AlertTarget.ISHA)))
+        val next = upcoming(rules, asr.minusSeconds(100 * 60), count = 1, maxDays = 400).single()
+        assertEquals(-99L, Duration.between(asr, next.at).toMinutes())
+    }
+
+    @Test
+    fun aFarAwayOneDayRuleIsStillFoundWithTheRepeatsOn() {
+        val far = day.plusDays(100)
+        val once = rule("far", offset = -30, repeat = 10, recurrence = Recurrence.Once(far))
+        val next = upcoming(listOf(once), morning, count = 1, maxDays = 400).single()
+        assertEquals(far, EgyptClock.localDateTime(next.at).toLocalDate())
+    }
 }

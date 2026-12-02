@@ -56,7 +56,8 @@ object AlertNotifications {
             .setContentText(text.body)
             .setCategory(if (alarm) Notification.CATEGORY_ALARM else Notification.CATEGORY_REMINDER)
             .setPriority(if (alarm) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
+            // A button press must not take the notification down by itself: the receiver does it once the answer is saved.
+            .setAutoCancel(AlertActions.buttonsFor(alert).isEmpty())
             .apply { for (b in AlertActions.buttonsFor(alert)) addAction(0, b.label, actionIntent(context, alert, b.kind, tag, id)) }
             // The same alert shown twice (a late alarm and the catch-up at start) updates quietly instead of ringing again.
             .setOnlyAlertOnce(true)

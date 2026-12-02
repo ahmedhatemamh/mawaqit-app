@@ -112,9 +112,16 @@ class AlertReceiver : BroadcastReceiver() {
                 val expiresAt = AlertScheduler.expiryAfter(shownAt, outcome.getOrNull()?.settings ?: Settings())
                 // The fired alert is dropped only when the saved answers say its question was already answered.
                 val firedToShow = alert.takeIf { outcome.getOrNull()?.firedStillWanted ?: true }
-                for (a in listOfNotNull(firedToShow) + (outcome.getOrNull()?.companions ?: emptyList())) {
+                val toShow = listOfNotNull(firedToShow) + (outcome.getOrNull()?.companions ?: emptyList())
+                for (a in toShow) {
                     if (!AlertNotifications.show(context, a, shownAt, expiresAt)) Log.w(TAG, "Notifications are not allowed; alert ${a.ruleId} not shown")
                 }
+                // An "I prayed" button may have saved its answer while these were being shown (and taken down what was there then):
+                // look at the answers again and take down what is already answered.
+                runCatching {
+                    val answers = alertStore(context).prayed.first()
+                    for (a in toShow) if (AlertScheduler.questionKey(a)?.let { it in answers } == true) AlertNotifications.cancelGroupExcept(context, AlertScheduler.groupKey(a), null)
+                }.onFailure { Log.w(TAG, "Could not look at the answers again after showing", it) }
                 // The alerts are shown; now remember it, so the next catch-up does not show them again.
                 val marked = runCatching { check(AlertPlanning.markHandled(context, from, onlyForward = true) == SaveResult.SAVED) { "Could not save the handled moment" } }
                 (outcome.exceptionOrNull() ?: outcome.getOrNull()?.plan?.exceptionOrNull() ?: marked.exceptionOrNull())?.let { throw it }

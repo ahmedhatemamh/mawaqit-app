@@ -43,7 +43,12 @@ class AlertActionReceiver : BroadcastReceiver() {
                 }
                 AlertNotifications.cancelGroupExcept(context, tag, null)
                 // The pending alarm may be one more repeat of the question that was just answered: plan again.
-                rescheduleFromStores(context)
+                // The answer is saved and the notifications are down; a failure to plan again is reported (the next start or change plans it).
+                try {
+                    rescheduleFromStores(context)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Planning again after the answer failed", e)
+                }
             } finally {
                 pending.finish()
             }
