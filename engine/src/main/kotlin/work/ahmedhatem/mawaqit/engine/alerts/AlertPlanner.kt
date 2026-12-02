@@ -66,12 +66,14 @@ object AlertPlanner {
             for (rule in live) {
                 if (!rule.recurrence.covers(date)) continue
                 for (target in rule.targets) {
-                    val o = occurrence(rule, target, date, times, latitude, longitude, makruhMinutes) ?: continue
-                    if (o.at <= from) continue
-                    val q = o.question
-                    val qd = o.questionDate
-                    if (q != null && qd != null && (qd to questionPrayer(q)) in prayed) continue
-                    found += o
+                    val first = occurrence(rule, target, date, times, latitude, longitude, makruhMinutes) ?: continue
+                    for (o in withRepeats(first)) {
+                        if (o.at <= from) continue
+                        val q = o.question
+                        val qd = o.questionDate
+                        if (q != null && qd != null && (qd to questionPrayer(q)) in prayed) continue
+                        found += o
+                    }
                 }
             }
         }
@@ -119,6 +121,24 @@ object AlertPlanner {
             rule.id, rule.kind, target, role, at, targetAt, question, questionDate, toPray,
             rule.repeatEveryMinutes, rule.flash, rule.soundUri,
         )
+    }
+
+    /**
+     * An alarm that asks "did you pray?" asks again every [Occurrence.repeatEveryMinutes] until the time it is about
+     * (the end of that prayer's period, [Occurrence.targetAt]); the repeats before that time are the same question
+     * ([Occurrence.question] and [Occurrence.questionDate]), so one answer silences all of them. Anything else is alone.
+     */
+    private fun withRepeats(first: Occurrence): List<Occurrence> {
+        if (first.question == null || first.repeatEveryMinutes <= 0) return listOf(first)
+        val all = mutableListOf(first)
+        var k = 1L
+        while (true) {
+            val at = first.at.plusSeconds(k * first.repeatEveryMinutes * 60L)
+            if (!at.isBefore(first.targetAt)) break
+            all += first.copy(at = at)
+            k++
+        }
+        return all
     }
 
     private fun minuteOf(target: AlertTarget, times: DayTimes, makruhMinutes: Int): Int = when (target) {

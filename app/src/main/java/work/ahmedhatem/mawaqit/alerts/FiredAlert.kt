@@ -21,6 +21,9 @@ data class FiredAlert(
     /** When the alert was meant to fire, in milliseconds since 1970. */
     val atMillis: Long,
 ) {
+    /** The moment the alert is about (the prayer time), in milliseconds since 1970. */
+    val targetAtMillis: Long get() = atMillis - offsetMinutes * 60_000L
+
     fun toMap(): Map<String, String> = buildMap {
         put(ID, ruleId)
         put(KIND, kind.name)

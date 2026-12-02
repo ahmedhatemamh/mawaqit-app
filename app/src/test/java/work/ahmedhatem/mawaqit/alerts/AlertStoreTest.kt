@@ -170,4 +170,18 @@ class AlertStoreTest {
         }
         assertEquals(1, seen)
     }
+
+    @Test
+    fun theDuhaAnswerIsKeptForAWeekAndOlderOnesAreForgotten() = runBlocking {
+        val store = AlertStore(dataStore())
+        assertTrue(store.duhaPrayed.first().isEmpty())
+        assertEquals(SaveResult.SAVED, store.markDuha(today, today))
+        assertEquals(SaveResult.SAVED, store.markDuha(today.minusDays(3), today))
+        assertEquals(setOf(today, today.minusDays(3)), store.duhaPrayed.first())
+        // An answer older than the week is not kept, and the old one already saved goes when a newer one comes much later.
+        assertEquals(SaveResult.SAVED, store.markDuha(today.minusDays(30), today))
+        assertEquals(setOf(today, today.minusDays(3)), store.duhaPrayed.first())
+        assertEquals(SaveResult.SAVED, store.markDuha(today.plusDays(10), today.plusDays(10)))
+        assertEquals(setOf(today.plusDays(10)), store.duhaPrayed.first())
+    }
 }

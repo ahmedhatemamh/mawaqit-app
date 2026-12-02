@@ -33,7 +33,9 @@ class AlertPlannerTest {
         offset: Int = -30,
         recurrence: Recurrence = Recurrence.Daily,
         enabled: Boolean = true,
-    ) = AlertRule(id, kind, targets, offset, recurrence, enabled)
+        // 60 is the longest repeat: the question is not asked again within the 30 minutes these tests look at.
+        repeat: Int = 60,
+    ) = AlertRule(id, kind, targets, offset, recurrence, enabled, repeatEveryMinutes = repeat)
 
     private val day = LocalDate.of(2026, 11, 25)
     private val morning = instant(day, 60) // 01:00 local
@@ -213,5 +215,38 @@ class AlertPlannerTest {
         assertEquals(7, list.size)
         assertEquals(list.map { it.at }.sorted(), list.map { it.at })
         assertTrue(list.all { it.at > morning })
+    }
+
+    @Test
+    fun anAlarmAsksAgainEveryRepeatUntilTheTimeItIsAbout() {
+        val asr = instant(day, times(day)[Prayer.ASR])
+        val list = upcoming(listOf(rule(offset = -30, repeat = 10)), asr.minusSeconds(31 * 60), count = 10)
+            .filter { EgyptClock.localDateTime(it.at).toLocalDate() == day }
+        // 30, 20 and 10 minutes before Asr: not at Asr itself (then the question is moot).
+        assertEquals(listOf(-30L, -20L, -10L), list.map { Duration.between(asr, it.at).toMinutes() })
+        assertTrue(list.all { it.question == Question.DHUHR && it.questionDate == day && it.role == AlertRole.BEFORE })
+    }
+
+    @Test
+    fun theRepeatsOfAnAnsweredQuestionAreAllGone() {
+        val asr = instant(day, times(day)[Prayer.ASR])
+        val list = upcoming(listOf(rule(offset = -30, repeat = 10)), asr.minusSeconds(31 * 60), prayed = setOf(day to Prayer.DHUHR))
+        assertTrue(list.none { EgyptClock.localDateTime(it.at).toLocalDate() == day })
+    }
+
+    @Test
+    fun afterTheFirstOneFiredTheNextIsItsFirstRepeat() {
+        val asr = instant(day, times(day)[Prayer.ASR])
+        val next = upcoming(listOf(rule(offset = -30, repeat = 10)), asr.minusSeconds(30 * 60), count = 1).single()
+        assertEquals(-20L, Duration.between(asr, next.at).toMinutes())
+    }
+
+    @Test
+    fun remindersAndAfterAlertsNeverRepeat() {
+        val asr = instant(day, times(day)[Prayer.ASR])
+        val reminder = upcoming(listOf(rule(kind = AlertKind.REMINDER, offset = -30, repeat = 10)), asr.minusSeconds(31 * 60), count = 3)
+        assertEquals(1, reminder.count { EgyptClock.localDateTime(it.at).toLocalDate() == day })
+        val after = upcoming(listOf(rule(offset = 5, repeat = 1)), asr.minusSeconds(60), count = 3)
+        assertEquals(1, after.count { EgyptClock.localDateTime(it.at).toLocalDate() == day })
     }
 }

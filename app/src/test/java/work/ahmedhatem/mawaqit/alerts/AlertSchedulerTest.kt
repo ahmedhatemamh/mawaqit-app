@@ -11,6 +11,7 @@ import work.ahmedhatem.mawaqit.engine.EgyptClock
 import work.ahmedhatem.mawaqit.engine.Prayer
 import work.ahmedhatem.mawaqit.engine.PrayerCalculator
 import work.ahmedhatem.mawaqit.engine.alerts.AlertKind
+import work.ahmedhatem.mawaqit.engine.alerts.AlertPlanner
 import work.ahmedhatem.mawaqit.engine.alerts.AlertRole
 import work.ahmedhatem.mawaqit.engine.alerts.AlertRule
 import work.ahmedhatem.mawaqit.engine.alerts.AlertTarget
@@ -37,8 +38,9 @@ class AlertSchedulerTest {
         return EgyptClock.toInstant(day.atStartOfDay().plusMinutes(minute.toLong()))
     }
 
-    private fun rule(id: String = "r", offset: Int = -30, enabled: Boolean = true, kind: AlertKind = AlertKind.ALARM) =
-        AlertRule(id, kind, setOf(AlertTarget.ASR), offset, enabled = enabled)
+    // 60 minutes is the longest repeat: the question is not asked again inside the 30 to 90 minutes these tests look at.
+    private fun rule(id: String = "r", offset: Int = -30, enabled: Boolean = true, kind: AlertKind = AlertKind.ALARM, repeat: Int = 60) =
+        AlertRule(id, kind, setOf(AlertTarget.ASR), offset, enabled = enabled, repeatEveryMinutes = repeat)
 
     private fun plan(backend: AlarmBackend, rules: List<AlertRule>, s: Settings = settings, prayed: Set<Pair<LocalDate, Prayer>> = emptySet(), at: Instant = now) =
         AlertScheduler(backend).reschedule(rules, s, prayed, at)
@@ -311,5 +313,40 @@ class AlertSchedulerTest {
         assertTrue(AlertScheduler.overdueExpiry(due, after, settings) < at(day, Prayer.MAGHRIB))
         // Shown right away: it keeps the normal rule, the next prayer after its own time.
         assertEquals(AlertScheduler.expiryAfter(due, settings), AlertScheduler.overdueExpiry(due, due, settings))
+    }
+
+    @Test
+    fun theNextAlarmAfterAFiredQuestionIsItsRepeat() {
+        val backend = FakeBackend()
+        plan(backend, listOf(rule(repeat = 10)), at = asr(day).minusSeconds(30 * 60))
+        assertEquals(asr(day).minusSeconds(20 * 60), backend.scheduled.single().second)
+    }
+
+    @Test
+    fun aLatePhoneShowsEachQuestionOnceNotOnePerRepeat() {
+        val rules = listOf(rule(repeat = 10))
+        val scheduler = AlertScheduler(FakeBackend())
+        val handled = asr(day).minusSeconds(40 * 60)
+        val now = asr(day).minusSeconds(5 * 60)
+        val late = scheduler.overdue(rules, settings, emptySet(), handled, now)
+        // Due at -30, -20 and -10 minutes: only the latest of them is shown.
+        assertEquals(1, late.size)
+        assertEquals(-10, late.single().offsetMinutes)
+    }
+
+    @Test
+    fun theRepeatsOfOneQuestionShareAKeyAndAnotherQuestionDoesNot() {
+        val first = FiredAlert.of(AlertPlanner.upcoming(listOf(rule(repeat = 10)), now, 3, settings.place.latitude, settings.place.longitude, settings.makruhMinutes).first())
+        val list = AlertPlanner.upcoming(listOf(rule(repeat = 10)), now, 4, settings.place.latitude, settings.place.longitude, settings.makruhMinutes).map { FiredAlert.of(it) }
+        assertEquals(1, list.take(3).map { AlertScheduler.groupKey(it) }.toSet().size)
+        assertNotEquals(AlertScheduler.groupKey(first), AlertScheduler.groupKey(list.last()))
+    }
+
+    @Test
+    fun theAnswerOfAQuestionIsTheDayAndThePrayerItIsAbout() {
+        val alarm = FiredAlert.of(AlertPlanner.upcoming(listOf(rule()), now, 1, settings.place.latitude, settings.place.longitude, settings.makruhMinutes).single())
+        assertEquals(day to Prayer.DHUHR, AlertScheduler.questionKey(alarm))
+        val reminder = FiredAlert.of(AlertPlanner.upcoming(listOf(rule(kind = AlertKind.REMINDER)), now, 1, settings.place.latitude, settings.place.longitude, settings.makruhMinutes).single())
+        assertEquals(null, AlertScheduler.questionKey(reminder))
     }
 }

@@ -1,6 +1,8 @@
 package work.ahmedhatem.mawaqit.alerts
 
 import android.app.Notification
+import android.app.PendingIntent
+import android.content.Intent
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -43,6 +45,10 @@ object AlertNotifications {
         val manager = NotificationManagerCompat.from(context)
         if (!manager.areNotificationsEnabled()) return false
         val text = AlertTexts.of(alert, now)
+        val tag = AlertScheduler.groupKey(alert)
+        val id = notificationId(alert)
+        // The same question asked again replaces the earlier one (and rings again); showing the very same alert twice only updates it.
+        cancelGroupExcept(context, tag, id)
         val alarm = alert.kind == AlertKind.ALARM
         val notification = NotificationCompat.Builder(context, if (alarm) ALARMS else REMINDERS)
             .setSmallIcon(R.drawable.ic_notification)
@@ -51,13 +57,28 @@ object AlertNotifications {
             .setCategory(if (alarm) Notification.CATEGORY_ALARM else Notification.CATEGORY_REMINDER)
             .setPriority(if (alarm) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
+            .apply { for (b in AlertActions.buttonsFor(alert)) addAction(0, b.label, actionIntent(context, alert, b.kind, tag, id)) }
             // The same alert shown twice (a late alarm and the catch-up at start) updates quietly instead of ringing again.
             .setOnlyAlertOnce(true)
             .apply { expiresAt?.let { setTimeoutAfter(Duration.between(now, it).toMillis().coerceAtLeast(1)) } }
             .build()
         @Suppress("MissingPermission") // checked above with areNotificationsEnabled()
-        manager.notify(notificationId(alert), notification)
+        manager.notify(tag, id, notification)
         return true
+    }
+
+    private fun actionIntent(context: Context, alert: FiredAlert, kind: AlertActions.Kind, tag: String, id: Int): PendingIntent {
+        val intent = Intent(context, AlertActionReceiver::class.java).setAction(AlertActionReceiver.ACTION)
+        for ((key, value) in alert.toMap()) intent.putExtra(key, value)
+        intent.putExtra(AlertActionReceiver.EXTRA_KIND, kind.name).putExtra(AlertActionReceiver.EXTRA_TAG, tag).putExtra(AlertActionReceiver.EXTRA_ID, id)
+        // One request code per notification and button, so each button keeps its own PendingIntent.
+        return PendingIntent.getBroadcast(context, 31 * id + kind.ordinal, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    /** Takes down the shown notifications of one question (all its repeats) except the one with [exceptId]. */
+    fun cancelGroupExcept(context: Context, tag: String, exceptId: Int?) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        for (n in manager.activeNotifications) if (n.tag == tag && n.id != exceptId) manager.cancel(tag, n.id)
     }
 
     fun notificationId(a: FiredAlert): Int = (a.ruleId + a.target.name + a.atMillis).hashCode()
