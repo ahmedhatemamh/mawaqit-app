@@ -15,6 +15,9 @@ import work.ahmedhatem.mawaqit.engine.alerts.AlertKind
 
 /** Two channels (the user can change each one in the phone's settings): reminders are light, alarms are loud. */
 object AlertNotifications {
+    /** Showing and taking down notifications of a question happen one at a time (the lock is re-entrant: showing takes the others down inside it). */
+    private val gate = Any()
+
     const val REMINDERS = "reminders"
     const val ALARMS = "alarms"
 
@@ -47,8 +50,6 @@ object AlertNotifications {
         val text = AlertTexts.of(alert, now)
         val tag = AlertScheduler.groupKey(alert)
         val id = notificationId(alert)
-        // The same question asked again replaces the earlier one (and rings again); showing the very same alert twice only updates it.
-        cancelGroupExcept(context, tag, id)
         val alarm = alert.kind == AlertKind.ALARM
         val notification = NotificationCompat.Builder(context, if (alarm) ALARMS else REMINDERS)
             .setSmallIcon(R.drawable.ic_notification)
@@ -64,7 +65,12 @@ object AlertNotifications {
             .apply { expiresAt?.let { setTimeoutAfter(Duration.between(now, it).toMillis().coerceAtLeast(1)) } }
             .build()
         @Suppress("MissingPermission") // checked above with areNotificationsEnabled()
-        manager.notify(tag, id, notification)
+        // The same question asked again replaces the earlier one (and rings again); showing the very same alert twice only updates it.
+        // Taking the others down and posting this one happen together, or two alerts shown at once could both take down first and both stay.
+        synchronized(gate) {
+            cancelGroupExcept(context, tag, id)
+            manager.notify(tag, id, notification)
+        }
         return true
     }
 
@@ -79,7 +85,9 @@ object AlertNotifications {
     /** Takes down the shown notifications of one question (all its repeats) except the one with [exceptId]. */
     fun cancelGroupExcept(context: Context, tag: String, exceptId: Int?) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        for (n in manager.activeNotifications) if (n.tag == tag && n.id != exceptId) manager.cancel(tag, n.id)
+        synchronized(gate) {
+            for (n in manager.activeNotifications) if (n.tag == tag && n.id != exceptId) manager.cancel(tag, n.id)
+        }
     }
 
     fun notificationId(a: FiredAlert): Int = (a.ruleId + a.target.name + a.atMillis).hashCode()
