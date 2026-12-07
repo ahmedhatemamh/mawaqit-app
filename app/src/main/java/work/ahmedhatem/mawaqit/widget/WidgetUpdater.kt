@@ -33,6 +33,21 @@ class TallWidgetReceiver : GlanceAppWidgetReceiver() {
     }
 }
 
+/** The system asks the small widget to draw; each time, the next alarm is set too. */
+class SmallWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget = SmallWidget()
+
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        WidgetUpdater.scheduleInBackground(context, goAsync())
+    }
+
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        super.onDeleted(context, appWidgetIds)
+        WidgetUpdater.scheduleInBackground(context, goAsync())
+    }
+}
+
 /** The alarm of a moment arrived: draw every widget again, then set the alarm of the next moment. */
 class WidgetTickReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -60,20 +75,31 @@ object WidgetUpdater {
     /** Draw the widgets again and set the alarm of the next moment. */
     suspend fun refresh(context: Context) {
         TallWidget().updateAll(context)
+        SmallWidget().updateAll(context)
         scheduleNext(context)
     }
 
-    /** One alarm for the moment the lists move on; no alarm at all while no widget is on a home screen. */
+    /** The start of the minute after [now]: the small widget counts minutes (DEC-064). */
+    fun nextMinuteStart(now: Instant): Instant = Instant.ofEpochMilli((now.toEpochMilli() / 60_000 + 1) * 60_000)
+
+    /**
+     * One alarm for the next redraw: the moment the lists move on, or the next minute while a small widget is on a
+     * home screen (it shows minutes left). No alarm at all while no widget is on a home screen.
+     */
     suspend fun scheduleNext(context: Context) {
         val alarms = context.getSystemService(AlarmManager::class.java)
         val pending = pendingIntent(context)
-        if (GlanceAppWidgetManager(context).getGlanceIds(TallWidget::class.java).isEmpty()) {
+        val manager = GlanceAppWidgetManager(context)
+        val tall = manager.getGlanceIds(TallWidget::class.java).isNotEmpty()
+        val small = manager.getGlanceIds(SmallWidget::class.java).isNotEmpty()
+        if (!tall && !small) {
             alarms.cancel(pending)
             return
         }
         val settings = settingsStore(context).settings.first()
         val model = WidgetModel.build(Instant.now(), settings.place.latitude, settings.place.longitude, settings.makruhMinutes)
-        val at = model.changesAt.toEpochMilli()
+        val now = Instant.now()
+        val at = (if (small) minOf(model.changesAt, nextMinuteStart(now)) else model.changesAt).toEpochMilli()
         val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
         if (exact) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
         else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)

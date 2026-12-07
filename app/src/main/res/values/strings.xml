@@ -60,4 +60,5 @@
     <string name="search_error_day">هذا اليوم غير موجود في هذا الشهر.</string>
     <string name="search_error_range">السنة خارج المدى المدعوم (من 1950 إلى 2100 ميلادي).</string>
     <string name="widget_tall_description">المواعيد: السابقة والستة التالية</string>
+    <string name="widget_small_description">الصلاة الجاية والوقت الباقي</string>
 </resources>
