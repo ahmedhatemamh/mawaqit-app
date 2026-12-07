@@ -24,10 +24,10 @@ class TodayModelTest {
     @Test
     fun middayShowsSixTimesWithTheNextHighlighted() {
         val m = build(LocalDateTime.of(2026, 11, 25, 12, 30))
-        assertEquals(7, m.rows.size)
+        assertEquals(8, m.rows.size)
         assertEquals(DaySlot.entries, m.rows.map { it.slot })
-        assertEquals(listOf(Prayer.ASR), m.rows.filter { it.isNext }.map { it.prayer })
-        assertEquals(m.next!!.prayer, Prayer.ASR)
+        assertEquals(listOf(DaySlot.ASR), m.rows.filter { it.isNext }.map { it.slot })
+        assertEquals(DaySlot.ASR, m.next!!.slot)
         assertEquals(m.rows.map { it.minute }.sorted(), m.rows.map { it.minute })
         assertEquals("القاهرة", m.placeLabel)
         assertTrue(m.dstConfirmed)
@@ -37,8 +37,20 @@ class TodayModelTest {
     fun afterIshaNothingIsHighlightedAndTheNextIsTomorrowsFajr() {
         val m = build(LocalDateTime.of(2026, 11, 25, 23, 0))
         assertTrue(m.rows.none { it.isNext })
-        assertEquals(Prayer.FAJR, m.next!!.prayer)
+        assertEquals(DaySlot.FAJR, m.next!!.slot)
         assertEquals(LocalDate.of(2026, 11, 26), m.next!!.date)
+    }
+
+    @Test
+    fun afterFajrTheNextIsTheMorningAndDuhaRowNotDhuhr() {
+        val fajr = PrayerCalculator.timesFor(LocalDate.of(2026, 11, 25), CityFinder.DEFAULT)[Prayer.FAJR]
+        val sunrise = PrayerCalculator.timesFor(LocalDate.of(2026, 11, 25), CityFinder.DEFAULT)[Prayer.SUNRISE]
+        for (minute in listOf(fajr + 1, sunrise - 1, sunrise, sunrise + 1)) {
+            val m = build(LocalDateTime.of(2026, 11, 25, minute / 60, minute % 60, 30))
+            assertEquals("minute $minute", DaySlot.DUHA, m.next!!.slot)
+            assertEquals(listOf(DaySlot.DUHA), m.rows.filter { it.isNext }.map { it.slot })
+        }
+        assertEquals(DaySlot.DHUHR, build(LocalDateTime.of(2026, 11, 25, 9, 0)).next!!.slot)
     }
 
     @Test
@@ -97,7 +109,7 @@ class TodayModelTest {
         val after = build(LocalDateTime.of(2026, 11, 26, 0, 0, 0))
         assertEquals(LocalDate.of(2026, 11, 25), before.date)
         assertEquals(LocalDate.of(2026, 11, 26), after.date)
-        assertEquals(Prayer.FAJR, after.next!!.prayer)
+        assertEquals(DaySlot.FAJR, after.next!!.slot)
         assertTrue(after.rows.first().isNext)
     }
 
@@ -116,7 +128,7 @@ class TodayModelTest {
         val m = TodayModel.forDate(LocalDate.of(2025, 3, 1), settings, calendar)
         assertNull(m.next)
         assertTrue(m.rows.none { it.isNext })
-        assertEquals(7, m.rows.size)
+        assertEquals(8, m.rows.size)
         assertEquals(1, m.hijri.day)
         assertEquals(9, m.hijri.month)
         assertEquals(1446, m.hijri.year)
@@ -130,7 +142,7 @@ class TodayModelTest {
             val before = Instant.parse(text)
             val n = TodayModel.build(before, settings, calendar).next!!
             val target = work.ahmedhatem.mawaqit.engine.EgyptClock.toInstant(n.date.atStartOfDay().plusMinutes(n.minute.toLong()))
-            assertEquals(Prayer.FAJR, n.prayer)
+            assertEquals(DaySlot.FAJR, n.slot)
             assertEquals(text, java.time.Duration.between(before, target).seconds, n.secondsUntil.toLong())
         }
     }

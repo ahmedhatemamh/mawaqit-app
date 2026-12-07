@@ -84,15 +84,23 @@ class TodayGradientTest {
     }
 
     @Test
-    fun sunriseRowRunsUntilTheEndOfTheDiscouragedPeriodThenDuhaUntilDhuhr() {
+    fun makruhRowRunsUntilTheEndOfTheDiscouragedPeriodThenDuhaUntilDhuhr() {
         val sunrise = times[Prayer.SUNRISE]
         val during = gradient(at(sunrise + MAKRUH / 2))
-        assertEquals(DaySlot.SUNRISE, during.current)
+        assertEquals(DaySlot.MAKRUH, during.current)
         assertEquals(DaySlot.DUHA, during.next)
         val afterEnd = gradient(at(sunrise + MAKRUH))
         assertEquals(DaySlot.DUHA, afterEnd.current)
         assertEquals(DaySlot.DHUHR, afterEnd.next)
         assertEquals(1f, afterEnd.currentIntensity, 0.001f)
+    }
+
+    @Test
+    fun theSunriseInstantRowNeverGetsColour() {
+        val sunrise = times[Prayer.SUNRISE]
+        for (m in listOf(sunrise - 5, sunrise, sunrise + 1, sunrise + MAKRUH)) {
+            assertEquals(0f, gradient(at(m)).intensityOf(DaySlot.SUNRISE), 0f)
+        }
     }
 
     @Test
