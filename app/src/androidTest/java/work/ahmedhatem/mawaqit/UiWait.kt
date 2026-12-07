@@ -2,8 +2,12 @@ package work.ahmedhatem.mawaqit
 
 import androidx.compose.ui.test.junit4.ComposeTestRule
 
-/** How long an emulator test waits for a screen. A CI emulator is slow, so one generous value is shared by all tests. */
-const val UI_WAIT_MS = 30_000L
+/**
+ * How long an emulator test waits for a screen. A CI emulator is slow, so one generous value is shared by all tests.
+ * It is only a limit: a test goes on as soon as the screen is there, so a longer value costs nothing when the emulator is fast.
+ * 30 s was not enough now and then, on a different test each time (runs 47761813267, 47768207732, 47783553405).
+ */
+const val UI_WAIT_MS = 60_000L
 
 /**
  * Runs [check] (any assertion) again and again until it passes or [timeoutMillis] is over. Use it after something that
