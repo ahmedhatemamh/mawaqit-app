@@ -8,12 +8,14 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.util.Log
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.state.updateAppWidgetState
 import java.time.Instant
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -55,8 +57,12 @@ object WidgetUpdater {
 
     /** Draw the widgets again and set the alarm of the next moment. */
     suspend fun refresh(context: Context) {
-        redraw(context, TallWidget())
-        scheduleNext(context)
+        try {
+            redraw(context, TallWidget())
+        } finally {
+            // The alarm that called this one has fired: the next one is set even when a drawing failed.
+            scheduleNext(context)
+        }
     }
 
     /**
@@ -66,8 +72,15 @@ object WidgetUpdater {
     private suspend fun redraw(context: Context, widget: GlanceAppWidget) {
         val manager = GlanceAppWidgetManager(context)
         for (id in manager.getGlanceIds(widget.javaClass)) {
-            updateAppWidgetState(context, id) { it[TICK] = System.currentTimeMillis() }
-            widget.update(context, id)
+            // One widget that cannot be written (for example, full storage) must not stop the others.
+            try {
+                updateAppWidgetState(context, id) { it[TICK] = System.currentTimeMillis() }
+                widget.update(context, id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("WidgetUpdater", "Could not draw a widget again; the next alarm tries again", e)
+            }
         }
     }
 
