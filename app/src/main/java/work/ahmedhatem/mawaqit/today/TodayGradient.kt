@@ -8,14 +8,14 @@ import work.ahmedhatem.mawaqit.engine.Prayer
 import work.ahmedhatem.mawaqit.engine.PrayerCalculator
 
 /**
- * The seven periods of the day, each a row (DEC-079, from Ahmed's own definition): Fajr until sunrise; the prohibited
- * time ("وقت المنع", no prayer) from sunrise until [Settings.makruhMinutes] later; "الصبح والضحى" until Dhuhr; Dhuhr until
+ * The seven periods of the day, each a row (DEC-079, DEC-080, from Ahmed's own definition): Fajr until sunrise; the discouraged
+ * time ("وقت الكراهة", no prayer) from sunrise until [Settings.makruhMinutes] later; "الصبح والضحى" until Dhuhr; Dhuhr until
  * Asr; Asr until Maghrib; Maghrib until Isha; Isha until the next Fajr. The sunrise itself is not a row: it is where
  * the prohibited time begins.
  */
 enum class DaySlot(val arabicName: String, val prayer: Prayer?) {
     FAJR("الفجر", Prayer.FAJR),
-    MAKRUH("وقت المنع", null),
+    MAKRUH("وقت الكراهة", null),
     DUHA("الصبح والضحى", null),
     DHUHR("الظهر", Prayer.DHUHR),
     ASR("العصر", Prayer.ASR),

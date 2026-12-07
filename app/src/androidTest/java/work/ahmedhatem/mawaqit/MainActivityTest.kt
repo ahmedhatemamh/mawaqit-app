@@ -67,7 +67,7 @@ class MainActivityTest {
         rule.onNodeWithTag("hijri").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("next").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("countdown").performScrollTo().assertTextContains("بعد", substring = true)
-        rule.onNodeWithTag("makruh").performScrollTo().assertTextContains("وقت المنع من", substring = true)
+        rule.onNodeWithTag("makruh").performScrollTo().assertTextContains("وقت الكراهة من", substring = true)
         rule.onNodeWithTag("place").performScrollTo().assertTextContains("القاهرة", substring = true)
     }
 
