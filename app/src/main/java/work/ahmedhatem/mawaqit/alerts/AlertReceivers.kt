@@ -157,6 +157,8 @@ class RescheduleReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 rescheduleFromStores(context, catchUp = true)
+                // The widgets' alarm is lost the same way: set it again.
+                work.ahmedhatem.mawaqit.widget.WidgetUpdater.refresh(context)
             } finally {
                 pending.finish()
             }

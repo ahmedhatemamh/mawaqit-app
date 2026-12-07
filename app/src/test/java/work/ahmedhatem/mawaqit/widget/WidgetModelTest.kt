@@ -100,3 +100,20 @@ class WidgetModelTest {
         assertEquals(15, long.minute - short.minute)
     }
 }
+
+class WidgetTextTest {
+    @Test
+    fun aSingleMomentShowsOneTimeAndAPeriodShowsFromAndTo() {
+        val day = LocalDate.of(2026, 12, 7)
+        assertEquals("4:35 م", WidgetEntry(WidgetSlot.ASR, day, 16 * 60 + 35).timeText())
+        assertEquals("6:00 ص - 6:25 ص", WidgetEntry(WidgetSlot.MAKRUH, day, 6 * 60 + 25, fromMinute = 6 * 60).timeText())
+    }
+
+    @Test
+    fun theLinesThatFitStayBetweenThreeAndSeven() {
+        assertEquals(3, linesThatFit(0f))
+        assertEquals(3, linesThatFit(90f))
+        assertEquals(7, linesThatFit(1000f))
+        assertTrue(linesThatFit(180f) in 3..7)
+    }
+}
