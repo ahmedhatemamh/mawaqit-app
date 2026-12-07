@@ -159,16 +159,17 @@ class AlertStoreTest {
         // emitted again for that write would plan, write and plan again without end.
         val store = AlertStore(dataStore())
         store.save(listOf(rule("a")))
-        val seen = kotlinx.coroutines.withTimeoutOrNull(700) {
-            val job = launch { store.rules.collect { emitted++ } }
-            kotlinx.coroutines.delay(200)
-            store.markHandled(java.time.Instant.ofEpochMilli(5_000_000))
-            store.markHandled(java.time.Instant.ofEpochMilli(6_000_000))
-            kotlinx.coroutines.delay(300)
-            job.cancelAndJoin()
-            emitted
-        }
-        assertEquals(1, seen)
+        emitted = 0
+        val job = launch { store.rules.collect { emitted++ } }
+        // Wait for the reader's first value instead of a fixed time: a slow machine only makes the test slower, never wrong.
+        kotlinx.coroutines.withTimeout(30_000) { while (emitted < 1) kotlinx.coroutines.delay(10) }
+        store.markHandled(java.time.Instant.ofEpochMilli(5_000_000))
+        store.markHandled(java.time.Instant.ofEpochMilli(6_000_000))
+        // Both writes are saved (and visible to other readers) now; give the rules reader time to wrongly emit again.
+        assertEquals(java.time.Instant.ofEpochMilli(6_000_000), store.handledUntil.first())
+        kotlinx.coroutines.delay(500)
+        job.cancelAndJoin()
+        assertEquals(1, emitted)
     }
 
     @Test
