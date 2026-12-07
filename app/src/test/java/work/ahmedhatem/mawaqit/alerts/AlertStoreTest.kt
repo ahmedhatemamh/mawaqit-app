@@ -12,9 +12,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -29,7 +33,6 @@ import work.ahmedhatem.mawaqit.engine.alerts.AlertTarget
 import work.ahmedhatem.mawaqit.settings.SaveResult
 
 class AlertStoreTest {
-    private var emitted = 0
     @get:Rule
     val folder = TemporaryFolder()
     private val scopes = ArrayList<CoroutineScope>()
@@ -154,21 +157,27 @@ class AlertStoreTest {
     }
 
     @Test
-    fun savingTheHandledMomentDoesNotWakeTheReadersOfTheRules() = runBlocking {
+    fun savingTheHandledMomentDoesNotWakeTheReadersOfTheRules() = runTest {
         // The planner re-plans on every new value of the rules; it also writes the handled moment, so a rules flow that
         // emitted again for that write would plan, write and plan again without end.
-        val store = AlertStore(dataStore())
+        // The DataStore and the reader both run on this test's scheduler, so "drain" below means every step has really
+        // finished: nothing here depends on how fast the machine is.
+        val storeScope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+        val store = AlertStore(
+            PreferenceDataStoreFactory.create(scope = storeScope) { File(folder.root, "alerts.preferences_pb") },
+        )
         store.save(listOf(rule("a")))
-        val seen = kotlinx.coroutines.withTimeoutOrNull(700) {
-            val job = launch { store.rules.collect { emitted++ } }
-            kotlinx.coroutines.delay(200)
-            store.markHandled(java.time.Instant.ofEpochMilli(5_000_000))
-            store.markHandled(java.time.Instant.ofEpochMilli(6_000_000))
-            kotlinx.coroutines.delay(300)
-            job.cancelAndJoin()
-            emitted
-        }
-        assertEquals(1, seen)
+        var emitted = 0
+        val reader = launch { store.rules.collect { emitted++ } }
+        advanceUntilIdle()
+        assertEquals(1, emitted)
+        store.markHandled(java.time.Instant.ofEpochMilli(5_000_000))
+        store.markHandled(java.time.Instant.ofEpochMilli(6_000_000))
+        advanceUntilIdle()
+        assertEquals(java.time.Instant.ofEpochMilli(6_000_000), store.handledUntil.first())
+        assertEquals(1, emitted)
+        reader.cancel()
+        storeScope.cancel()
     }
 
     @Test

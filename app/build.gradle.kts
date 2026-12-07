@@ -58,6 +58,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     // The real org.json for JVM tests: the android.jar one is only stubs there.
     testImplementation(libs.org.json)
 
