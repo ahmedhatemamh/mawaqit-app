@@ -59,6 +59,14 @@ fun TodayScreen(
                             modifier = Modifier.padding(horizontal = 16.dp).testTag("makruh"),
                         )
                     }
+                    if (row.slot == DaySlot.DUHA) {
+                        Text(
+                            text = stringResource(R.string.subh_duha_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp).testTag("subh_duha_hint"),
+                        )
+                    }
                 }
             }
         }
