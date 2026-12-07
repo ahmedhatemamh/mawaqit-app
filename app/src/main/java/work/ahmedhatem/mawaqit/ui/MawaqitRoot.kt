@@ -8,6 +8,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -27,12 +28,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import work.ahmedhatem.mawaqit.R
+import work.ahmedhatem.mawaqit.alerts.alertStore
 import work.ahmedhatem.mawaqit.engine.EgyptClock
 import work.ahmedhatem.mawaqit.engine.HijriCalendar
 import work.ahmedhatem.mawaqit.hijri.HijriStore
@@ -44,6 +47,7 @@ import work.ahmedhatem.mawaqit.today.TodayModel
 private enum class Tab(val label: Int, val icon: ImageVector) {
     TODAY(R.string.tab_today, Icons.Filled.Home),
     YEAR(R.string.tab_year, Icons.Filled.DateRange),
+    ALERTS(R.string.tab_alerts, Icons.Filled.Notifications),
     SETTINGS(R.string.tab_settings, Icons.Filled.Settings),
 }
 
@@ -67,6 +71,7 @@ internal fun dataAgeDays(lastSuccessMillis: Long?, nowMillis: Long): Int? {
 
 @Composable
 fun MawaqitRoot(store: SettingsStore, hijriStore: HijriStore) {
+    val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
     // A day chosen by the search (as an epoch day), or null for the live day.
     var chosenDay by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -125,6 +130,7 @@ fun MawaqitRoot(store: SettingsStore, hijriStore: HijriStore) {
                 monthIndex = yearMonth, onMonthIndex = { yearMonth = it }, onSearch = { searching = true },
                 modifier = Modifier.padding(padding),
             )
+            Tab.ALERTS -> AlertsScreen(remember { alertStore(context) }, scroll)
             Tab.SETTINGS -> SettingsScreen(current, store, scroll)
         }
         if (searching) {

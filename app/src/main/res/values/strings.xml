@@ -5,7 +5,14 @@
 
     <string name="tab_today">اليوم</string>
     <string name="tab_year">السنة</string>
+    <string name="tab_alerts">التنبيهات</string>
     <string name="tab_settings">الإعدادات</string>
+    <string name="alerts_title">التنبيهات</string>
+    <string name="alerts_explain">شغّل التنبيه للصلاة اللي تحبها. هيجيلك إشعار قبل الصلاة بعدد الدقايق اللي تختاره بيسألك «هل صليت الصلاة اللي قبلها؟»، وإشعار «قم للصلاة» عند الموعد. الفجر كمان بيسألك قبل الشروق.</string>
+    <string name="alerts_minutes_before">قبل الصلاة بكام دقيقة</string>
+    <string name="alerts_notifications_denied">من غير إذن الإشعارات مش هتوصلك التنبيهات. تقدر تسمح بيه من إعدادات الموبايل.</string>
+    <string name="alerts_exact_needed">محتاجين إذن «المنبهات والتذكيرات» عشان التنبيه يجي في ميعاده بالظبط. فتحتلك صفحته.</string>
+    <string name="alerts_save_failed">ما قدرتش أحفظ الاختيار. جرّب تاني.</string>
 
     <string name="uncertain_hijri">(تقديري)</string>
     <string name="next_label">القادم</string>
