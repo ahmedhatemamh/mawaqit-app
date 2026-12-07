@@ -49,6 +49,12 @@ object WidgetUpdater {
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 work()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Reading the settings or the placed widgets can fail (for example, unreadable storage): report it, because an
+                // exception that leaves this coroutine ends the app's process.
+                Log.e("WidgetUpdater", "Could not refresh the widgets", e)
             } finally {
                 pending.finish()
             }
