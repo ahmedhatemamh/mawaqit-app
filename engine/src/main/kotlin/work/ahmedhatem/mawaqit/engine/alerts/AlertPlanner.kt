@@ -66,13 +66,21 @@ object AlertPlanner {
             for (rule in live) {
                 if (!rule.recurrence.covers(date)) continue
                 for (target in rule.targets) {
-                    val o = occurrence(rule, target, date, times, latitude, longitude, makruhMinutes) ?: continue
-                    if (o.at <= from) continue
-                    val q = o.question
-                    val qd = o.questionDate
-                    if (q != null && qd != null && (qd to questionPrayer(q)) in prayed) continue
-                    found += o
+                    val base = occurrence(rule, target, date, times, latitude, longitude, makruhMinutes) ?: continue
+                    for (o in withRepeats(base, from)) {
+                        if (o.at <= from) continue
+                        val q = o.question
+                        val qd = o.questionDate
+                        if (q != null && qd != null && (qd to questionPrayer(q)) in prayed) continue
+                        found += o
+                    }
                 }
+            }
+            // Enough are found, and no later day can have an alert before the last one needed (alerts are at most MAX_MINUTES from their time): stop.
+            if (found.size >= count) {
+                val last = found.sortedBy { it.at }[count - 1].at
+                val nextDayEarliest = EgyptClock.toInstant(date.plusDays(1).atStartOfDay()).minusSeconds((AlertRule.MAX_MINUTES + 1) * 60L)
+                if (nextDayEarliest > last) break
             }
         }
         return found.sortedWith(compareBy({ it.at }, { it.ruleId }, { it.target })).take(count)
@@ -119,6 +127,26 @@ object AlertPlanner {
             rule.id, rule.kind, target, role, at, targetAt, question, questionDate, toPray,
             rule.repeatEveryMinutes, rule.flash, rule.soundUri,
         )
+    }
+
+    /**
+     * An alarm that asks "did you pray?" asks again every [Occurrence.repeatEveryMinutes] until the time it is about
+     * (the end of that prayer's period, [Occurrence.targetAt]); the repeats before that time are the same question
+     * ([Occurrence.question] and [Occurrence.questionDate]), so one answer silences all of them. Anything else is alone.
+     */
+    private fun withRepeats(first: Occurrence, from: Instant): List<Occurrence> {
+        if (first.question == null || first.repeatEveryMinutes <= 0) return listOf(first)
+        val all = mutableListOf(first)
+        val step = first.repeatEveryMinutes * 60L
+        // The repeats before [from] are never wanted: start at the first one after it instead of building them all.
+        var k = maxOf(1L, Math.floorDiv(from.epochSecond - first.at.epochSecond, step))
+        while (true) {
+            val at = first.at.plusSeconds(k * step)
+            if (!at.isBefore(first.targetAt)) break
+            all += first.copy(at = at)
+            k++
+        }
+        return all
     }
 
     private fun minuteOf(target: AlertTarget, times: DayTimes, makruhMinutes: Int): Int = when (target) {

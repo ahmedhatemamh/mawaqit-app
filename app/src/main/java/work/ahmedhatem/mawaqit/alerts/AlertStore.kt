@@ -32,6 +32,9 @@ class AlertStore(
 ) {
     val rules: Flow<DecodedRules> = readFlow { AlertCodec.decode(it[RULES]) }
 
+    /** The days the user said "I prayed Duha" on (only the last [KEEP_DAYS] days). It is a record: the question before Dhuhr stops with the Fajr answer. */
+    val duhaPrayed: Flow<Set<LocalDate>> = readFlow { p -> p[DUHA]?.split(",")?.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }?.toSet() ?: emptySet() }
+
     /** The answers "I prayed", only the last [KEEP_DAYS] days of them. */
     val prayed: Flow<Set<Pair<LocalDate, Prayer>>> = readFlow { AlertCodec.decodePrayed(it[PRAYED]) }
 
@@ -57,6 +60,14 @@ class AlertStore(
         if (!onlyForward || saved == null || saved < at.toEpochMilli()) it[HANDLED_UNTIL] = at.toEpochMilli().toString()
     }
 
+    /** Remembers "I prayed Duha on [date]" and forgets days older than [KEEP_DAYS] before [today]. */
+    suspend fun markDuha(date: LocalDate, today: LocalDate): SaveResult = write { p ->
+        val kept = (p[DUHA]?.split(",")?.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() } ?: emptyList())
+            .filter { it >= today.minusDays(KEEP_DAYS.toLong()) }.toMutableSet()
+        if (date >= today.minusDays(KEEP_DAYS.toLong())) kept += date
+        p[DUHA] = kept.sorted().joinToString(",")
+    }
+
     private fun <T> readFlow(read: (Preferences) -> T): Flow<T> = flow { emitAll(store.data.map(read).distinctUntilChanged()) }  // saving one key must not wake the readers of the others
         .retryWhen { cause, attempt ->
             if (cause !is IOException) return@retryWhen false
@@ -78,6 +89,7 @@ class AlertStore(
         private const val MAX_RETRY_PAUSE_MILLIS = 30_000L
         private val RULES = stringPreferencesKey("rules")
         private val PRAYED = stringPreferencesKey("prayed")
+        private val DUHA = stringPreferencesKey("duha_prayed")
         private val HANDLED_UNTIL = stringPreferencesKey("handled_until")
     }
 }
