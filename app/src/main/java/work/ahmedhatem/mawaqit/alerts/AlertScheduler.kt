@@ -63,6 +63,7 @@ class AlertScheduler(private val backend: AlarmBackend) {
             rules, at.minusSeconds(1), MAX_SIMULTANEOUS, settings.place.latitude, settings.place.longitude,
             settings.makruhMinutes, prayed, NEAR_LOOK_AHEAD_DAYS,
         ).filter { it.at <= maxOf(at, until) && !(it.ruleId == fired.ruleId && it.target == fired.target) }.map { FiredAlert.of(it) }
+            .let { latestOfEachQuestion(it) }
     }
 
     /**
@@ -84,18 +85,12 @@ class AlertScheduler(private val backend: AlarmBackend) {
         return AlertPlanner.upcoming(
             rules, from, MAX_SIMULTANEOUS, settings.place.latitude, settings.place.longitude,
             settings.makruhMinutes, prayed, NEAR_LOOK_AHEAD_DAYS,
-        ).filter { stillOverdue(it.at, settings, now) }.map { FiredAlert.of(it) }
+        ).filter { stillOverdue(it.at, settings, now) }.map { FiredAlert.of(it) }.let { latestOfEachQuestion(it) }
     }
 
 
     /** True when the user already answered "I prayed" for the question [fired] asks, so it must not be shown (the answer may arrive after the alarm was set). */
-    fun isAnswered(fired: FiredAlert, prayed: Set<Pair<LocalDate, Prayer>>): Boolean {
-        val question = fired.question ?: return false
-        val targetAt = Instant.ofEpochMilli(fired.atMillis - fired.offsetMinutes * 60_000L)
-        val date = EgyptClock.localDateTime(targetAt).toLocalDate()
-        val questionDate = if (fired.target == AlertTarget.FAJR) date.minusDays(1) else date
-        return (questionDate to AlertPlanner.questionPrayer(question)) in prayed
-    }
+    fun isAnswered(fired: FiredAlert, prayed: Set<Pair<LocalDate, Prayer>>): Boolean = questionKey(fired)?.let { it in prayed } ?: false
 
     private fun nextOccurrence(rules: List<AlertRule>, settings: Settings, prayed: Set<Pair<LocalDate, Prayer>>, now: Instant, maxDays: Int) =
         AlertPlanner.upcoming(
@@ -103,6 +98,25 @@ class AlertScheduler(private val backend: AlarmBackend) {
         ).firstOrNull()
 
     companion object {
+        /** The (day, prayer) an alarm's "did you pray?" is about: what "I prayed" saves. Null for an alert with no question. */
+        fun questionKey(fired: FiredAlert): Pair<LocalDate, Prayer>? {
+            val question = fired.question ?: return null
+            val date = EgyptClock.localDateTime(Instant.ofEpochMilli(fired.targetAtMillis)).toLocalDate()
+            val questionDate = if (fired.target == AlertTarget.FAJR) date.minusDays(1) else date
+            return questionDate to AlertPlanner.questionPrayer(question)
+        }
+
+        /**
+         * What a notification is filed under: every alert that asks the same question (the repeats of one rule and the other
+         * rules asking it too) shares the question's key, so one answer takes all of them down; any other alert is its own.
+         */
+        fun groupKey(fired: FiredAlert): String =
+            questionKey(fired)?.let { (date, prayer) -> "q|$date|${prayer.name}" } ?: "${fired.ruleId}|${fired.target.name}|${fired.targetAtMillis}"
+
+        /** Of the repeats of one question only the latest is kept, so a late phone shows it once. */
+        fun latestOfEachQuestion(alerts: List<FiredAlert>): List<FiredAlert> =
+            alerts.groupBy { groupKey(it) }.map { (_, repeats) -> repeats.maxBy { it.atMillis } }.sortedBy { it.atMillis }
+
         /** When a late alert shown at [shownAt] disappears: at the next prayer time after its own time, but never sooner than [MIN_VISIBLE_MINUTES] after it is shown. */
         fun overdueExpiry(at: Instant, shownAt: Instant, settings: Settings): Instant =
             maxOf(expiryAfter(at, settings), shownAt.plusSeconds(MIN_VISIBLE_MINUTES * 60))
@@ -126,7 +140,10 @@ class AlertScheduler(private val backend: AlarmBackend) {
         private const val FAR_LOOK_AHEAD_DAYS = 400
         private const val NEAR_LOOK_AHEAD_DAYS = 2
 
-        /** More than the rules can put on one minute or in the two-hour overdue window (3 per kind and side for each of the 7 times). */
-        private const val MAX_SIMULTANEOUS = 100
+        /**
+         * More than the planner can find in a window of a few hours: at most 3 alarms per side for each of the 7 times, each
+         * asking again every minute for up to 180 minutes. The planner stops early, so a large number costs nothing.
+         */
+        private const val MAX_SIMULTANEOUS = 5_000
     }
 }
