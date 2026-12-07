@@ -65,6 +65,43 @@ class TodayModelTest {
     }
 
     @Test
+    fun fastingDayShowsItsReasonAndTomorrowOnlyFromMaghrib() {
+        // 2026-11-25 is Wednesday 15 Jumada I 1448: a white day; tomorrow is Thursday.
+        val noon = build(LocalDateTime.of(2026, 11, 25, 12, 0))
+        assertEquals(listOf(work.ahmedhatem.mawaqit.engine.FastingReason.WHITE_DAY), noon.fasting.reasons)
+        assertTrue(noon.fasting.certain)
+        assertNull(noon.tomorrowFasting)
+        val maghrib = PrayerCalculator.timesFor(LocalDate.of(2026, 11, 25), CityFinder.DEFAULT)[Prayer.MAGHRIB]
+        val before = build(LocalDateTime.of(2026, 11, 25, (maghrib - 1) / 60, (maghrib - 1) % 60))
+        assertNull(before.tomorrowFasting)
+        val at = build(LocalDateTime.of(2026, 11, 25, maghrib / 60, maghrib % 60))
+        assertEquals(listOf(work.ahmedhatem.mawaqit.engine.FastingReason.THURSDAY), at.tomorrowFasting!!.reasons)
+    }
+
+    @Test
+    fun noFastingLineWhenTheDayAndTomorrowAreNotRecommended() {
+        // 2026-11-27 is Friday 17 Jumada I and tomorrow is Saturday 18: neither is recommended.
+        val m = build(LocalDateTime.of(2026, 11, 27, 21, 0))
+        assertFalse(m.fasting.recommended)
+        assertNull(m.tomorrowFasting)
+    }
+
+    @Test
+    fun anUncertainHijriDayMakesTheFastingInfoUncertain() {
+        val m = build(LocalDateTime.of(2030, 3, 4, 12, 0))   // a Monday, far outside the bundled data
+        assertFalse(m.hijri.certain)
+        assertFalse(m.fasting.certain)
+        assertTrue(m.fasting.reasons.contains(work.ahmedhatem.mawaqit.engine.FastingReason.MONDAY))
+    }
+
+    @Test
+    fun aChosenDayHasNoTomorrowReminder() {
+        val m = TodayModel.forDate(LocalDate.of(2026, 11, 25), settings, calendar)
+        assertTrue(m.fasting.recommended)
+        assertNull(m.tomorrowFasting)
+    }
+
+    @Test
     fun hijriDateMatchesTheOfficialOne() {
         val m = build(LocalDateTime.of(2026, 11, 23, 12, 0))
         assertEquals(13, m.hijri.day)

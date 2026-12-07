@@ -8,6 +8,8 @@
     <string name="tab_settings">الإعدادات</string>
 
     <string name="uncertain_hijri">(تقديري)</string>
+    <string name="fasting_today">صيام مستحب اليوم: %1$s</string>
+    <string name="fasting_tomorrow">غدًا مستحب الصيام: %1$s</string>
     <string name="next_label">القادم</string>
     <string name="remaining_until">فاضل %1$s على %2$s</string>
     <string name="in_time">بعد %1$s</string>
