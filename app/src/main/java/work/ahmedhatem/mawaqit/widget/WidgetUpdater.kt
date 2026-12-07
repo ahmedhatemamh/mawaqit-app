@@ -8,9 +8,11 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import androidx.glance.appwidget.updateAll
+import androidx.glance.appwidget.state.updateAppWidgetState
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,34 +20,17 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import work.ahmedhatem.mawaqit.settings.settingsStore
 
-/** The system asks the tall widget to draw; each time, the next alarm for its list is set too. */
+/**
+ * The system asks the tall widget to draw. The alarm of the next moment is set from the widget's own drawing and
+ * deletion (TallWidget), not here: Glance's receiver already holds the broadcast's pending result.
+ */
 class TallWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget = TallWidget()
-
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        super.onUpdate(context, appWidgetManager, appWidgetIds)
-        WidgetUpdater.scheduleInBackground(context, goAsync())
-    }
-
-    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        super.onDeleted(context, appWidgetIds)
-        WidgetUpdater.scheduleInBackground(context, goAsync())
-    }
 }
 
-/** The system asks the small widget to draw; each time, the next alarm is set too. */
+/** The system asks the small widget to draw; its alarm is set from its own drawing and deletion (SmallWidget). */
 class SmallWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget = SmallWidget()
-
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        super.onUpdate(context, appWidgetManager, appWidgetIds)
-        WidgetUpdater.scheduleInBackground(context, goAsync())
-    }
-
-    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        super.onDeleted(context, appWidgetIds)
-        WidgetUpdater.scheduleInBackground(context, goAsync())
-    }
 }
 
 /** The alarm of a moment arrived: draw every widget again, then set the alarm of the next moment. */
@@ -58,7 +43,8 @@ class WidgetTickReceiver : BroadcastReceiver() {
 object WidgetUpdater {
     private const val REQUEST_CODE = 4_111
 
-    fun scheduleInBackground(context: Context, pending: BroadcastReceiver.PendingResult) = run(pending) { scheduleNext(context) }
+    /** The moment of the last redraw, kept in each widget's state so that a changed value redraws it. */
+    val TICK = longPreferencesKey("tick")
 
     fun refreshInBackground(context: Context, pending: BroadcastReceiver.PendingResult) = run(pending) { refresh(context) }
 
@@ -74,9 +60,21 @@ object WidgetUpdater {
 
     /** Draw the widgets again and set the alarm of the next moment. */
     suspend fun refresh(context: Context) {
-        TallWidget().updateAll(context)
-        SmallWidget().updateAll(context)
+        redraw(context, TallWidget())
+        redraw(context, SmallWidget())
         scheduleNext(context)
+    }
+
+    /**
+     * Draw every placed copy of [widget] again at the current moment. A drawing that is already running is not built
+     * again by `updateAll`, so the moment is written into the widget's state, which the drawing reads.
+     */
+    private suspend fun redraw(context: Context, widget: GlanceAppWidget) {
+        val manager = GlanceAppWidgetManager(context)
+        for (id in manager.getGlanceIds(widget.javaClass)) {
+            updateAppWidgetState(context, id) { it[TICK] = System.currentTimeMillis() }
+            widget.update(context, id)
+        }
     }
 
     /** The start of the minute after [now]: the small widget counts minutes (DEC-064). */
@@ -98,8 +96,7 @@ object WidgetUpdater {
         }
         val settings = settingsStore(context).settings.first()
         val model = WidgetModel.build(Instant.now(), settings.place.latitude, settings.place.longitude, settings.makruhMinutes)
-        val now = Instant.now()
-        val at = (if (small) minOf(model.changesAt, nextMinuteStart(now)) else model.changesAt).toEpochMilli()
+        val at = (if (small) minOf(model.changesAt, nextMinuteStart(Instant.now())) else model.changesAt).toEpochMilli()
         val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
         if (exact) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
         else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)

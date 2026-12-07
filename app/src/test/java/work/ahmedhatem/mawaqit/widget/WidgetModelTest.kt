@@ -115,5 +115,11 @@ class WidgetTextTest {
         assertEquals(3, linesThatFit(90f))
         assertEquals(7, linesThatFit(1000f))
         assertTrue(linesThatFit(180f) in 3..7)
+        // A larger font makes each line taller, so fewer lines fit the same height; the 3-line floor stays.
+        assertEquals(5, linesThatFit(180f, fontScale = 1f))
+        assertEquals(3, linesThatFit(180f, fontScale = 2f))
+        assertEquals(3, linesThatFit(60f, fontScale = 2f))
+        // A scale below 1 is not trusted to shrink a line.
+        assertEquals(linesThatFit(300f, 1f), linesThatFit(300f, 0.5f))
     }
 }

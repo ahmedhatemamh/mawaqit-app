@@ -2,6 +2,11 @@ package work.ahmedhatem.mawaqit.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.datastore.preferences.core.Preferences
+import androidx.glance.currentState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -36,11 +41,25 @@ class SmallWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val settings = settingsStore(context).settings.first()
-        val now = Instant.now()
-        val next = WidgetModel.build(now, settings.place.latitude, settings.place.longitude, settings.makruhMinutes).following.first()
-        val left = ArabicFormat.countdown(minutesUntil(now, next.instant))
-        provideContent { GlanceTheme { SmallContent(next, left) } }
+        // Set the alarm of the next redraw now: the system asks for a first drawing when the widget is added.
+        WidgetUpdater.scheduleNext(context)
+        val store = settingsStore(context)
+        val first = store.settings.first()
+        provideContent {
+            // See TallWidget: settings arrive as a flow, the clock moment as a changed state value.
+            val settings by store.settings.collectAsState(first)
+            val tick = currentState<Preferences>()[WidgetUpdater.TICK]
+            val (next, left) = remember(settings, tick) {
+                val now = Instant.now()
+                val entry = WidgetModel.build(now, settings.place.latitude, settings.place.longitude, settings.makruhMinutes).following.first()
+                entry to ArabicFormat.countdown(minutesUntil(now, entry.instant))
+            }
+            GlanceTheme { SmallContent(next, left) }
+        }
+    }
+
+    override suspend fun onDelete(context: Context, glanceId: GlanceId) {
+        WidgetUpdater.scheduleNext(context)
     }
 }
 
