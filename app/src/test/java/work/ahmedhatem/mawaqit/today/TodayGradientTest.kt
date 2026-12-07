@@ -11,22 +11,23 @@ import work.ahmedhatem.mawaqit.engine.Prayer
 import work.ahmedhatem.mawaqit.engine.PrayerCalculator
 
 class TodayGradientTest {
+    private val MAKRUH = work.ahmedhatem.mawaqit.settings.Settings().makruhMinutes
     private val place = work.ahmedhatem.mawaqit.settings.Settings().place
     private val day = LocalDate.of(2026, 11, 25)
     private val times = PrayerCalculator.timesFor(day, place.latitude, place.longitude)
 
     private fun at(minute: Int, seconds: Int = 0): Instant = EgyptClock.toInstant(day.atStartOfDay().plusMinutes(minute.toLong()).plusSeconds(seconds.toLong()))
-    private fun gradient(instant: Instant) = TodayGradient.at(instant, place.latitude, place.longitude)
+    private fun gradient(instant: Instant) = TodayGradient.at(instant, place.latitude, place.longitude, MAKRUH)
 
     @Test
     fun atTheAdhanTheCurrentIsFullAndTheNextIsEmpty() {
         val g = gradient(at(times[Prayer.ASR]))
-        assertEquals(Prayer.ASR, g.current)
-        assertEquals(Prayer.MAGHRIB, g.next)
+        assertEquals(DaySlot.ASR, g.current)
+        assertEquals(DaySlot.MAGHRIB, g.next)
         assertEquals(1f, g.currentIntensity, 0.001f)
         assertEquals(0f, g.nextIntensity, 0.001f)
-        assertEquals(1f, g.intensityOf(Prayer.ASR), 0.001f)
-        assertEquals(0f, g.intensityOf(Prayer.ISHA), 0.001f)
+        assertEquals(1f, g.intensityOf(DaySlot.ASR), 0.001f)
+        assertEquals(0f, g.intensityOf(DaySlot.ISHA), 0.001f)
     }
 
     @Test
@@ -54,7 +55,7 @@ class TodayGradientTest {
     @Test
     fun oneSecondBeforeTheNextTheCurrentIsNearlyEmpty() {
         val g = gradient(at(times[Prayer.MAGHRIB], -1))
-        assertEquals(Prayer.ASR, g.current)
+        assertEquals(DaySlot.ASR, g.current)
         assertTrue(g.currentIntensity < 0.01f)
         assertTrue(g.nextIntensity > 0.99f)
     }
@@ -63,15 +64,15 @@ class TodayGradientTest {
     fun beforeFajrOnlyFajrRisesAndNoRowIsCurrent() {
         val g = gradient(at(times[Prayer.FAJR] - 30))
         assertNull(g.current)
-        assertEquals(Prayer.FAJR, g.next)
+        assertEquals(DaySlot.FAJR, g.next)
         assertTrue(g.nextIntensity > 0f && g.nextIntensity < 1f)
-        assertEquals(0f, g.intensityOf(Prayer.ISHA), 0f)
+        assertEquals(0f, g.intensityOf(DaySlot.ISHA), 0f)
     }
 
     @Test
     fun afterIshaOnlyIshaFallsAndNothingRises() {
         val g = gradient(at(times[Prayer.ISHA] + 30))
-        assertEquals(Prayer.ISHA, g.current)
+        assertEquals(DaySlot.ISHA, g.current)
         assertNull(g.next)
         assertTrue(g.currentIntensity in 0.01f..0.99f)
     }
@@ -80,5 +81,24 @@ class TodayGradientTest {
     fun otherDaysHaveNoStrength() {
         val m = TodayModel.forDate(day, work.ahmedhatem.mawaqit.settings.Settings(), work.ahmedhatem.mawaqit.engine.HijriCalendar.bundled())
         assertTrue(m.rows.all { !it.isCurrent && it.intensity == 0f })
+    }
+
+    @Test
+    fun sunriseRowRunsUntilTheEndOfTheDiscouragedPeriodThenDuhaUntilDhuhr() {
+        val sunrise = times[Prayer.SUNRISE]
+        val during = gradient(at(sunrise + MAKRUH / 2))
+        assertEquals(DaySlot.SUNRISE, during.current)
+        assertEquals(DaySlot.DUHA, during.next)
+        val afterEnd = gradient(at(sunrise + MAKRUH))
+        assertEquals(DaySlot.DUHA, afterEnd.current)
+        assertEquals(DaySlot.DHUHR, afterEnd.next)
+        assertEquals(1f, afterEnd.currentIntensity, 0.001f)
+    }
+
+    @Test
+    fun afterIshaTheFollowingRowIsTomorrowsFajrWithTheSecondsLeft() {
+        val g = gradient(at(times[Prayer.ISHA] + 30))
+        assertEquals(DaySlot.FAJR, g.following)
+        assertTrue(g.secondsToFollowing > 3600)
     }
 }

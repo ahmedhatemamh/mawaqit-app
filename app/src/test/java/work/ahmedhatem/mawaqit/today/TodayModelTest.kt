@@ -24,8 +24,8 @@ class TodayModelTest {
     @Test
     fun middayShowsSixTimesWithTheNextHighlighted() {
         val m = build(LocalDateTime.of(2026, 11, 25, 12, 30))
-        assertEquals(6, m.rows.size)
-        assertEquals(Prayer.entries, m.rows.map { it.prayer })
+        assertEquals(7, m.rows.size)
+        assertEquals(DaySlot.entries, m.rows.map { it.slot })
         assertEquals(listOf(Prayer.ASR), m.rows.filter { it.isNext }.map { it.prayer })
         assertEquals(m.next!!.prayer, Prayer.ASR)
         assertEquals(m.rows.map { it.minute }.sorted(), m.rows.map { it.minute })
@@ -116,7 +116,7 @@ class TodayModelTest {
         val m = TodayModel.forDate(LocalDate.of(2025, 3, 1), settings, calendar)
         assertNull(m.next)
         assertTrue(m.rows.none { it.isNext })
-        assertEquals(6, m.rows.size)
+        assertEquals(7, m.rows.size)
         assertEquals(1, m.hijri.day)
         assertEquals(9, m.hijri.month)
         assertEquals(1446, m.hijri.year)
@@ -139,7 +139,7 @@ class TodayModelTest {
     fun liveDayMarksTheCurrentRowWithItsStrength() {
         val m = build(LocalDateTime.of(2026, 11, 25, 12, 30))
         val current = m.rows.single { it.isCurrent }
-        assertEquals(Prayer.DHUHR, current.prayer)
+        assertEquals(DaySlot.DHUHR, current.slot)
         assertTrue(current.intensity > 0f && current.intensity < 1f)
         assertEquals(1f, m.rows.sumOf { it.intensity.toDouble() }.toFloat(), 0.001f)
     }

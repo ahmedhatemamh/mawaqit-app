@@ -7,16 +7,33 @@ import work.ahmedhatem.mawaqit.engine.EgyptClock
 import work.ahmedhatem.mawaqit.engine.Prayer
 import work.ahmedhatem.mawaqit.engine.PrayerCalculator
 
-/** Where the moment sits between the time that has begun and the next one (DEC-055). */
+/**
+ * The rows of the home screen (DEC-074): the six daily times, with the discouraged period after sunrise as the
+ * sunrise row (it runs until [Settings.makruhMinutes] after sunrise) and "الضحى" after it, until Dhuhr.
+ */
+enum class DaySlot(val arabicName: String, val prayer: Prayer?) {
+    FAJR("الفجر", Prayer.FAJR),
+    SUNRISE("الشروق", Prayer.SUNRISE),
+    DUHA("الضحى", null),
+    DHUHR("الظهر", Prayer.DHUHR),
+    ASR("العصر", Prayer.ASR),
+    MAGHRIB("المغرب", Prayer.MAGHRIB),
+    ISHA("العشاء", Prayer.ISHA),
+}
+
+/** Where the moment sits between the row that has begun and the next one (DEC-055). */
 data class Gradient(
-    /** The prayer whose time has begun, and how much of it is left: 1 at its start, 0 when the next begins. Null when it is not a row of [date]. */
-    val current: Prayer?,
+    /** The row that has begun, and how much of it is left: 1 at its start, 0 when the next begins. Null when it is not a row of the day. */
+    val current: DaySlot?,
     val currentIntensity: Float,
-    /** The coming one, from 0 at the start of the current one to 1 when it begins. Null when it is not a row of [date] (tomorrow's Fajr). */
-    val next: Prayer?,
+    /** The coming row, from 0 at the start of the current one to 1 when it begins. Null when it is not a row of the day (tomorrow's Fajr). */
+    val next: DaySlot?,
     val nextIntensity: Float,
+    /** The row that follows the current one even when it is tomorrow's, and the seconds until it begins. Null with no current row. */
+    val following: DaySlot? = null,
+    val secondsToFollowing: Int = 0,
 ) {
-    fun intensityOf(prayer: Prayer): Float = when (prayer) {
+    fun intensityOf(slot: DaySlot): Float = when (slot) {
         current -> currentIntensity
         next -> nextIntensity
         else -> 0f
@@ -28,19 +45,22 @@ data class Gradient(
 }
 
 object TodayGradient {
-    private data class Event(val prayer: Prayer, val date: LocalDate, val at: Instant)
+    private data class Event(val slot: DaySlot, val date: LocalDate, val at: Instant)
 
     /**
-     * The colour strength of each row of the live day, by the second: the prayer that has begun starts at 100% and
+     * The colour strength of each row of the live day, by the second: the row that has begun starts at 100% and
      * falls in a straight line to 0% when the next one begins; the next one rises from 0% to 100% over the same
      * time; every other row is 0%. Times count from the start of their minute, as the countdown does.
      */
-    fun at(instant: Instant, latitude: Double, longitude: Double): Gradient {
+    fun at(instant: Instant, latitude: Double, longitude: Double, makruhMinutes: Int): Gradient {
         val today = EgyptClock.localDateTime(instant).toLocalDate()
         val events = (-1L..1L).flatMap { offset ->
             val date = today.plusDays(offset)
             val times = PrayerCalculator.timesFor(date, latitude, longitude)
-            Prayer.entries.map { Event(it, date, EgyptClock.toInstant(date.atStartOfDay().plusMinutes(times[it].toLong()))) }
+            DaySlot.entries.map { slot ->
+                val minute = slot.prayer?.let { times[it] } ?: (times[Prayer.SUNRISE] + makruhMinutes)
+                Event(slot, date, EgyptClock.toInstant(date.atStartOfDay().plusMinutes(minute.toLong())))
+            }
         }
         val index = events.indexOfLast { !it.at.isAfter(instant) }
         if (index < 0 || index + 1 >= events.size) return Gradient.NONE
@@ -51,10 +71,12 @@ object TodayGradient {
         val elapsed = Duration.between(from.at, instant).seconds.coerceIn(0, span.toLong()).toFloat()
         val fraction = elapsed / span
         return Gradient(
-            current = from.prayer.takeIf { from.date == today },
+            current = from.slot.takeIf { from.date == today },
             currentIntensity = 1f - fraction,
-            next = to.prayer.takeIf { to.date == today },
+            next = to.slot.takeIf { to.date == today },
             nextIntensity = fraction,
+            following = to.slot,
+            secondsToFollowing = Duration.between(instant, to.at).seconds.toInt().coerceAtLeast(0),
         )
     }
 }

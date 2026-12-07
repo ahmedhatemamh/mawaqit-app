@@ -21,7 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import work.ahmedhatem.mawaqit.R
-import work.ahmedhatem.mawaqit.engine.Prayer
+import work.ahmedhatem.mawaqit.today.DaySlot
 import work.ahmedhatem.mawaqit.today.TodayModel
 
 /** The home screen: date, next time with its countdown, and the six times of the day. */
@@ -48,10 +48,10 @@ fun TodayScreen(
             Column(Modifier.padding(vertical = 4.dp)) {
                 for (row in model.rows) {
                     TimeRowView(
-                        row.prayer, ArabicFormat.time(row.minute), row.isCurrent, row.intensity,
-                        remaining = if (row.isCurrent) model.next else null,
+                        row.slot, ArabicFormat.time(row.minute), row.isCurrent, row.intensity,
+                        remaining = if (row.isCurrent) model.remaining else null,
                     )
-                    if (row.prayer == Prayer.SUNRISE) {
+                    if (row.slot == DaySlot.SUNRISE) {
                         Text(
                             text = stringResource(R.string.makruh_until, ArabicFormat.time(model.makruhEndsAt)),
                             style = MaterialTheme.typography.bodySmall,
@@ -139,12 +139,12 @@ private val StrengthGreen = androidx.compose.ui.graphics.Color(0xFF2E9E5B)
 
 @Composable
 private fun TimeRowView(
-    prayer: Prayer,
+    slot: DaySlot,
     time: String,
     current: Boolean,
     intensity: Float,
-    /** For the current row: the next time, to say how long is left until it. */
-    remaining: work.ahmedhatem.mawaqit.engine.NextTime?,
+    /** For the current row: the row after it and the whole minutes left until it. */
+    remaining: Pair<DaySlot, Int>?,
 ) {
     val shape = RoundedCornerShape(10.dp)
     val background = StrengthGreen.copy(alpha = 0.55f * intensity.coerceIn(0f, 1f))
@@ -155,11 +155,11 @@ private fun TimeRowView(
             .clip(shape)
             .background(background)
             .padding(horizontal = 8.dp, vertical = 10.dp)
-            .testTag("row_${prayer.name}"),
+            .testTag("row_${slot.name}"),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
-                text = prayer.arabicName,
+                text = slot.arabicName,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
             )
@@ -171,7 +171,7 @@ private fun TimeRowView(
         }
         if (remaining != null) {
             Text(
-                text = stringResource(R.string.remaining_until, ArabicFormat.countdown(remaining.minutesUntil), remaining.prayer.arabicName),
+                text = stringResource(R.string.remaining_until, ArabicFormat.countdown(remaining.second), remaining.first.arabicName),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.testTag("remaining"),
             )

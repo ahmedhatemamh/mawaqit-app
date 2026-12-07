@@ -62,6 +62,7 @@ class MainActivityTest {
         waitForToday()
         rule.onNodeWithText("مواقيت اليوم").assertIsDisplayed()
         for (prayer in Prayer.entries) rule.onNodeWithTag("row_${prayer.name}").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("row_DUHA").performScrollTo().assertIsDisplayed()
         // the last row was scrolled to above, so each node is brought into view before it is checked
         rule.onNodeWithTag("gregorian").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("hijri").performScrollTo().assertIsDisplayed()
