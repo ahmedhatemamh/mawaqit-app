@@ -345,4 +345,20 @@ class AlertPlannerTest {
         val answered = upcoming(listOf(dhuhrRule), from, count = 1, prayed = setOf(day to Prayer.SUNRISE)).first()
         assertTrue("the answer of Subh/Duha skips that day's question", answered.questionDate != day || answered.question != Question.SUBH_DUHA)
     }
+
+    @Test
+    fun aQuestionWhosePeriodEndedByExpiredBeforeIsLeftOutAndOthersStay() {
+        val asr = instant(day, times(day)[Prayer.ASR])
+        val question = rule("q", offset = -2)
+        val reminder = rule("r", kind = AlertKind.REMINDER, offset = -2)
+        val from = asr.minusSeconds(10 * 60)
+        fun ids(expired: Instant?) = AlertPlanner.upcoming(listOf(question, reminder), from, 50, cairo.latitude, cairo.longitude, 25, emptySet(), 1, expired)
+            .filter { it.targetAt == asr }.map { it.ruleId }
+        // Not expired yet (the end of the period is Asr itself, so one moment before it the question is still asked).
+        assertEquals(listOf("q", "r"), ids(asr.minusSeconds(1)).sorted())
+        assertEquals(listOf("q", "r"), ids(null).sorted())
+        // Expired: only the question goes, the reminder has none.
+        assertEquals(listOf("r"), ids(asr))
+        assertEquals(listOf("r"), ids(asr.plusSeconds(3600)))
+    }
 }

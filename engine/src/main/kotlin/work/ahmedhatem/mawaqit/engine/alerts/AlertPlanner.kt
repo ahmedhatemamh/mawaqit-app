@@ -42,7 +42,8 @@ object AlertPlanner {
     /**
      * The first [count] occurrences strictly after [from], earliest first, looking at most [maxDays] days ahead.
      * [prayed] holds the answers "I prayed" the user already gave, as (day, prayer): the question about that prayer is
-     * not asked again.
+     * not asked again. With [expiredBefore], a question whose period ended by then ([Occurrence.targetAt] is its end) is left
+     * out: it is too late to ask it (for alerts delivered late, DEC-066).
      */
     fun upcoming(
         rules: List<AlertRule>,
@@ -53,6 +54,7 @@ object AlertPlanner {
         makruhMinutes: Int,
         prayed: Set<Pair<LocalDate, Prayer>> = emptySet(),
         maxDays: Int = DEFAULT_MAX_DAYS,
+        expiredBefore: Instant? = null,
     ): List<Occurrence> {
         require(count > 0 && maxDays > 0)
         val broken = AlertRules.problemsByIndex(rules).map { it.first }.toSet()
@@ -72,6 +74,7 @@ object AlertPlanner {
                         val q = o.question
                         val qd = o.questionDate
                         if (q != null && qd != null && (qd to questionPrayer(q)) in prayed) continue
+                        if (q != null && expiredBefore != null && o.targetAt <= expiredBefore) continue
                         found += o
                     }
                 }

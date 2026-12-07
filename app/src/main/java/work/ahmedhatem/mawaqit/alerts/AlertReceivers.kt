@@ -66,7 +66,7 @@ object AlertPlanning {
         val handled = alerts.handledUntil.first()
         val scheduler = AlertScheduler(SystemAlarmBackend(app))
         val companions = fired?.let { scheduler.companionsOf(it, rules, settings, prayed, until = now) } ?: emptyList()
-        val wanted = fired == null || !scheduler.isAnswered(fired, prayed)
+        val wanted = fired == null || !(scheduler.isAnswered(fired, prayed) || scheduler.isExpiredQuestion(fired, now))
         val overdue = if (fired == null && catchUp && handled != null) scheduler.overdue(rules, settings, prayed, handled, now) else emptyList()
         val planned = runCatching { scheduler.reschedule(rules, settings, prayed, now) }
         // Marked even when setting the alarm failed, or the next catch-up would show alerts this change meant to leave out.
