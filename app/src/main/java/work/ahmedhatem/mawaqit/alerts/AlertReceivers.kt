@@ -147,8 +147,10 @@ class AlertReceiver : BroadcastReceiver() {
                 // One notification per question: a companion may repeat the very question the fired alert asks (another rule, same minute).
                 val scheduler = AlertScheduler(SystemAlarmBackend(context.applicationContext))
                 // Decided again at the moment of showing: a question whose period ended while planning waited is not asked.
-                val toShow = AlertScheduler.latestOfEachQuestion(listOfNotNull(firedToShow) + (outcome.getOrNull()?.companions ?: emptyList()))
-                    .filterNot { scheduler.isExpiredQuestion(it, shownAt) }
+                // The expired ones are left out before the choice, so an expired alarm cannot take the place of a companion that is still valid.
+                val toShow = AlertScheduler.latestOfEachQuestion(
+                    (listOfNotNull(firedToShow) + (outcome.getOrNull()?.companions ?: emptyList())).filterNot { scheduler.isExpiredQuestion(it, shownAt) },
+                )
                 for (a in toShow) {
                     if (!AlertNotifications.show(context, a, shownAt, expiresAt)) Log.w(TAG, "Notifications are not allowed; alert ${a.ruleId} not shown")
                 }
