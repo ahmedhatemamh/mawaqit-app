@@ -8,15 +8,14 @@ import work.ahmedhatem.mawaqit.engine.Prayer
 import work.ahmedhatem.mawaqit.engine.PrayerCalculator
 
 /**
- * The rows of the home screen (DEC-074, DEC-075, DEC-076): Fajr (until sunrise), the sunrise time (an instant, no
- * colour), the small discouraged-period row (no prayer, until [Settings.makruhMinutes] after sunrise), then
- * "الصبح والضحى" (the prayer of that period, until Dhuhr), then Dhuhr, Asr, Maghrib and Isha.
- * [isPeriod]: the row is a stretch of time that gets the colour strength and that the countdown card can name (DEC-078).
+ * The seven periods of the day, each a row (DEC-079, from Ahmed's own definition): Fajr until sunrise; the prohibited
+ * time ("وقت المنع", no prayer) from sunrise until [Settings.makruhMinutes] later; "الصبح والضحى" until Dhuhr; Dhuhr until
+ * Asr; Asr until Maghrib; Maghrib until Isha; Isha until the next Fajr. The sunrise itself is not a row: it is where
+ * the prohibited time begins.
  */
-enum class DaySlot(val arabicName: String, val prayer: Prayer?, val isPeriod: Boolean = true) {
+enum class DaySlot(val arabicName: String, val prayer: Prayer?) {
     FAJR("الفجر", Prayer.FAJR),
-    SUNRISE("الشروق", Prayer.SUNRISE, isPeriod = false),
-    MAKRUH("وقت الكراهة", null),
+    MAKRUH("وقت المنع", null),
     DUHA("الصبح والضحى", null),
     DHUHR("الظهر", Prayer.DHUHR),
     ASR("العصر", Prayer.ASR),
@@ -67,13 +66,13 @@ object TodayGradient {
         (-1L..1L).flatMap { offset ->
             val date = today.plusDays(offset)
             val times = PrayerCalculator.timesFor(date, latitude, longitude)
-            DaySlot.entries.filter { it.isPeriod }.map { slot ->
+            DaySlot.entries.map { slot ->
                 val minute = slot.minuteIn(times, makruhMinutes)
                 Event(slot, date, minute, EgyptClock.toInstant(date.atStartOfDay().plusMinutes(minute.toLong())))
             }
         }
 
-    /** The next row the countdown names (the sunrise instant row is skipped: the makruh row begins at the same moment), counting from the start of its minute. */
+    /** The next row the countdown names, counting from the start of its minute. */
     fun nextPrayerSlot(instant: Instant, latitude: Double, longitude: Double, makruhMinutes: Int): NextSlot {
         val today = EgyptClock.localDateTime(instant).toLocalDate()
         val e = events(today, latitude, longitude, makruhMinutes).first { it.at.isAfter(instant) }

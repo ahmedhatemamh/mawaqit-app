@@ -24,7 +24,7 @@ class TodayModelTest {
     @Test
     fun middayShowsSixTimesWithTheNextHighlighted() {
         val m = build(LocalDateTime.of(2026, 11, 25, 12, 30))
-        assertEquals(8, m.rows.size)
+        assertEquals(7, m.rows.size)
         assertEquals(DaySlot.entries, m.rows.map { it.slot })
         assertEquals(listOf(DaySlot.ASR), m.rows.filter { it.isNext }.map { it.slot })
         assertEquals(DaySlot.ASR, m.next!!.slot)
@@ -139,7 +139,7 @@ class TodayModelTest {
         val m = TodayModel.forDate(LocalDate.of(2025, 3, 1), settings, calendar)
         assertNull(m.next)
         assertTrue(m.rows.none { it.isNext })
-        assertEquals(8, m.rows.size)
+        assertEquals(7, m.rows.size)
         assertEquals(1, m.hijri.day)
         assertEquals(9, m.hijri.month)
         assertEquals(1446, m.hijri.year)

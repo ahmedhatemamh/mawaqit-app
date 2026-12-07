@@ -96,14 +96,6 @@ class TodayGradientTest {
     }
 
     @Test
-    fun theSunriseInstantRowNeverGetsColour() {
-        val sunrise = times[Prayer.SUNRISE]
-        for (m in listOf(sunrise - 5, sunrise, sunrise + 1, sunrise + MAKRUH)) {
-            assertEquals(0f, gradient(at(m)).intensityOf(DaySlot.SUNRISE), 0f)
-        }
-    }
-
-    @Test
     fun afterIshaTheFollowingRowIsTomorrowsFajrWithTheSecondsLeft() {
         val g = gradient(at(times[Prayer.ISHA] + 30))
         assertEquals(DaySlot.FAJR, g.following)

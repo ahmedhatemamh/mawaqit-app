@@ -48,7 +48,7 @@ fun TodayScreen(
             Column(Modifier.padding(vertical = 4.dp)) {
                 for (row in model.rows) {
                     if (row.slot == DaySlot.MAKRUH) {
-                        MakruhRowView(model.makruhEndsAt, row.isCurrent, row.intensity, if (row.isCurrent) model.remaining else null)
+                        MakruhRowView(row.minute, model.makruhEndsAt, row.isCurrent, row.intensity, if (row.isCurrent) model.remaining else null)
                     } else {
                         TimeRowView(
                             row.slot, ArabicFormat.time(row.minute), row.isCurrent, row.intensity,
@@ -141,9 +141,9 @@ private fun NextBlock(model: TodayModel, next: work.ahmedhatem.mawaqit.today.Nex
 /** The green of the strength bar (DEC-055): the strength is the opacity, so 100% is the full green and 0% is no colour. */
 private val StrengthGreen = androidx.compose.ui.graphics.Color(0xFF2E9E5B)
 
-/** The discouraged period (DEC-076): its own row, kept small, with the same colour strength as the others. */
+/** The prohibited time (DEC-076, DEC-079): its own row, kept small, with the same colour strength as the others. */
 @Composable
-private fun MakruhRowView(endsAt: Int, current: Boolean, intensity: Float, remaining: Pair<DaySlot, Int>?) {
+private fun MakruhRowView(startsAt: Int, endsAt: Int, current: Boolean, intensity: Float, remaining: Pair<DaySlot, Int>?) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -154,7 +154,7 @@ private fun MakruhRowView(endsAt: Int, current: Boolean, intensity: Float, remai
             .testTag("row_MAKRUH"),
     ) {
         Text(
-            text = stringResource(R.string.makruh_until, ArabicFormat.time(endsAt)),
+            text = stringResource(R.string.makruh_period, ArabicFormat.time(startsAt), ArabicFormat.time(endsAt)),
             style = MaterialTheme.typography.bodySmall,
             fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
