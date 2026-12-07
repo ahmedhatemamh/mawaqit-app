@@ -9,6 +9,7 @@
 
     <string name="uncertain_hijri">(تقديري)</string>
     <string name="next_label">القادم</string>
+    <string name="remaining_until">فاضل %1$s على %2$s</string>
     <string name="in_time">بعد %1$s</string>
     <string name="makruh_until">وقت الكراهة حتى %1$s</string>
     <string name="dst_unconfirmed">غير مؤكد: قاعدة التوقيت الصيفي لهذه السنة لم تُعلن بعد</string>

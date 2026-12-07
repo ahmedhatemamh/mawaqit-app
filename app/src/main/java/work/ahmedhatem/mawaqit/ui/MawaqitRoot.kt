@@ -58,6 +58,15 @@ private fun rememberNow(): State<Instant> = produceState(Instant.now()) {
     }
 }
 
+/** The current instant, refreshed every second: only the home screen's colour strength moves by the second (DEC-055). */
+@Composable
+private fun rememberNowBySecond(): State<Instant> = produceState(Instant.now()) {
+    while (true) {
+        value = Instant.now()
+        delay(1_000 - System.currentTimeMillis() % 1_000 + 20)
+    }
+}
+
 /** Days since the last good Hijri sync when it is more than a month, otherwise null (spec 3.6). */
 internal fun dataAgeDays(lastSuccessMillis: Long?, nowMillis: Long): Int? {
     if (lastSuccessMillis == null) return null
@@ -77,6 +86,7 @@ fun MawaqitRoot(store: SettingsStore, hijriStore: HijriStore) {
     }
     val settings: Settings? by store.settings.collectAsState(initial = null)
     val now by rememberNow()
+    val nowBySecond by rememberNowBySecond()
     val calendar by produceState<HijriCalendar?>(null) {
         value = withContext(Dispatchers.IO) { HijriCalendar(hijriStore.loadMonths()) }
     }
@@ -110,8 +120,8 @@ fun MawaqitRoot(store: SettingsStore, hijriStore: HijriStore) {
             Tab.TODAY -> {
                 val chosen = chosenDay
                 TodayScreen(
-                    model = remember(now, current, hijri, chosen) {
-                        if (chosen == null) TodayModel.build(now, current, hijri)
+                    model = remember(nowBySecond, current, hijri, chosen) {
+                        if (chosen == null) TodayModel.build(nowBySecond, current, hijri)
                         else TodayModel.forDate(java.time.LocalDate.ofEpochDay(chosen), current, hijri)
                     },
                     dataAgeDays = dataAgeDays(syncState?.lastSuccessMillis, now.toEpochMilli()),

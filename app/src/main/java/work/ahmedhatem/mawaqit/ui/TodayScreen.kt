@@ -47,7 +47,10 @@ fun TodayScreen(
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))) {
             Column(Modifier.padding(vertical = 4.dp)) {
                 for (row in model.rows) {
-                    TimeRowView(row.prayer, ArabicFormat.time(row.minute), row.isNext)
+                    TimeRowView(
+                        row.prayer, ArabicFormat.time(row.minute), row.isCurrent, row.intensity,
+                        remaining = if (row.isCurrent) model.next else null,
+                    )
                     if (row.prayer == Prayer.SUNRISE) {
                         Text(
                             text = stringResource(R.string.makruh_until, ArabicFormat.time(model.makruhEndsAt)),
@@ -131,11 +134,21 @@ private fun NextBlock(model: TodayModel, next: work.ahmedhatem.mawaqit.engine.Ne
     }
 }
 
+/** The green of the strength bar (DEC-055): the strength is the opacity, so 100% is the full green and 0% is no colour. */
+private val StrengthGreen = androidx.compose.ui.graphics.Color(0xFF2E9E5B)
+
 @Composable
-private fun TimeRowView(prayer: Prayer, time: String, highlighted: Boolean) {
+private fun TimeRowView(
+    prayer: Prayer,
+    time: String,
+    current: Boolean,
+    intensity: Float,
+    /** For the current row: the next time, to say how long is left until it. */
+    remaining: work.ahmedhatem.mawaqit.engine.NextTime?,
+) {
     val shape = RoundedCornerShape(10.dp)
-    val background = if (highlighted) MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f) else androidx.compose.ui.graphics.Color.Transparent
-    Row(
+    val background = StrengthGreen.copy(alpha = 0.55f * intensity.coerceIn(0f, 1f))
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 2.dp)
@@ -143,17 +156,25 @@ private fun TimeRowView(prayer: Prayer, time: String, highlighted: Boolean) {
             .background(background)
             .padding(horizontal = 8.dp, vertical = 10.dp)
             .testTag("row_${prayer.name}"),
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(
-            text = prayer.arabicName,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Normal,
-        )
-        Text(
-            text = time,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Normal,
-        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                text = prayer.arabicName,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
+            )
+            Text(
+                text = time,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
+            )
+        }
+        if (remaining != null) {
+            Text(
+                text = stringResource(R.string.remaining_until, ArabicFormat.countdown(remaining.minutesUntil), remaining.prayer.arabicName),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.testTag("remaining"),
+            )
+        }
     }
 }

@@ -134,4 +134,13 @@ class TodayModelTest {
             assertEquals(text, java.time.Duration.between(before, target).seconds, n.secondsUntil.toLong())
         }
     }
+
+    @Test
+    fun liveDayMarksTheCurrentRowWithItsStrength() {
+        val m = build(LocalDateTime.of(2026, 11, 25, 12, 30))
+        val current = m.rows.single { it.isCurrent }
+        assertEquals(Prayer.DHUHR, current.prayer)
+        assertTrue(current.intensity > 0f && current.intensity < 1f)
+        assertEquals(1f, m.rows.sumOf { it.intensity.toDouble() }.toFloat(), 0.001f)
+    }
 }
