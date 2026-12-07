@@ -42,17 +42,26 @@ class TodayModelTest {
     }
 
     @Test
-    fun afterFajrTheNextIsTheMorningAndDuhaRowNotDhuhr() {
-        val fajr = PrayerCalculator.timesFor(LocalDate.of(2026, 11, 25), CityFinder.DEFAULT)[Prayer.FAJR]
-        val sunrise = PrayerCalculator.timesFor(LocalDate.of(2026, 11, 25), CityFinder.DEFAULT)[Prayer.SUNRISE]
-        for (minute in listOf(fajr + 1, sunrise - 1, sunrise, sunrise + 1)) {
-            val m = build(LocalDateTime.of(2026, 11, 25, minute / 60, minute % 60, 30))
-            assertEquals("minute $minute", DaySlot.DUHA, m.next!!.slot)
-            assertEquals(listOf(DaySlot.DUHA), m.rows.filter { it.isNext }.map { it.slot })
-            assertEquals(DaySlot.DUHA, m.remaining!!.first)
+    fun afterFajrTheNextIsMakruhThenAfterItTheMorningAndDuhaRow() {
+        val times = PrayerCalculator.timesFor(LocalDate.of(2026, 11, 25), CityFinder.DEFAULT)
+        val sunrise = times[Prayer.SUNRISE]
+        fun at(minute: Int) = build(LocalDateTime.of(2026, 11, 25, minute / 60, minute % 60, 30))
+        // from Fajr until sunrise: the next row is the makruh row
+        for (minute in listOf(times[Prayer.FAJR] + 1, sunrise - 1)) {
+            val m = at(minute)
+            assertEquals("minute $minute", DaySlot.MAKRUH, m.next!!.slot)
+            assertEquals(listOf(DaySlot.MAKRUH), m.rows.filter { it.isNext }.map { it.slot })
+            assertEquals(DaySlot.MAKRUH, m.remaining!!.first)
             assertEquals(m.next!!.minutesUntil, m.remaining!!.second)
         }
-        assertEquals(DaySlot.DHUHR, build(LocalDateTime.of(2026, 11, 25, 9, 0)).next!!.slot)
+        // while the makruh period runs: the next row is "الصبح والضحى"
+        for (minute in listOf(sunrise, sunrise + 1)) {
+            val m = at(minute)
+            assertEquals("minute $minute", DaySlot.DUHA, m.next!!.slot)
+            assertEquals(DaySlot.DUHA, m.remaining!!.first)
+        }
+        // then Dhuhr
+        assertEquals(DaySlot.DHUHR, at(sunrise + Settings().makruhMinutes + 5).next!!.slot)
     }
 
     @Test
