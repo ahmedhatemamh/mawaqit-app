@@ -112,4 +112,12 @@ class MainActivityTest {
         }
         rule.eventually { rule.onNodeWithTag("makruh_10").assertIsSelected() }
     }
+
+    @Test
+    fun addWidgetButtonsAreInSettings() {
+        waitForToday()
+        rule.onNodeWithTag("tab_SETTINGS").performClick()
+        rule.onNodeWithTag("add_widget_small").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("add_widget_tall").performScrollTo().assertIsDisplayed()
+    }
 }

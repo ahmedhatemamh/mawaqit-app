@@ -37,6 +37,8 @@ import work.ahmedhatem.mawaqit.settings.Place
 import work.ahmedhatem.mawaqit.settings.SaveResult
 import work.ahmedhatem.mawaqit.settings.Settings
 import work.ahmedhatem.mawaqit.settings.SettingsStore
+import work.ahmedhatem.mawaqit.widget.PinnableWidget
+import work.ahmedhatem.mawaqit.widget.WidgetPinner
 
 /**
  * The message to show after a save: the failure message appears when the write fails and goes away when a later save
@@ -128,6 +130,25 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, modifier: Modifier 
             ) {
                 RadioButton(selected = settings.makruhMinutes == minutes, onClick = null)
                 Text(stringResource(R.string.settings_makruh_choice, minutes), modifier = Modifier.padding(horizontal = 8.dp))
+            }
+        }
+
+        HorizontalDivider()
+
+        Text(stringResource(R.string.settings_widgets), style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((widget, label) in listOf(
+                PinnableWidget.SMALL to R.string.settings_add_small_widget,
+                PinnableWidget.TALL to R.string.settings_add_tall_widget,
+            )) {
+                OutlinedButton(
+                    onClick = {
+                        message = if (!WidgetPinner.isSupported(context)) R.string.settings_widget_unsupported
+                        else if (WidgetPinner.request(context, widget)) null
+                        else R.string.settings_widget_refused
+                    },
+                    modifier = Modifier.testTag("add_widget_${widget.name.lowercase()}"),
+                ) { Text(stringResource(label)) }
             }
         }
     }
