@@ -13,6 +13,10 @@ Newest entry first. Add new entries at the top using Edit only.
 - اتشال سجل الضحى القديم (`duha_prayed`) عند أول تنضيف.
 - فحوصات محلية: `:engine:test :app:testDebugUnitTest :app:assembleDebug :app:compileDebugAndroidTestKotlin :app:lintDebug` نجحت.
 
+## 2026-12-07 (Cairo) - PR docs: تسجيل DEC-064 لحد DEC-068
+- القرارات دي اتقالت في الجلسة (عدّ W1 كل دقيقة، شاشة القفل، تنضيف الإجابات، فصل الفجر عن الصبح والضحى) وما كانتش على main. PR #44 بيستند عليها.
+- DEC-063 اتحدّثت حالتها لـ«منفَّذ» (PR #43، `c215e49`). DEC-064 لحد 068 «مقرَّر» لحد ما يتدمج كودها.
+
 ## 2026-12-07 (Cairo) - PR #35 اندمج (`7c6d361`)، وPR #42 (W4) مفتوح، وتثبيت مهلة اختبارات الشاشة (DEC-063)
 - #35 اندمج بعد ما كودرابت خلّص من غير ملاحظات. #41 اندمج (`70089ed`).
 - PR #42: الويدجت الطولي W4 بـGlance. الـemulator فشل مرة بـ`ComposeTimeoutException` في اختبار قديم (SearchTest)، نفس نوع فشل main في تشغيلين تانيين، فعملت إعادة تشغيل واحدة.
