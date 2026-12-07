@@ -47,16 +47,12 @@ fun TodayScreen(
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))) {
             Column(Modifier.padding(vertical = 4.dp)) {
                 for (row in model.rows) {
-                    TimeRowView(
-                        row.slot, ArabicFormat.time(row.minute), row.isCurrent, row.intensity,
-                        remaining = if (row.isCurrent) model.remaining else null,
-                    )
-                    if (row.slot == DaySlot.SUNRISE) {
-                        Text(
-                            text = stringResource(R.string.makruh_until, ArabicFormat.time(model.makruhEndsAt)),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp).testTag("makruh"),
+                    if (row.slot == DaySlot.MAKRUH) {
+                        MakruhRowView(model.makruhEndsAt, row.isCurrent, row.intensity, if (row.isCurrent) model.remaining else null)
+                    } else {
+                        TimeRowView(
+                            row.slot, ArabicFormat.time(row.minute), row.isCurrent, row.intensity,
+                            remaining = if (row.isCurrent) model.remaining else null,
                         )
                     }
                     if (row.slot == DaySlot.DUHA) {
@@ -121,14 +117,14 @@ private fun DateBlock(model: TodayModel) {
 }
 
 @Composable
-private fun NextBlock(model: TodayModel, next: work.ahmedhatem.mawaqit.engine.NextTime) {
+private fun NextBlock(model: TodayModel, next: work.ahmedhatem.mawaqit.today.NextSlot) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
         modifier = Modifier.fillMaxWidth().testTag("next"),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "${stringResource(R.string.next_label)}: ${next.prayer.arabicName}  ${ArabicFormat.time(next.minute)}",
+                text = "${stringResource(R.string.next_label)}: ${next.slot.arabicName}  ${ArabicFormat.time(next.minute)}",
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onPrimary,
             )
@@ -144,6 +140,35 @@ private fun NextBlock(model: TodayModel, next: work.ahmedhatem.mawaqit.engine.Ne
 
 /** The green of the strength bar (DEC-055): the strength is the opacity, so 100% is the full green and 0% is no colour. */
 private val StrengthGreen = androidx.compose.ui.graphics.Color(0xFF2E9E5B)
+
+/** The discouraged period (DEC-076): its own row, kept small, with the same colour strength as the others. */
+@Composable
+private fun MakruhRowView(endsAt: Int, current: Boolean, intensity: Float, remaining: Pair<DaySlot, Int>?) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 1.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(StrengthGreen.copy(alpha = 0.55f * intensity.coerceIn(0f, 1f)))
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .testTag("row_MAKRUH"),
+    ) {
+        Text(
+            text = stringResource(R.string.makruh_until, ArabicFormat.time(endsAt)),
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("makruh"),
+        )
+        if (remaining != null) {
+            Text(
+                text = stringResource(R.string.remaining_until, ArabicFormat.countdown(remaining.second), remaining.first.arabicName),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.testTag("remaining"),
+            )
+        }
+    }
+}
 
 @Composable
 private fun TimeRowView(
