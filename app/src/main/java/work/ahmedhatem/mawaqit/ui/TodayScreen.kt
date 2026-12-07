@@ -57,15 +57,6 @@ fun TodayScreen(
                             remaining = if (row.isCurrent) model.remaining else null,
                         )
                     }
-                    // The hint is shown until the time of this row comes, then it goes (DEC-082).
-                    if (row.slot == DaySlot.DUHA && !row.isCurrent) {
-                        Text(
-                            text = stringResource(R.string.subh_duha_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp).testTag("subh_duha_hint"),
-                        )
-                    }
                 }
             }
         }

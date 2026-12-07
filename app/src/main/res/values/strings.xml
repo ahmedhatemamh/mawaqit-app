@@ -14,7 +14,6 @@
     <string name="makruh_from">وقت النهي عن الصلاة من</string>
     <string name="makruh_sunrise">الشروق</string>
     <string name="makruh_to">وحتى</string>
-    <string name="subh_duha_hint">صلاة الصبح أو الضحى</string>
     <string name="dst_unconfirmed">غير مؤكد: قاعدة التوقيت الصيفي لهذه السنة لم تُعلن بعد</string>
     <string name="data_age">آخر تحديث للتاريخ الهجري منذ %1$d يومًا</string>
     <string name="place_line">المدينة: %1$s</string>
