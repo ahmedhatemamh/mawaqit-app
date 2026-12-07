@@ -118,6 +118,7 @@ class MainActivityTest {
         waitForToday()
         rule.onNodeWithTag("tab_SETTINGS").performClick()
         rule.onNodeWithTag("add_widget_small").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("add_widget_strip").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("add_widget_tall").performScrollTo().assertIsDisplayed()
     }
 }

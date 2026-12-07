@@ -77,6 +77,18 @@
                 android:resource="@xml/small_widget_info" />
         </receiver>
 
+        <!-- The strip widget (phase 11, W2): same as the others; exported because the launcher must reach it. -->
+        <receiver
+            android:name=".widget.StripWidgetReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/strip_widget_info" />
+        </receiver>
+
         <!-- The alarm clock calls this when the widgets' lists move on (only this app can: not exported). -->
         <receiver
             android:name=".widget.WidgetTickReceiver"

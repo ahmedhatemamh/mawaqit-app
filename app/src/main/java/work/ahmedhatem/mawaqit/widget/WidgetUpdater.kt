@@ -35,6 +35,11 @@ class SmallWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget = SmallWidget()
 }
 
+/** The system asks the strip widget to draw; its alarm is set from its own drawing and deletion (StripWidget). */
+class StripWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget = StripWidget()
+}
+
 /** The alarm of a moment arrived: draw every widget again, then set the alarm of the next moment. */
 class WidgetTickReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -71,6 +76,7 @@ object WidgetUpdater {
         try {
             redraw(context, TallWidget())
             redraw(context, SmallWidget())
+            redraw(context, StripWidget())
         } finally {
             // The alarm that called this one has fired: the next one is set even when a drawing failed.
             scheduleNext(context)
@@ -109,7 +115,8 @@ object WidgetUpdater {
         val manager = GlanceAppWidgetManager(context)
         val tall = manager.getGlanceIds(TallWidget::class.java).isNotEmpty()
         val small = manager.getGlanceIds(SmallWidget::class.java).isNotEmpty()
-        if (!tall && !small) {
+        val strip = manager.getGlanceIds(StripWidget::class.java).isNotEmpty()
+        if (!tall && !small && !strip) {
             alarms.cancel(pending)
             return
         }

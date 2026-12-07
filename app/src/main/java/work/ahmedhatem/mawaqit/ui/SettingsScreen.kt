@@ -136,9 +136,10 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, modifier: Modifier 
         HorizontalDivider()
 
         Text(stringResource(R.string.settings_widgets), style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for ((widget, label) in listOf(
                 PinnableWidget.SMALL to R.string.settings_add_small_widget,
+                PinnableWidget.STRIP to R.string.settings_add_strip_widget,
                 PinnableWidget.TALL to R.string.settings_add_tall_widget,
             )) {
                 OutlinedButton(
