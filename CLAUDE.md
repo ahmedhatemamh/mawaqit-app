@@ -23,7 +23,7 @@ Read STATUS.md first in every session.
 ## Git
 - Commit after each working logical part; push after each commit, without asking.
 - On conflict or problem: stop and explain before fixing.
-- No force-push, no rewriting published history. Branches are deleted only on Ahmed's direct order ("امسح الفرع كذا"), by me via `gh api`, never on my own (DEC-054).
+- No force-push, no rewriting published history. Merged branches are deleted by Ahmed himself (the proxy refuses my deletes). When one needs deleting I write exactly «امسح PR #N» plus the direct GitHub PR link, no description (DEC-058, replaces DEC-054).
 - One topic per branch, named for it. Big or sensitive changes via PR; small ones (docs, config) direct.
 - Never `git add -A`; add paths by name.
 - Merge and release only on Ahmed's explicit order.
