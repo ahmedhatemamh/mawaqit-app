@@ -1,0 +1,45 @@
+# TEMPORARY measurement of emulator UI-test flakiness (Ahmed's order 2026-12-07, options 1 and 2). Never merge; delete the branch after reading the results.
+name: emulator-measure
+on:
+  push:
+    branches: [ci/emulator-flake-measure]
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [main, feat/widget-w4-model]
+        gpu: [swiftshader_indirect, angle_indirect]
+        run: [1, 2, 3]
+    name: ${{ matrix.ref }} / ${{ matrix.gpu }} / run ${{ matrix.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the screen tests on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          cores: 4
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim
+          script: ./gradlew :app:connectedDebugAndroidTest
