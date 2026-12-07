@@ -73,6 +73,8 @@ jobs:
           # More memory and cores for the emulator: UI tests timed out now and then on a slow one (a trial, DEC-052).
           ram-size: 4096M
           cores: 4
+          # ANGLE drawing instead of the runner's default swiftshader_indirect (DEC-069): the screen tests timed out in 2 of 3 runs on main with the default and in 0 of 6 with this one (measured 2026-12-07).
+          emulator-options: -no-window -gpu angle_indirect -no-snapshot -noaudio -no-boot-anim
           script: ./gradlew :app:connectedDebugAndroidTest
 
       - uses: actions/upload-artifact@v4
