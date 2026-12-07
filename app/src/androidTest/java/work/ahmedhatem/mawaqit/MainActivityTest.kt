@@ -61,15 +61,13 @@ class MainActivityTest {
     fun launchShowsTitleDatesAndAllSixTimes() {
         waitForToday()
         rule.onNodeWithText("مواقيت اليوم").assertIsDisplayed()
-        for (prayer in Prayer.entries) rule.onNodeWithTag("row_${prayer.name}").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithTag("row_MAKRUH").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithTag("row_DUHA").performScrollTo().assertIsDisplayed()
+        for (slot in work.ahmedhatem.mawaqit.today.DaySlot.entries) rule.onNodeWithTag("row_${slot.name}").performScrollTo().assertIsDisplayed()
         // the last row was scrolled to above, so each node is brought into view before it is checked
         rule.onNodeWithTag("gregorian").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("hijri").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("next").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("countdown").performScrollTo().assertTextContains("بعد", substring = true)
-        rule.onNodeWithTag("makruh").performScrollTo().assertTextContains("وقت الكراهة حتى", substring = true)
+        rule.onNodeWithTag("makruh").performScrollTo().assertTextContains("وقت المنع من", substring = true)
         rule.onNodeWithTag("place").performScrollTo().assertTextContains("القاهرة", substring = true)
     }
 
