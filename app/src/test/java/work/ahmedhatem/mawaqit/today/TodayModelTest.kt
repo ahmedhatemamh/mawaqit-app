@@ -49,6 +49,8 @@ class TodayModelTest {
             val m = build(LocalDateTime.of(2026, 11, 25, minute / 60, minute % 60, 30))
             assertEquals("minute $minute", DaySlot.DUHA, m.next!!.slot)
             assertEquals(listOf(DaySlot.DUHA), m.rows.filter { it.isNext }.map { it.slot })
+            assertEquals(DaySlot.DUHA, m.remaining!!.first)
+            assertEquals(m.next!!.minutesUntil, m.remaining!!.second)
         }
         assertEquals(DaySlot.DHUHR, build(LocalDateTime.of(2026, 11, 25, 9, 0)).next!!.slot)
     }
