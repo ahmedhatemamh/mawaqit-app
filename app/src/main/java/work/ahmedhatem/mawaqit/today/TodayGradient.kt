@@ -8,13 +8,14 @@ import work.ahmedhatem.mawaqit.engine.Prayer
 import work.ahmedhatem.mawaqit.engine.PrayerCalculator
 
 /**
- * The rows of the home screen (DEC-074): the six daily times, with the discouraged period after sunrise as the
- * sunrise row (it runs until [Settings.makruhMinutes] after sunrise) and "الضحى" after it, until Dhuhr.
+ * The rows of the home screen (DEC-074, DEC-075): Fajr (until sunrise), then the sunrise row (no prayer: the
+ * discouraged period, until [Settings.makruhMinutes] after sunrise), then "الصبح والضحى" (the prayer of that period,
+ * until Dhuhr), then Dhuhr, Asr, Maghrib and Isha.
  */
 enum class DaySlot(val arabicName: String, val prayer: Prayer?) {
     FAJR("الفجر", Prayer.FAJR),
     SUNRISE("الشروق", Prayer.SUNRISE),
-    DUHA("الضحى", null),
+    DUHA("الصبح والضحى", null),
     DHUHR("الظهر", Prayer.DHUHR),
     ASR("العصر", Prayer.ASR),
     MAGHRIB("المغرب", Prayer.MAGHRIB),
