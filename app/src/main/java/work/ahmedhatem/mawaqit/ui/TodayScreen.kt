@@ -155,7 +155,7 @@ private fun MakruhRowView(startsAt: Int, endsAt: Int, current: Boolean, intensit
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .testTag("row_MAKRUH"),
     ) {
-        // "وقت الكراهة من الشروق 6:27 وحتى 6:52": the word sunrise and its time are bigger than the rest (DEC-080).
+        // "وقت النهي عن الصلاة من الشروق 6:27 وحتى 6:52": the word sunrise and its time are bigger than the rest (DEC-080).
         val big = MaterialTheme.typography.titleLarge.toSpanStyle()
         Text(
             text = buildAnnotatedString {

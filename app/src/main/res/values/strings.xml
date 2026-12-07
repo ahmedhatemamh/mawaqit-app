@@ -11,7 +11,7 @@
     <string name="next_label">القادم</string>
     <string name="remaining_until">فاضل %1$s على %2$s</string>
     <string name="in_time">بعد %1$s</string>
-    <string name="makruh_from">وقت الكراهة من</string>
+    <string name="makruh_from">وقت النهي عن الصلاة من</string>
     <string name="makruh_sunrise">الشروق</string>
     <string name="makruh_to">وحتى</string>
     <string name="subh_duha_hint">صلاة الصبح أو الضحى</string>
