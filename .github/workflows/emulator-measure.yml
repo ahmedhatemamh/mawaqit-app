@@ -1,4 +1,4 @@
-# TEMPORARY measurement of emulator UI-test flakiness (Ahmed's order 2026-12-07, options 1 and 2). Never merge; delete the branch after reading the results.
+# Round 2: more runs of angle_indirect on main (DEC-069 evidence). TEMPORARY measurement of emulator UI-test flakiness (Ahmed's order 2026-12-07, options 1 and 2). Never merge; delete the branch after reading the results.
 name: emulator-measure
 on:
   push:
@@ -11,9 +11,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [main, feat/widget-w4-model]
-        gpu: [swiftshader_indirect, angle_indirect]
-        run: [1, 2, 3]
+        ref: [main]
+        gpu: [angle_indirect]
+        run: [1, 2, 3, 4, 5, 6, 7, 8]
     name: ${{ matrix.ref }} / ${{ matrix.gpu }} / run ${{ matrix.run }}
     steps:
       - uses: actions/checkout@v4
