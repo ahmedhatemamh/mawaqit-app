@@ -18,7 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import work.ahmedhatem.mawaqit.R
 import work.ahmedhatem.mawaqit.today.DaySlot
@@ -153,8 +155,14 @@ private fun MakruhRowView(startsAt: Int, endsAt: Int, current: Boolean, intensit
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .testTag("row_MAKRUH"),
     ) {
+        // "وقت الكراهة من الشروق 6:27 وحتى 6:52": the word sunrise and its time are bigger than the rest (DEC-080).
+        val big = MaterialTheme.typography.titleLarge.toSpanStyle()
         Text(
-            text = stringResource(R.string.makruh_period, ArabicFormat.time(startsAt), ArabicFormat.time(endsAt)),
+            text = buildAnnotatedString {
+                append(stringResource(R.string.makruh_from) + " ")
+                withStyle(big) { append(stringResource(R.string.makruh_sunrise) + " " + ArabicFormat.time(startsAt)) }
+                append(" " + stringResource(R.string.makruh_to) + " " + ArabicFormat.time(endsAt))
+            },
             style = MaterialTheme.typography.bodySmall,
             fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
