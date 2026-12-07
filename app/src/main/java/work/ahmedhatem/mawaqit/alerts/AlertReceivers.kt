@@ -96,6 +96,8 @@ suspend fun rescheduleFromStores(context: Context, now: Instant = Instant.now(),
             val at = Instant.ofEpochMilli(a.atMillis)
             // Whether to show it depends on its own time (so an expired one never comes back); it goes away at the next prayer after its own time, but stays at least the minimum visible time from now.
             if (!AlertScheduler.stillOverdue(at, outcome.settings, shownAt)) continue
+            // A question whose period ended while we waited is not asked, even though its answer may have been forgotten meanwhile.
+            if (AlertScheduler(SystemAlarmBackend(context.applicationContext)).isExpiredQuestion(a, shownAt)) continue
             if (!AlertNotifications.show(context, a, shownAt, AlertScheduler.overdueExpiry(at, shownAt, outcome.settings))) Log.w("AlertPlanning", "Notifications are not allowed; late alert ${a.ruleId} not shown")
         }
         takeDownAnswered(context, outcome.overdue)
@@ -143,7 +145,10 @@ class AlertReceiver : BroadcastReceiver() {
                 // The fired alert is dropped only when the saved answers say its question was already answered.
                 val firedToShow = alert.takeIf { outcome.getOrNull()?.firedStillWanted ?: true }
                 // One notification per question: a companion may repeat the very question the fired alert asks (another rule, same minute).
+                val scheduler = AlertScheduler(SystemAlarmBackend(context.applicationContext))
+                // Decided again at the moment of showing: a question whose period ended while planning waited is not asked.
                 val toShow = AlertScheduler.latestOfEachQuestion(listOfNotNull(firedToShow) + (outcome.getOrNull()?.companions ?: emptyList()))
+                    .filterNot { scheduler.isExpiredQuestion(it, shownAt) }
                 for (a in toShow) {
                     if (!AlertNotifications.show(context, a, shownAt, expiresAt)) Log.w(TAG, "Notifications are not allowed; alert ${a.ruleId} not shown")
                 }
