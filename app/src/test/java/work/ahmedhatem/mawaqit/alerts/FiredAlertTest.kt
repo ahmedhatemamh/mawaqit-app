@@ -25,6 +25,12 @@ class FiredAlertTest {
     }
 
     @Test
+    fun theOldCombinedQuestionNameBecomesSubhDuha() {
+        val old = good.toMap() + (FiredAlert.QUESTION to "FAJR_AND_DUHA")
+        assertEquals(Question.SUBH_DUHA, FiredAlert.fromMap(old)?.question)
+    }
+
+    @Test
     fun aDamagedAlertGivesNull() {
         val m = good.toMap()
         for (key in listOf(FiredAlert.ID, FiredAlert.KIND, FiredAlert.TARGET, FiredAlert.ROLE, FiredAlert.OFFSET, FiredAlert.AT)) {

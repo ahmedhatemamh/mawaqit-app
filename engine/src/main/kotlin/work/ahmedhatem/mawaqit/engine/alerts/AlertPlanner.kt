@@ -182,7 +182,7 @@ object AlertPlanner {
         AlertTarget.FAJR -> Question.ISHA
         AlertTarget.SUNRISE -> Question.FAJR
         AlertTarget.MAKRUH_END -> null
-        AlertTarget.DHUHR -> Question.FAJR_AND_DUHA
+        AlertTarget.DHUHR -> Question.SUBH_DUHA
         AlertTarget.ASR -> Question.DHUHR
         AlertTarget.MAGHRIB -> Question.ASR
         AlertTarget.ISHA -> Question.MAGHRIB
@@ -197,12 +197,34 @@ object AlertPlanner {
         AlertTarget.SUNRISE, AlertTarget.MAKRUH_END -> null
     }
 
-    /** The prayer a question is about, for matching against the answers already given. */
+    /**
+     * The key an answer is saved under, for matching against the answers already given. The period of "الصبح والضحى"
+     * begins at sunrise's turn in the daily order (after Fajr's period, which ends at sunrise), so its key is
+     * [Prayer.SUNRISE]; every other period is keyed by its own prayer.
+     */
     fun questionPrayer(question: Question): Prayer = when (question) {
-        Question.FAJR, Question.FAJR_AND_DUHA -> Prayer.FAJR
+        Question.FAJR -> Prayer.FAJR
+        Question.SUBH_DUHA -> Prayer.SUNRISE
         Question.DHUHR -> Prayer.DHUHR
         Question.ASR -> Prayer.ASR
         Question.MAGHRIB -> Prayer.MAGHRIB
         Question.ISHA -> Prayer.ISHA
     }
+
+    /**
+     * The moment an answer stops being needed: when the next period of the day begins (DEC-066, DEC-067). The periods
+     * follow the daily order: Fajr until sunrise, "الصبح والضحى" (keyed [Prayer.SUNRISE]) until Dhuhr, then Dhuhr, Asr,
+     * Maghrib and Isha, whose period ends at the next day's Fajr.
+     */
+    fun answerEnd(date: LocalDate, prayer: Prayer, latitude: Double, longitude: Double): Instant {
+        val next = Prayer.entries.getOrNull(prayer.ordinal + 1)
+        val endDate = if (next == null) date.plusDays(1) else date
+        val endPrayer = next ?: Prayer.FAJR
+        val minute = PrayerCalculator.timesFor(endDate, latitude, longitude)[endPrayer]
+        return EgyptClock.toInstant(endDate.atStartOfDay().plusMinutes(minute.toLong()))
+    }
+
+    /** The answers whose period has ended by [now] (a period counts as ended from the start of the minute it ends in). */
+    fun endedAnswers(answers: Set<Pair<LocalDate, Prayer>>, now: Instant, latitude: Double, longitude: Double): Set<Pair<LocalDate, Prayer>> =
+        answers.filterTo(mutableSetOf()) { (date, prayer) -> answerEnd(date, prayer, latitude, longitude) <= now }
 }

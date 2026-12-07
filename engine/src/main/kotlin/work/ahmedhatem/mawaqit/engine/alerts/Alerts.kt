@@ -24,8 +24,11 @@ enum class AlertKind {
 /** Before the time (negative offset) or at and after it (offset 0 or more). */
 enum class AlertRole { BEFORE, AFTER }
 
-/** The prayer a "did you pray?" question is about. [FAJR_AND_DUHA] is the question asked before Dhuhr. */
-enum class Question { FAJR, DHUHR, ASR, MAGHRIB, ISHA, FAJR_AND_DUHA }
+/**
+ * The period a "did you pray?" question is about. [SUBH_DUHA] ("الصبح والضحى", after the discouraged period until Dhuhr) is
+ * a period of its own, apart from [FAJR] (until sunrise): decisions DEC-067 and DEC-068.
+ */
+enum class Question { FAJR, SUBH_DUHA, DHUHR, ASR, MAGHRIB, ISHA }
 
 sealed interface Recurrence {
     /** Every day, with no end. */

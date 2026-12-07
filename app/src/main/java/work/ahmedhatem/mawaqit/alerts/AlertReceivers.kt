@@ -6,12 +6,15 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import work.ahmedhatem.mawaqit.engine.Prayer
+import work.ahmedhatem.mawaqit.engine.alerts.AlertPlanner
 import work.ahmedhatem.mawaqit.settings.SaveResult
 import work.ahmedhatem.mawaqit.settings.Settings
 import work.ahmedhatem.mawaqit.settings.settingsStore
@@ -37,6 +40,18 @@ object AlertPlanning {
     )
 
     /**
+     * The saved answers whose period has not ended at [now]. Those that ended are forgotten (DEC-066, DEC-067): this runs
+     * when the app opens and at every planning, so no old answer outlives its period. If forgetting fails, the ended
+     * answers are still left out of what is planned from, and the failure is reported; it is tried again at the next plan.
+     */
+    private suspend fun withoutEndedAnswers(alerts: AlertStore, settings: Settings, now: Instant): Set<Pair<LocalDate, Prayer>> {
+        val saved = alerts.prayed.first()
+        val ended = AlertPlanner.endedAnswers(saved, now, settings.place.latitude, settings.place.longitude)
+        if (alerts.removeEnded(ended) != SaveResult.SAVED) Log.w("AlertPlanning", "Could not forget the answers whose period ended; they are tried again at the next plan")
+        return saved - ended
+    }
+
+    /**
      * [catchUp] is true when the app starts or the phone says the alarm may have been lost (restart, update, clock or
      * exact-alarm change): alerts that fell due meanwhile are returned in [Outcome.overdue] and the caller shows them,
      * then calls [markHandled]. Any other plan (a rule, an answer or the city changed) leaves old alerts out: the moment
@@ -46,8 +61,8 @@ object AlertPlanning {
         val app = context.applicationContext
         val alerts = alertStore(app)
         val rules = alerts.rules.first().rules
-        val prayed = alerts.prayed.first()
         val settings = settingsStore(app).settings.first()
+        val prayed = withoutEndedAnswers(alerts, settings, now)
         val handled = alerts.handledUntil.first()
         val scheduler = AlertScheduler(SystemAlarmBackend(app))
         val companions = fired?.let { scheduler.companionsOf(it, rules, settings, prayed, until = now) } ?: emptyList()
