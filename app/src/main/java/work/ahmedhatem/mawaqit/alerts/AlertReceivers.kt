@@ -6,12 +6,15 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import work.ahmedhatem.mawaqit.engine.Prayer
+import work.ahmedhatem.mawaqit.engine.alerts.AlertPlanner
 import work.ahmedhatem.mawaqit.settings.SaveResult
 import work.ahmedhatem.mawaqit.settings.Settings
 import work.ahmedhatem.mawaqit.settings.settingsStore
@@ -37,6 +40,18 @@ object AlertPlanning {
     )
 
     /**
+     * The saved answers whose period has not ended at [now]. Those that ended are forgotten (DEC-066, DEC-067): this runs
+     * when the app opens and at every planning, so no old answer outlives its period. If forgetting fails, the ended
+     * answers are still left out of what is planned from, and the failure is reported; it is tried again at the next plan.
+     */
+    private suspend fun withoutEndedAnswers(alerts: AlertStore, settings: Settings, now: Instant): Set<Pair<LocalDate, Prayer>> {
+        val saved = alerts.prayed.first()
+        val ended = AlertPlanner.endedAnswers(saved, now, settings.place.latitude, settings.place.longitude)
+        if (alerts.removeEnded(ended) != SaveResult.SAVED) Log.w("AlertPlanning", "Could not forget the answers whose period ended; they are tried again at the next plan")
+        return saved - ended
+    }
+
+    /**
      * [catchUp] is true when the app starts or the phone says the alarm may have been lost (restart, update, clock or
      * exact-alarm change): alerts that fell due meanwhile are returned in [Outcome.overdue] and the caller shows them,
      * then calls [markHandled]. Any other plan (a rule, an answer or the city changed) leaves old alerts out: the moment
@@ -46,12 +61,12 @@ object AlertPlanning {
         val app = context.applicationContext
         val alerts = alertStore(app)
         val rules = alerts.rules.first().rules
-        val prayed = alerts.prayed.first()
         val settings = settingsStore(app).settings.first()
+        val prayed = withoutEndedAnswers(alerts, settings, now)
         val handled = alerts.handledUntil.first()
         val scheduler = AlertScheduler(SystemAlarmBackend(app))
         val companions = fired?.let { scheduler.companionsOf(it, rules, settings, prayed, until = now) } ?: emptyList()
-        val wanted = fired == null || !scheduler.isAnswered(fired, prayed)
+        val wanted = fired == null || !(scheduler.isAnswered(fired, prayed) || scheduler.isExpiredQuestion(fired, now))
         val overdue = if (fired == null && catchUp && handled != null) scheduler.overdue(rules, settings, prayed, handled, now) else emptyList()
         val planned = runCatching { scheduler.reschedule(rules, settings, prayed, now) }
         // Marked even when setting the alarm failed, or the next catch-up would show alerts this change meant to leave out.
@@ -81,6 +96,8 @@ suspend fun rescheduleFromStores(context: Context, now: Instant = Instant.now(),
             val at = Instant.ofEpochMilli(a.atMillis)
             // Whether to show it depends on its own time (so an expired one never comes back); it goes away at the next prayer after its own time, but stays at least the minimum visible time from now.
             if (!AlertScheduler.stillOverdue(at, outcome.settings, shownAt)) continue
+            // A question whose period ended while we waited is not asked, even though its answer may have been forgotten meanwhile.
+            if (AlertScheduler(SystemAlarmBackend(context.applicationContext)).isExpiredQuestion(a, shownAt)) continue
             if (!AlertNotifications.show(context, a, shownAt, AlertScheduler.overdueExpiry(at, shownAt, outcome.settings))) Log.w("AlertPlanning", "Notifications are not allowed; late alert ${a.ruleId} not shown")
         }
         takeDownAnswered(context, outcome.overdue)
@@ -128,7 +145,12 @@ class AlertReceiver : BroadcastReceiver() {
                 // The fired alert is dropped only when the saved answers say its question was already answered.
                 val firedToShow = alert.takeIf { outcome.getOrNull()?.firedStillWanted ?: true }
                 // One notification per question: a companion may repeat the very question the fired alert asks (another rule, same minute).
-                val toShow = AlertScheduler.latestOfEachQuestion(listOfNotNull(firedToShow) + (outcome.getOrNull()?.companions ?: emptyList()))
+                val scheduler = AlertScheduler(SystemAlarmBackend(context.applicationContext))
+                // Decided again at the moment of showing: a question whose period ended while planning waited is not asked.
+                // The expired ones are left out before the choice, so an expired alarm cannot take the place of a companion that is still valid.
+                val toShow = AlertScheduler.latestOfEachQuestion(
+                    (listOfNotNull(firedToShow) + (outcome.getOrNull()?.companions ?: emptyList())).filterNot { scheduler.isExpiredQuestion(it, shownAt) },
+                )
                 for (a in toShow) {
                     if (!AlertNotifications.show(context, a, shownAt, expiresAt)) Log.w(TAG, "Notifications are not allowed; alert ${a.ruleId} not shown")
                 }
@@ -156,7 +178,12 @@ class RescheduleReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                rescheduleFromStores(context, catchUp = true)
+                try {
+                    rescheduleFromStores(context, catchUp = true)
+                } finally {
+                    // The widgets' alarm is lost the same way: set it again even when the alert recovery fails.
+                    work.ahmedhatem.mawaqit.widget.WidgetUpdater.refresh(context)
+                }
             } finally {
                 pending.finish()
             }
