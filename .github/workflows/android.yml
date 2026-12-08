@@ -69,10 +69,14 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
-          target: google_apis
+          # The automated-test-device image (DEC-087): built for CI, without Google apps and services, so the software-drawn emulator has far less to draw. It replaces google_apis.
+          target: aosp_atd
           # More memory and cores for the emulator: UI tests timed out now and then on a slow one (a trial, DEC-052).
           ram-size: 4096M
           cores: 4
+          # Pinned emulator build (the one seen in the CI log on 2026-12-08), so a newer "latest" cannot change how the tests behave. No -gpu option: the old names (angle_indirect, swiftshader_indirect) are not valid in this emulator, which then used its own automatic choice (swangle).
+          emulator-build: 16970787
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim
           script: ./gradlew :app:connectedDebugAndroidTest
 
       - uses: actions/upload-artifact@v4
