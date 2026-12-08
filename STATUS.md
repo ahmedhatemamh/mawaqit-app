@@ -44,6 +44,19 @@ Newest entry first. Add new entries at the top using Edit only.
 - اختبارات: TodayGradientTest (7) وTodayModelTest (12) نجحوا، التجميع ولينت زي main. اختبار المحاكي ما اتغيّرش.
 - القرار: DEC-073 (تنفيذ بالتتابع)، DEC-055.
 
+## 2026-12-08 (Cairo) - #45: صورة ATD ونسخة محاكي ثابتة بدل `angle_indirect` (DEC-087)
+- لوج التشخيص: المحاكي 37.3.10 (build 16970787) بيدعم `auto/host/software/lavapipe/swiftshader/swangle` بس، و`angle_indirect` مرفوض فبيرجع لـ`auto`. قياس DEC-069 كان على الاختيار التلقائي مش على `angle_indirect`.
+- أحمد طلب حل جذري واختار رقم 1: `target: aosp_atd` + `emulator-build: 16970787` + حذف `-gpu`. درس مسجل في docs/lessons-learned.md.
+- الباقي: قياس 10 تشغيلات على فرع مؤقت قبل ما نعتمد النتيجة.
+
+## 2026-12-08 (Cairo) - #45: المحاكي رفض `angle_indirect`، وخطوة تشخيص قبل اختيار البديل (DEC-086)
+- لوج فشل #45 فيه: `Selected GPU option 'angle_indirect' is not valid, switching to 'auto' mode`. يعني إصلاح DEC-069 ما بيشتغلش على الـrunner، والفشل المتقطع (`Failed to find ColorBuffer`) فضل.
+- أحمد اختار رقم 3: خطوة تطبع نسخة المحاكي وأنماط `-gpu` المدعومة من غير تغيير الخيار. الخطوة الجاية: قراءة اللوج واختيار الخيار (قرار جديد).
+
+## 2026-12-07 (Cairo) - PR تغيير رسم المحاكي إلى `angle_indirect` (DEC-069)
+- قياس 12 تشغيل: main بالرسم الحالي فشل 2 من 3، وبـ`angle_indirect` نجح 3 من 3. #42 نجح 3 من 3 بالاتنين. يعني #42 مش سبب العطل.
+- PR صغير يغيّر سطر واحد في `android.yml` (ملف حماية: بيدمجه أحمد). المراجعة بعد أول 3 PRs.
+
 ## 2026-12-07 (Cairo) - منطق شاشة التنبيهات (PR 1، من غير واجهة)
 - `PrayerAlertSettings` في engine: اختيارات الخمس صلوات (مقفولة افتراضيًا) بتتحوّل لقواعد منبه (قبل بـN دقيقة + عند الموعد، والفجر يزيد سؤال قبل الشروق) وبترجع من القواعد. 8 اختبارات وحدة نجحت.
 - الفرع `feat/alerts-settings-logic` على main بعد دمج #44 (اتنقل من `feat/alerts-screen-logic` بـcherry-pick). القرار: DEC-072.
