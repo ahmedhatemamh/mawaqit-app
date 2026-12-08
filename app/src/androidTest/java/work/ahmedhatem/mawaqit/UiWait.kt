@@ -1,6 +1,7 @@
 package work.ahmedhatem.mawaqit
 
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
@@ -48,8 +49,17 @@ private fun ComposeTestRule.screenText(): String {
     val merged = part { onAllNodes(anyNode).fetchSemanticsNodes().size.toString() }
     val unmerged = part { onAllNodes(anyNode, useUnmergedTree = true).fetchSemanticsNodes().size.toString() }
     val activityState = part { (this as AndroidComposeTestRule<*, *>).activity.lifecycle.currentState.toString() }
+    // The CI log keeps only the first line of a multi-line failure message, so the nodes are also listed on that one line.
+    val nodes = part {
+        onAllNodes(anyNode, useUnmergedTree = true).fetchSemanticsNodes().joinToString(" | ") { node ->
+            val config = node.config
+            val tag = if (SemanticsProperties.TestTag in config) config[SemanticsProperties.TestTag] else "-"
+            val text = if (SemanticsProperties.Text in config) config[SemanticsProperties.Text].joinToString("") { it.text } else ""
+            if (text.isEmpty()) tag else "$tag=\"${text.take(30)}\""
+        }
+    }
     val tree = part { onAllNodes(isRoot()).printToString(maxDepth = 6) }
-    return "roots=$roots, merged nodes=$merged, unmerged nodes=$unmerged, activity=$activityState\n$tree"
+    return "roots=$roots, merged nodes=$merged, unmerged nodes=$unmerged, activity=$activityState, nodes: [$nodes]\n$tree"
 }
 
 /**
