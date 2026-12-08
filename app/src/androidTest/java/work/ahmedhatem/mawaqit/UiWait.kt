@@ -1,6 +1,9 @@
 package work.ahmedhatem.mawaqit
 
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
 
 /**
  * How long an emulator test waits for a screen. A CI emulator is slow, so one generous value is shared by all tests.
@@ -26,7 +29,24 @@ fun ComposeTestRule.eventually(timeoutMillis: Long = UI_WAIT_MS, check: () -> Un
                 false
             }
         }
-    } catch (timeout: androidx.compose.ui.test.ComposeTimeoutException) {
-        throw AssertionError("still failing after $timeoutMillis ms: ${last?.message?.lineSequence()?.take(2)?.joinToString(" | ")}", last)
+    } catch (timeout: ComposeTimeoutException) {
+        throw AssertionError("still failing after $timeoutMillis ms: ${last?.message?.lineSequence()?.take(2)?.joinToString(" | ")}. The screen:\n${screenText()}", last)
+    }
+}
+
+/** What the screen shows right now, as text; used only in failure messages. Never throws. */
+private fun ComposeTestRule.screenText(): String =
+    runCatching { onRoot().printToString(maxDepth = 6) }.getOrElse { "could not read the screen: ${it.message}" }
+
+/**
+ * Same as [waitUntil], but when time runs out the failure message also says what the screen showed (a blank screen, or
+ * another one), so a rare timeout on CI can be traced instead of guessed (DEC-087). The wait itself is not changed:
+ * it ends as soon as [condition] is true, and it still fails after [timeoutMillis].
+ */
+fun ComposeTestRule.waitUntilShowingScreen(timeoutMillis: Long = UI_WAIT_MS, condition: () -> Boolean) {
+    try {
+        waitUntil(timeoutMillis, condition)
+    } catch (timeout: ComposeTimeoutException) {
+        throw AssertionError("The condition was still false after $timeoutMillis ms. The screen:\n${screenText()}", timeout)
     }
 }
