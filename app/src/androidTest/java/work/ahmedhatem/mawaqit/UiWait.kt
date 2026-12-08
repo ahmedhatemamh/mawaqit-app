@@ -1,8 +1,8 @@
 package work.ahmedhatem.mawaqit
 
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToString
 
 /**
@@ -34,9 +34,9 @@ fun ComposeTestRule.eventually(timeoutMillis: Long = UI_WAIT_MS, check: () -> Un
     }
 }
 
-/** What the screen shows right now, as text; used only in failure messages. Never throws. */
+/** What the screen shows right now (every Compose root, so an open dialog is included), as text; used only in failure messages. Never throws. */
 private fun ComposeTestRule.screenText(): String =
-    runCatching { onRoot().printToString(maxDepth = 6) }.getOrElse { "could not read the screen: ${it.message}" }
+    runCatching { onAllNodes(isRoot()).printToString(maxDepth = 6) }.getOrElse { "could not read the screen: ${it.message}" }
 
 /**
  * Same as [waitUntil], but when time runs out the failure message also says what the screen showed (a blank screen, or
