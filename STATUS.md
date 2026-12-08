@@ -2,6 +2,10 @@
 
 Newest entry first. Add new entries at the top using Edit only.
 
+## 2026-12-08 (Cairo) - #45: المحاكي رفض `angle_indirect`، وخطوة تشخيص قبل اختيار البديل (DEC-086)
+- لوج فشل #45 فيه: `Selected GPU option 'angle_indirect' is not valid, switching to 'auto' mode`. يعني إصلاح DEC-069 ما بيشتغلش على الـrunner، والفشل المتقطع (`Failed to find ColorBuffer`) فضل.
+- أحمد اختار رقم 3: خطوة تطبع نسخة المحاكي وأنماط `-gpu` المدعومة من غير تغيير الخيار. الخطوة الجاية: قراءة اللوج واختيار الخيار (قرار جديد).
+
 ## 2026-12-07 (Cairo) - PR تغيير رسم المحاكي إلى `angle_indirect` (DEC-069)
 - قياس 12 تشغيل: main بالرسم الحالي فشل 2 من 3، وبـ`angle_indirect` نجح 3 من 3. #42 نجح 3 من 3 بالاتنين. يعني #42 مش سبب العطل.
 - PR صغير يغيّر سطر واحد في `android.yml` (ملف حماية: بيدمجه أحمد). المراجعة بعد أول 3 PRs.

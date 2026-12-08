@@ -75,7 +75,11 @@ jobs:
           cores: 4
           # ANGLE drawing instead of the runner's default swiftshader_indirect (DEC-069): the screen tests timed out in 2 of 3 runs on main with the default and in 0 of 6 with this one (measured 2026-12-07).
           emulator-options: -no-window -gpu angle_indirect -no-snapshot -noaudio -no-boot-anim
-          script: ./gradlew :app:connectedDebugAndroidTest
+          # Diagnostic only (DEC-069): print the emulator version and the GPU modes it accepts, because this runner's emulator rejected angle_indirect ("not valid, switching to auto"). The -gpu option above is not changed in this step.
+          script: |
+            $ANDROID_HOME/emulator/emulator -version | head -n 5 || true
+            $ANDROID_HOME/emulator/emulator -help-gpu || true
+            ./gradlew :app:connectedDebugAndroidTest
 
       - uses: actions/upload-artifact@v4
         if: failure()
