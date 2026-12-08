@@ -178,7 +178,12 @@ class RescheduleReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                rescheduleFromStores(context, catchUp = true)
+                try {
+                    rescheduleFromStores(context, catchUp = true)
+                } finally {
+                    // The widgets' alarm is lost the same way: set it again even when the alert recovery fails.
+                    work.ahmedhatem.mawaqit.widget.WidgetUpdater.refresh(context)
+                }
             } finally {
                 pending.finish()
             }
