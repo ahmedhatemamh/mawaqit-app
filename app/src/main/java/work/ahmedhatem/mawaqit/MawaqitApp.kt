@@ -42,6 +42,8 @@ class MawaqitApp : Application() {
                     try {
                         rescheduleFromStores(this@MawaqitApp, catchUp = first)
                         first = false
+                        // The widgets show the saved city and makruh minutes: draw them again and set their next alarm.
+                        work.ahmedhatem.mawaqit.widget.WidgetUpdater.refresh(this@MawaqitApp)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {

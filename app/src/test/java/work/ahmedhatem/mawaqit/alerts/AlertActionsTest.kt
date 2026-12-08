@@ -27,10 +27,10 @@ class AlertActionsTest {
     }
 
     @Test
-    fun theQuestionBeforeDhuhrHasTwoPrayedButtonsAndStop() {
-        val buttons = AlertActions.buttonsFor(alert(AlertKind.ALARM, question = Question.FAJR_AND_DUHA, target = AlertTarget.DHUHR))
-        assertEquals(listOf(AlertActions.Kind.PRAYED_FAJR, AlertActions.Kind.PRAYED_DUHA, AlertActions.Kind.STOP), buttons.map { it.kind })
-        assertEquals(listOf("صليت الفجر", "صليت الضحى", "إيقاف"), buttons.map { it.label })
+    fun theQuestionBeforeDhuhrHasOnePrayedButtonAndStop() {
+        val buttons = AlertActions.buttonsFor(alert(AlertKind.ALARM, question = Question.SUBH_DUHA, target = AlertTarget.DHUHR))
+        assertEquals(listOf(AlertActions.Kind.PRAYED, AlertActions.Kind.STOP), buttons.map { it.kind })
+        assertEquals(listOf("صليت", "إيقاف"), buttons.map { it.label })
     }
 
     @Test

@@ -42,7 +42,8 @@ object AlertPlanner {
     /**
      * The first [count] occurrences strictly after [from], earliest first, looking at most [maxDays] days ahead.
      * [prayed] holds the answers "I prayed" the user already gave, as (day, prayer): the question about that prayer is
-     * not asked again.
+     * not asked again. With [expiredBefore], a question whose period ended by then ([Occurrence.targetAt] is its end) is left
+     * out: it is too late to ask it (for alerts delivered late, DEC-066).
      */
     fun upcoming(
         rules: List<AlertRule>,
@@ -53,6 +54,7 @@ object AlertPlanner {
         makruhMinutes: Int,
         prayed: Set<Pair<LocalDate, Prayer>> = emptySet(),
         maxDays: Int = DEFAULT_MAX_DAYS,
+        expiredBefore: Instant? = null,
     ): List<Occurrence> {
         require(count > 0 && maxDays > 0)
         val broken = AlertRules.problemsByIndex(rules).map { it.first }.toSet()
@@ -72,6 +74,7 @@ object AlertPlanner {
                         val q = o.question
                         val qd = o.questionDate
                         if (q != null && qd != null && (qd to questionPrayer(q)) in prayed) continue
+                        if (q != null && expiredBefore != null && o.targetAt <= expiredBefore) continue
                         found += o
                     }
                 }
@@ -182,7 +185,7 @@ object AlertPlanner {
         AlertTarget.FAJR -> Question.ISHA
         AlertTarget.SUNRISE -> Question.FAJR
         AlertTarget.MAKRUH_END -> null
-        AlertTarget.DHUHR -> Question.FAJR_AND_DUHA
+        AlertTarget.DHUHR -> Question.SUBH_DUHA
         AlertTarget.ASR -> Question.DHUHR
         AlertTarget.MAGHRIB -> Question.ASR
         AlertTarget.ISHA -> Question.MAGHRIB
@@ -197,12 +200,34 @@ object AlertPlanner {
         AlertTarget.SUNRISE, AlertTarget.MAKRUH_END -> null
     }
 
-    /** The prayer a question is about, for matching against the answers already given. */
+    /**
+     * The key an answer is saved under, for matching against the answers already given. The period of "الصبح والضحى"
+     * begins at sunrise's turn in the daily order (after Fajr's period, which ends at sunrise), so its key is
+     * [Prayer.SUNRISE]; every other period is keyed by its own prayer.
+     */
     fun questionPrayer(question: Question): Prayer = when (question) {
-        Question.FAJR, Question.FAJR_AND_DUHA -> Prayer.FAJR
+        Question.FAJR -> Prayer.FAJR
+        Question.SUBH_DUHA -> Prayer.SUNRISE
         Question.DHUHR -> Prayer.DHUHR
         Question.ASR -> Prayer.ASR
         Question.MAGHRIB -> Prayer.MAGHRIB
         Question.ISHA -> Prayer.ISHA
     }
+
+    /**
+     * The moment an answer stops being needed: when the next period of the day begins (DEC-066, DEC-067). The periods
+     * follow the daily order: Fajr until sunrise, "الصبح والضحى" (keyed [Prayer.SUNRISE]) until Dhuhr, then Dhuhr, Asr,
+     * Maghrib and Isha, whose period ends at the next day's Fajr.
+     */
+    fun answerEnd(date: LocalDate, prayer: Prayer, latitude: Double, longitude: Double): Instant {
+        val next = Prayer.entries.getOrNull(prayer.ordinal + 1)
+        val endDate = if (next == null) date.plusDays(1) else date
+        val endPrayer = next ?: Prayer.FAJR
+        val minute = PrayerCalculator.timesFor(endDate, latitude, longitude)[endPrayer]
+        return EgyptClock.toInstant(endDate.atStartOfDay().plusMinutes(minute.toLong()))
+    }
+
+    /** The answers whose period has ended by [now] (a period counts as ended from the start of the minute it ends in). */
+    fun endedAnswers(answers: Set<Pair<LocalDate, Prayer>>, now: Instant, latitude: Double, longitude: Double): Set<Pair<LocalDate, Prayer>> =
+        answers.filterTo(mutableSetOf()) { (date, prayer) -> answerEnd(date, prayer, latitude, longitude) <= now }
 }

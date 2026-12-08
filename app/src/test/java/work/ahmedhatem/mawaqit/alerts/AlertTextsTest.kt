@@ -32,10 +32,10 @@ class AlertTextsTest {
     }
 
     @Test
-    fun theQuestionBeforeDhuhrAsksAboutFajrAndDuha() {
+    fun theQuestionBeforeDhuhrAsksAboutSubhAndDuha() {
         assertEquals(
-            "هل صليت الفجر؟ والضحى؟" to "صلاة الظهر بعد دقيقتين",
-            text(alert(AlertKind.ALARM, AlertTarget.DHUHR, -2, Question.FAJR_AND_DUHA)),
+            "هل صليت الصبح والضحى؟" to "صلاة الظهر بعد دقيقتين",
+            text(alert(AlertKind.ALARM, AlertTarget.DHUHR, -2, Question.SUBH_DUHA)),
         )
     }
 
