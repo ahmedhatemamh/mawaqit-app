@@ -61,12 +61,31 @@ class TodayGradientTest {
     }
 
     @Test
-    fun beforeFajrOnlyFajrRisesAndNoRowIsCurrent() {
+    fun beforeFajrFajrRisesAndYesterdaysIshaIsStillCurrent() {
         val g = gradient(at(times[Prayer.FAJR] - 30))
-        assertNull(g.current)
+        assertEquals(DaySlot.ISHA, g.current)
         assertEquals(DaySlot.FAJR, g.next)
         assertTrue(g.nextIntensity > 0f && g.nextIntensity < 1f)
-        assertEquals(0f, g.intensityOf(DaySlot.ISHA), 0f)
+        assertTrue(g.intensityOf(DaySlot.ISHA) > 0f)
+        assertEquals(1f, g.currentIntensity + g.nextIntensity, 0.001f)
+    }
+
+    @Test
+    fun justAfterMidnightIshaIsStillCurrent() {
+        val g = gradient(at(1))
+        assertEquals(DaySlot.ISHA, g.current)
+        assertEquals(DaySlot.FAJR, g.next)
+    }
+
+    @Test
+    fun lessThanASecondBeforeARowStillCountsOneMinute() {
+        val start = at(times[Prayer.DHUHR])
+        val next = TodayGradient.nextPrayerSlot(start.minusMillis(980), place.latitude, place.longitude, MAKRUH)
+        assertEquals(DaySlot.DHUHR, next.slot)
+        assertEquals(1, next.secondsUntil)
+        assertEquals(1, next.minutesUntil)
+        val atStart = TodayGradient.nextPrayerSlot(start, place.latitude, place.longitude, MAKRUH)
+        assertEquals(DaySlot.ASR, atStart.slot)
     }
 
     @Test

@@ -3,6 +3,7 @@ package work.ahmedhatem.mawaqit.today
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import work.ahmedhatem.mawaqit.engine.EgyptClock
 import work.ahmedhatem.mawaqit.engine.Prayer
 import work.ahmedhatem.mawaqit.engine.PrayerCalculator
@@ -72,11 +73,11 @@ object TodayGradient {
             }
         }
 
-    /** The next row the countdown names, counting from the start of its minute. */
+    /** The next row the countdown names. The moment counts from the start of its second, so under a second left still shows one minute. */
     fun nextPrayerSlot(instant: Instant, latitude: Double, longitude: Double, makruhMinutes: Int): NextSlot {
         val today = EgyptClock.localDateTime(instant).toLocalDate()
         val e = events(today, latitude, longitude, makruhMinutes).first { it.at.isAfter(instant) }
-        return NextSlot(e.slot, e.date, e.minute, Duration.between(instant, e.at).seconds.toInt())
+        return NextSlot(e.slot, e.date, e.minute, Duration.between(instant.truncatedTo(ChronoUnit.SECONDS), e.at).seconds.toInt())
     }
 
     /**
@@ -96,7 +97,8 @@ object TodayGradient {
         val elapsed = Duration.between(from.at, instant).seconds.coerceIn(0, span.toLong()).toFloat()
         val fraction = elapsed / span
         return Gradient(
-            current = from.slot.takeIf { from.date == today },
+            // Yesterday's Isha stays current until today's Fajr (DEC-079: Isha lasts until Fajr).
+            current = from.slot,
             currentIntensity = 1f - fraction,
             next = to.slot.takeIf { to.date == today },
             nextIntensity = fraction,
