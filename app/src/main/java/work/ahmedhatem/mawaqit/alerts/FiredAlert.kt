@@ -56,7 +56,8 @@ data class FiredAlert(
             val role = m[ROLE]?.let { v -> AlertRole.entries.firstOrNull { it.name == v } } ?: return null
             val offset = m[OFFSET]?.toIntOrNull() ?: return null
             val at = m[AT]?.toLongOrNull() ?: return null
-            val question = m[QUESTION]?.let { v -> Question.entries.firstOrNull { it.name == v } ?: return null }
+            // An alarm planned before DEC-068 may still carry the old combined question's name: it is now "الصبح والضحى".
+            val question = m[QUESTION]?.let { v -> Question.entries.firstOrNull { it.name == if (v == "FAJR_AND_DUHA") "SUBH_DUHA" else v } ?: return null }
             if ((offset < 0) != (role == AlertRole.BEFORE)) return null
             return FiredAlert(id, kind, target, role, offset, question, at)
         }
