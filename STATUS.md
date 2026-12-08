@@ -2,6 +2,11 @@
 
 Newest entry first. Add new entries at the top using Edit only.
 
+## 2026-12-08 (Cairo) - #45: صورة ATD ونسخة محاكي ثابتة بدل `angle_indirect` (DEC-087)
+- لوج التشخيص: المحاكي 37.3.10 (build 16970787) بيدعم `auto/host/software/lavapipe/swiftshader/swangle` بس، و`angle_indirect` مرفوض فبيرجع لـ`auto`. قياس DEC-069 كان على الاختيار التلقائي مش على `angle_indirect`.
+- أحمد طلب حل جذري واختار رقم 1: `target: aosp_atd` + `emulator-build: 16970787` + حذف `-gpu`. درس مسجل في docs/lessons-learned.md.
+- الباقي: قياس 10 تشغيلات على فرع مؤقت قبل ما نعتمد النتيجة.
+
 ## 2026-12-08 (Cairo) - #45: المحاكي رفض `angle_indirect`، وخطوة تشخيص قبل اختيار البديل (DEC-086)
 - لوج فشل #45 فيه: `Selected GPU option 'angle_indirect' is not valid, switching to 'auto' mode`. يعني إصلاح DEC-069 ما بيشتغلش على الـrunner، والفشل المتقطع (`Failed to find ColorBuffer`) فضل.
 - أحمد اختار رقم 3: خطوة تطبع نسخة المحاكي وأنماط `-gpu` المدعومة من غير تغيير الخيار. الخطوة الجاية: قراءة اللوج واختيار الخيار (قرار جديد).
