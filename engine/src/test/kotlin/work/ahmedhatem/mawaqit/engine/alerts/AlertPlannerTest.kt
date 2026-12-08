@@ -170,7 +170,7 @@ class AlertPlannerTest {
                 AlertTarget.FAJR to Question.ISHA,
                 AlertTarget.SUNRISE to Question.FAJR,
                 AlertTarget.MAKRUH_END to null,
-                AlertTarget.DHUHR to Question.FAJR_AND_DUHA,
+                AlertTarget.DHUHR to Question.SUBH_DUHA,
                 AlertTarget.ASR to Question.DHUHR,
                 AlertTarget.MAGHRIB to Question.ASR,
                 AlertTarget.ISHA to Question.MAGHRIB,
@@ -275,5 +275,90 @@ class AlertPlannerTest {
         val once = rule("far", offset = -30, repeat = 10, recurrence = Recurrence.Once(far))
         val next = upcoming(listOf(once), morning, count = 1, maxDays = 400).single()
         assertEquals(far, EgyptClock.localDateTime(next.at).toLocalDate())
+    }
+
+    // ---- When an answer is no longer needed (DEC-066, DEC-067) ----
+
+    private fun end(date: LocalDate, prayer: Prayer) = AlertPlanner.answerEnd(date, prayer, cairo.latitude, cairo.longitude)
+
+    @Test
+    fun eachAnswerEndsWhenTheNextPeriodOfTheDayBegins() {
+        val t = times(day)
+        assertEquals(instant(day, t[Prayer.SUNRISE]), end(day, Prayer.FAJR))
+        // "الصبح والضحى" is keyed by SUNRISE and ends at Dhuhr.
+        assertEquals(instant(day, t[Prayer.DHUHR]), end(day, Prayer.SUNRISE))
+        assertEquals(instant(day, t[Prayer.ASR]), end(day, Prayer.DHUHR))
+        assertEquals(instant(day, t[Prayer.MAGHRIB]), end(day, Prayer.ASR))
+        assertEquals(instant(day, t[Prayer.ISHA]), end(day, Prayer.MAGHRIB))
+    }
+
+    @Test
+    fun theIshaAnswerEndsAtTheNextDaysFajr() {
+        val next = day.plusDays(1)
+        assertEquals(instant(next, times(next)[Prayer.FAJR]), end(day, Prayer.ISHA))
+    }
+
+    @Test
+    fun anAnswerIsEndedFromTheStartOfTheMinuteItsPeriodEndsIn() {
+        val asrEnd = end(day, Prayer.DHUHR)
+        val answers = setOf(day to Prayer.DHUHR)
+        assertEquals(emptySet<Pair<LocalDate, Prayer>>(), AlertPlanner.endedAnswers(answers, asrEnd.minusSeconds(1), cairo.latitude, cairo.longitude))
+        assertEquals(answers, AlertPlanner.endedAnswers(answers, asrEnd, cairo.latitude, cairo.longitude))
+        assertEquals(answers, AlertPlanner.endedAnswers(answers, asrEnd.plusSeconds(3600), cairo.latitude, cairo.longitude))
+    }
+
+    @Test
+    fun onlyTheAnswersWhosePeriodEndedAreEnded() {
+        val t = times(day)
+        val now = instant(day, t[Prayer.ASR] + 1) // just after Asr began
+        val answers = setOf(day to Prayer.FAJR, day to Prayer.SUNRISE, day to Prayer.DHUHR, day to Prayer.ASR, day.minusDays(1) to Prayer.ISHA)
+        assertEquals(
+            setOf(day to Prayer.FAJR, day to Prayer.SUNRISE, day to Prayer.DHUHR, day.minusDays(1) to Prayer.ISHA),
+            AlertPlanner.endedAnswers(answers, now, cairo.latitude, cairo.longitude),
+        )
+    }
+
+    @Test
+    fun noAnswersMeansNothingEnded() {
+        assertEquals(emptySet<Pair<LocalDate, Prayer>>(), AlertPlanner.endedAnswers(emptySet(), instant(day, 600), cairo.latitude, cairo.longitude))
+    }
+
+    @Test
+    fun anAnswerForAFutureDayIsKept() {
+        // A phone clock set back must not delete answers that belong to a later day.
+        val answers = setOf(day.plusDays(3) to Prayer.ASR)
+        assertEquals(emptySet<Pair<LocalDate, Prayer>>(), AlertPlanner.endedAnswers(answers, instant(day, 600), cairo.latitude, cairo.longitude))
+    }
+
+    @Test
+    fun theQuestionBeforeDhuhrIsSubhDuhaAndHasItsOwnKey() {
+        assertEquals(Prayer.SUNRISE, AlertPlanner.questionPrayer(Question.SUBH_DUHA))
+        assertEquals(Prayer.FAJR, AlertPlanner.questionPrayer(Question.FAJR))
+    }
+
+    @Test
+    fun aFajrAnswerNoLongerSilencesTheQuestionBeforeDhuhr() {
+        val dhuhrRule = rule(targets = setOf(AlertTarget.DHUHR), offset = -10)
+        val from = instant(day, times(day)[Prayer.SUNRISE])
+        val withFajrAnswer = upcoming(listOf(dhuhrRule), from, count = 1, prayed = setOf(day to Prayer.FAJR)).first()
+        assertEquals(Question.SUBH_DUHA, withFajrAnswer.question)
+        val answered = upcoming(listOf(dhuhrRule), from, count = 1, prayed = setOf(day to Prayer.SUNRISE)).first()
+        assertTrue("the answer of Subh/Duha skips that day's question", answered.questionDate != day || answered.question != Question.SUBH_DUHA)
+    }
+
+    @Test
+    fun aQuestionWhosePeriodEndedByExpiredBeforeIsLeftOutAndOthersStay() {
+        val asr = instant(day, times(day)[Prayer.ASR])
+        val question = rule("q", offset = -2)
+        val reminder = rule("r", kind = AlertKind.REMINDER, offset = -2)
+        val from = asr.minusSeconds(10 * 60)
+        fun ids(expired: Instant?) = AlertPlanner.upcoming(listOf(question, reminder), from, 50, cairo.latitude, cairo.longitude, 25, emptySet(), 1, expired)
+            .filter { it.targetAt == asr }.map { it.ruleId }
+        // Not expired yet (the end of the period is Asr itself, so one moment before it the question is still asked).
+        assertEquals(listOf("q", "r"), ids(asr.minusSeconds(1)).sorted())
+        assertEquals(listOf("q", "r"), ids(null).sorted())
+        // Expired: only the question goes, the reminder has none.
+        assertEquals(listOf("r"), ids(asr))
+        assertEquals(listOf("r"), ids(asr.plusSeconds(3600)))
     }
 }
