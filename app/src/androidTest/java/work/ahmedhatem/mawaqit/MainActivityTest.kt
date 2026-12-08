@@ -13,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -41,7 +42,13 @@ class MainActivityTest {
     }
 
     private fun waitForToday() {
-        rule.waitUntilShowingScreen(UI_WAIT_MS) { rule.onAllNodesWithTagExists("row_FAJR") }
+        rule.waitUntilShowingScreen(UI_WAIT_MS, context = ::savedPlace) { rule.onAllNodesWithTagExists("row_FAJR") }
+    }
+
+    /** For a timeout message only: can the saved settings be read, and what place do they hold (DEC-093). */
+    private fun savedPlace(): String = runBlocking {
+        val saved = withTimeoutOrNull(5_000) { store.settings.first() }
+        if (saved == null) "settings: not readable within 5 s" else "settings: readable, place=${saved.place.label}"
     }
 
     /** How many city rows the picker shows now (the rows are tagged "city_<name>"; the search field and the list are not rows). */

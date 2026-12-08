@@ -2,6 +2,11 @@
 
 Newest entry first. Add new entries at the top using Edit only.
 
+## 2026-12-08 15:47 (Cairo) - تشخيص إضافي لفشل #53 (DEC-093، بأمر أحمد)
+- كل الاختبارات: رسالة الفشل بتضيف عدد الجذور والعناصر وحالة الـActivity. `MainActivityTest.waitForToday` بتضيف كمان هل الإعدادات بتتقرا وإيه المكان المحفوظ.
+- السبب: `tabsSwitchBetweenTodayAndSettings` فشل مرتين على 3bd760a وطبع شاشة من غير عناصر، والرسالة وقتها ما فرّقتش بين «شاشة فاضية» و«الطباعة ما بتعرضش».
+- الشروط والمهلات ما اتغيرتش. الاختبار: `compileDebugAndroidTestKotlin` نجح محليًا؛ المحاكي على CI.
+
 ## 2026-12-08 15:25 (Cairo) - إصلاح تعليق CodeRabbit على #53
 - `screenText()` بقت تطبع كل جذور الشاشة (`onAllNodes(isRoot())`) بدل `onRoot()` اللي بيفشل لو فيه نافذة مفتوحة (جذر تاني).
 - اتدمج `main` في الفرع (تعارض STATUS.md بس: إدخالات الفرع فوق وإدخالات main تحتها، مفيش سطر اتحذف).

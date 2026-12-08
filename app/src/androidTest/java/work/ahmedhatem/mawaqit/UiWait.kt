@@ -1,7 +1,9 @@
 package work.ahmedhatem.mawaqit
 
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.printToString
 
@@ -34,19 +36,36 @@ fun ComposeTestRule.eventually(timeoutMillis: Long = UI_WAIT_MS, check: () -> Un
     }
 }
 
-/** What the screen shows right now (every Compose root, so an open dialog is included), as text; used only in failure messages. Never throws. */
-private fun ComposeTestRule.screenText(): String =
-    runCatching { onAllNodes(isRoot()).printToString(maxDepth = 6) }.getOrElse { "could not read the screen: ${it.message}" }
+/**
+ * What the screen shows right now, as text; used only in failure messages. Never throws. A bare "no nodes" is ambiguous, so it
+ * also says how many Compose roots and nodes there are (merged and unmerged tree) and what state the activity is in (DEC-093).
+ */
+private val anyNode = SemanticsMatcher("any node") { true }
+
+private fun ComposeTestRule.screenText(): String {
+    fun part(read: () -> String) = runCatching(read).getOrElse { "could not read: ${it.message}" }
+    val roots = part { onAllNodes(isRoot()).fetchSemanticsNodes().size.toString() }
+    val merged = part { onAllNodes(anyNode).fetchSemanticsNodes().size.toString() }
+    val unmerged = part { onAllNodes(anyNode, useUnmergedTree = true).fetchSemanticsNodes().size.toString() }
+    val activityState = part { (this as AndroidComposeTestRule<*, *>).activity.lifecycle.currentState.toString() }
+    val tree = part { onAllNodes(isRoot()).printToString(maxDepth = 6) }
+    return "roots=$roots, merged nodes=$merged, unmerged nodes=$unmerged, activity=$activityState\n$tree"
+}
 
 /**
  * Same as [waitUntil], but when time runs out the failure message also says what the screen showed (a blank screen, or
  * another one), so a rare timeout on CI can be traced instead of guessed (DEC-087). The wait itself is not changed:
  * it ends as soon as [condition] is true, and it still fails after [timeoutMillis].
  */
-fun ComposeTestRule.waitUntilShowingScreen(timeoutMillis: Long = UI_WAIT_MS, condition: () -> Boolean) {
+fun ComposeTestRule.waitUntilShowingScreen(
+    timeoutMillis: Long = UI_WAIT_MS,
+    context: () -> String = { "" },
+    condition: () -> Boolean,
+) {
     try {
         waitUntil(timeoutMillis, condition)
     } catch (timeout: ComposeTimeoutException) {
-        throw AssertionError("The condition was still false after $timeoutMillis ms. The screen:\n${screenText()}", timeout)
+        val extra = runCatching(context).getOrElse { "could not read: ${it.message}" }
+        throw AssertionError("The condition was still false after $timeoutMillis ms. $extra\nThe screen: ${screenText()}", timeout)
     }
 }
