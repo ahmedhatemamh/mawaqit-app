@@ -41,11 +41,11 @@ object AlertTexts {
 
     private fun questionName(q: Question) = when (q) {
         Question.FAJR -> "الفجر"
+        Question.SUBH_DUHA -> "الصبح والضحى"
         Question.DHUHR -> "الظهر"
         Question.ASR -> "العصر"
         Question.MAGHRIB -> "المغرب"
         Question.ISHA -> "العشاء"
-        Question.FAJR_AND_DUHA -> "الفجر؟ والضحى"
     }
 
     /** "دقيقة"، "دقيقتين"، "3 دقائق" ... "11 دقيقة" (Arabic number agreement), for 0..180. */

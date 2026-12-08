@@ -3,6 +3,7 @@ package work.ahmedhatem.mawaqit.alerts
 import java.time.Instant
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -348,5 +349,38 @@ class AlertSchedulerTest {
         assertEquals(day to Prayer.DHUHR, AlertScheduler.questionKey(alarm))
         val reminder = FiredAlert.of(AlertPlanner.upcoming(listOf(rule(kind = AlertKind.REMINDER)), now, 1, settings.place.latitude, settings.place.longitude, settings.makruhMinutes).single())
         assertEquals(null, AlertScheduler.questionKey(reminder))
+    }
+
+    @Test
+    fun aQuestionWhosePeriodEndedBeforeTheLateDeliveryIsNotShownAsCompanionOrOverdue() {
+        // Two alarms about the Dhuhr question (30 and 2 minutes before Asr, whose time ends the Dhuhr period), plus an Asr reminder.
+        val rules = listOf(
+            rule("reminder", offset = -5, kind = AlertKind.REMINDER),
+            rule("question", offset = -2, kind = AlertKind.ALARM),
+        )
+        val scheduler = AlertScheduler(FakeBackend())
+        val reminder = FiredAlert.of(AlertPlanner.upcoming(rules.take(1), asr(day).minusSeconds(10 * 60), 1, settings.place.latitude, settings.place.longitude, settings.makruhMinutes).single())
+        // Delivered one minute after Asr: the Dhuhr question's period ended, so it is not brought back (its answer, if any, is gone by now).
+        val late = asr(day).plusSeconds(60)
+        assertTrue(scheduler.companionsOf(reminder, rules, settings, emptySet(), late).none { it.question != null })
+        // On time (two minutes before Asr), the question is still asked.
+        val onTime = asr(day).minusSeconds(2 * 60)
+        assertEquals(listOf("question"), scheduler.companionsOf(reminder, rules, settings, emptySet(), onTime).map { it.ruleId })
+        // Catch-up after the phone was off: same rule.
+        val handled = asr(day).minusSeconds(20 * 60)
+        assertTrue(scheduler.overdue(rules, settings, emptySet(), handled, late).none { it.question != null })
+        assertEquals(listOf("question"), scheduler.overdue(rules, settings, emptySet(), handled, onTime.plusSeconds(30)).filter { it.question != null }.map { it.ruleId })
+    }
+
+    @Test
+    fun aFiredQuestionIsExpiredOnlyFromTheEndOfItsPeriod() {
+        val scheduler = AlertScheduler(FakeBackend())
+        val question = FiredAlert.of(
+            AlertPlanner.upcoming(listOf(rule("q", offset = -2)), asr(day).minusSeconds(10 * 60), 1, settings.place.latitude, settings.place.longitude, settings.makruhMinutes).single(),
+        )
+        val reminder = question.copy(kind = AlertKind.REMINDER, question = null)
+        assertFalse(scheduler.isExpiredQuestion(question, asr(day).minusSeconds(1)))
+        assertTrue(scheduler.isExpiredQuestion(question, asr(day)))
+        assertFalse("a reminder asks nothing, so it never expires this way", scheduler.isExpiredQuestion(reminder, asr(day).plusSeconds(3600)))
     }
 }

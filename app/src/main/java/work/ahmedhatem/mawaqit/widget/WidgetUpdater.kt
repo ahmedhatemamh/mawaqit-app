@@ -1,0 +1,115 @@
+package work.ahmedhatem.mawaqit.widget
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.util.Log
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.state.updateAppWidgetState
+import java.time.Instant
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import work.ahmedhatem.mawaqit.settings.settingsStore
+
+/**
+ * The system asks the tall widget to draw. The alarm of the next moment is set from the widget's own drawing and
+ * deletion (TallWidget), not here: Glance's receiver already holds the broadcast's pending result.
+ */
+class TallWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget = TallWidget()
+}
+
+/** The alarm of a moment arrived: draw every widget again, then set the alarm of the next moment. */
+class WidgetTickReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        WidgetUpdater.refreshInBackground(context, goAsync())
+    }
+}
+
+object WidgetUpdater {
+    private const val REQUEST_CODE = 4_111
+
+    /** The moment of the last redraw, kept in each widget's state so that a changed value redraws it. */
+    val TICK = longPreferencesKey("tick")
+
+    fun refreshInBackground(context: Context, pending: BroadcastReceiver.PendingResult) = run(pending) { refresh(context) }
+
+    private fun run(pending: BroadcastReceiver.PendingResult, work: suspend () -> Unit) {
+        CoroutineScope(Dispatchers.Default).launch {
+            try {
+                work()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Reading the settings or the placed widgets can fail (for example, unreadable storage): report it, because an
+                // exception that leaves this coroutine ends the app's process.
+                Log.e("WidgetUpdater", "Could not refresh the widgets", e)
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    /** Draw the widgets again and set the alarm of the next moment. */
+    suspend fun refresh(context: Context) {
+        try {
+            redraw(context, TallWidget())
+        } finally {
+            // The alarm that called this one has fired: the next one is set even when a drawing failed.
+            scheduleNext(context)
+        }
+    }
+
+    /**
+     * Draw every placed copy of [widget] again at the current moment. A drawing that is already running is not built
+     * again by `updateAll`, so the moment is written into the widget's state, which the drawing reads.
+     */
+    private suspend fun redraw(context: Context, widget: GlanceAppWidget) {
+        val manager = GlanceAppWidgetManager(context)
+        for (id in manager.getGlanceIds(widget.javaClass)) {
+            // One widget that cannot be written (for example, full storage) must not stop the others.
+            try {
+                updateAppWidgetState(context, id) { it[TICK] = System.currentTimeMillis() }
+                widget.update(context, id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("WidgetUpdater", "Could not draw a widget again; the next alarm tries again", e)
+            }
+        }
+    }
+
+    /** One alarm for the moment the lists move on; no alarm at all while no widget is on a home screen. */
+    suspend fun scheduleNext(context: Context) {
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        val pending = pendingIntent(context)
+        if (GlanceAppWidgetManager(context).getGlanceIds(TallWidget::class.java).isEmpty()) {
+            alarms.cancel(pending)
+            return
+        }
+        val settings = settingsStore(context).settings.first()
+        val model = WidgetModel.build(Instant.now(), settings.place.latitude, settings.place.longitude, settings.makruhMinutes)
+        val at = model.changesAt.toEpochMilli()
+        val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
+        if (exact) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+        else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+    }
+
+    private fun pendingIntent(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            context, REQUEST_CODE,
+            Intent(context, WidgetTickReceiver::class.java).setComponent(ComponentName(context, WidgetTickReceiver::class.java)),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+}

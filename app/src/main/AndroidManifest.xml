@@ -52,6 +52,23 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <!-- The tall widget (phase 11, W4): the system asks it to draw; it is exported because the launcher must reach it. -->
+        <receiver
+            android:name=".widget.TallWidgetReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tall_widget_info" />
+        </receiver>
+
+        <!-- The alarm clock calls this when the widgets' lists move on (only this app can: not exported). -->
+        <receiver
+            android:name=".widget.WidgetTickReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

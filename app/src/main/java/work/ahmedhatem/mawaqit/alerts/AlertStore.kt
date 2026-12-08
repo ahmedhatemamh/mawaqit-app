@@ -32,10 +32,7 @@ class AlertStore(
 ) {
     val rules: Flow<DecodedRules> = readFlow { AlertCodec.decode(it[RULES]) }
 
-    /** The days the user said "I prayed Duha" on (only the last [KEEP_DAYS] days). It is a record: the question before Dhuhr stops with the Fajr answer. */
-    val duhaPrayed: Flow<Set<LocalDate>> = readFlow { p -> p[DUHA]?.split(",")?.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }?.toSet() ?: emptySet() }
-
-    /** The answers "I prayed", only the last [KEEP_DAYS] days of them. */
+    /** The answers "I prayed" whose period has not ended yet (see [removeEnded]); nothing is kept as a record (DEC-066). */
     val prayed: Flow<Set<Pair<LocalDate, Prayer>>> = readFlow { AlertCodec.decodePrayed(it[PRAYED]) }
 
     /** The moment up to which alerts were handled (shown, or deliberately left out). Null before the first time; alerts after it that are overdue can still be shown. */
@@ -47,25 +44,25 @@ class AlertStore(
         return write { it[RULES] = AlertCodec.encode(rules) }
     }
 
-    /** Remembers "I prayed [prayer] on [date]" and forgets answers older than [KEEP_DAYS] days before [today]. */
-    suspend fun markPrayed(date: LocalDate, prayer: Prayer, today: LocalDate): SaveResult = write { p ->
-        val kept = AlertCodec.decodePrayed(p[PRAYED]).filter { it.first >= today.minusDays(KEEP_DAYS.toLong()) }.toMutableSet()
-        if (date >= today.minusDays(KEEP_DAYS.toLong())) kept += date to prayer
-        p[PRAYED] = AlertCodec.encodePrayed(kept)
+    /** Remembers "I prayed [prayer] on [date]" (the key of [prayer] is as in AlertPlanner.questionPrayer). */
+    suspend fun markPrayed(date: LocalDate, prayer: Prayer): SaveResult = write { p ->
+        p[PRAYED] = AlertCodec.encodePrayed(AlertCodec.decodePrayed(p[PRAYED]) + (date to prayer))
+    }
+
+    /**
+     * Forgets the answers whose period has ended ([ended], from AlertPlanner.endedAnswers), and the old record of "I prayed
+     * Duha" that earlier versions kept (it is no longer used: DEC-068). Reads the saved answers again, so an answer saved
+     * meanwhile is never lost: only the ones named in [ended] go.
+     */
+    suspend fun removeEnded(ended: Set<Pair<LocalDate, Prayer>>): SaveResult = write { p ->
+        p.remove(DUHA)
+        if (ended.isNotEmpty()) p[PRAYED] = AlertCodec.encodePrayed(AlertCodec.decodePrayed(p[PRAYED]) - ended)
     }
 
     /** Sets the moment alerts are handled up to. By default it can move back, so a clock set back cannot hide later alerts; with [onlyForward] an older value never replaces a newer one (a receiver that finished late must not undo a newer catch-up). */
     suspend fun markHandled(at: Instant, onlyForward: Boolean = false): SaveResult = write {
         val saved = it[HANDLED_UNTIL]?.toLongOrNull()
         if (!onlyForward || saved == null || saved < at.toEpochMilli()) it[HANDLED_UNTIL] = at.toEpochMilli().toString()
-    }
-
-    /** Remembers "I prayed Duha on [date]" and forgets days older than [KEEP_DAYS] before [today]. */
-    suspend fun markDuha(date: LocalDate, today: LocalDate): SaveResult = write { p ->
-        val kept = (p[DUHA]?.split(",")?.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() } ?: emptyList())
-            .filter { it >= today.minusDays(KEEP_DAYS.toLong()) }.toMutableSet()
-        if (date >= today.minusDays(KEEP_DAYS.toLong())) kept += date
-        p[DUHA] = kept.sorted().joinToString(",")
     }
 
     private fun <T> readFlow(read: (Preferences) -> T): Flow<T> = flow { emitAll(store.data.map(read).distinctUntilChanged()) }  // saving one key must not wake the readers of the others
@@ -85,7 +82,6 @@ class AlertStore(
         }
 
     companion object {
-        const val KEEP_DAYS = 7
         private const val MAX_RETRY_PAUSE_MILLIS = 30_000L
         private val RULES = stringPreferencesKey("rules")
         private val PRAYED = stringPreferencesKey("prayed")
