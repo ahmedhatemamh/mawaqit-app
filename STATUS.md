@@ -2,6 +2,10 @@
 
 Newest entry first. Add new entries at the top using Edit only.
 
+## 2026-12-08 14:40 (Cairo) - PR تبويب التنبيهات (`feat/alerts-screen`، من main بعد #51)
+- نقلت commit الواجهة (DEC-072) بـcherry-pick على فرع جديد من `main` (الفرع القديم كان فوق منطق مكرر من #51 وبيتعارض). اختبارات الوحدة 300 نجحوا (0 فشل) وتجميع اختبارات المحاكي نجح. التنبيه فعليًا بيتجدول لأن `MawaqitApp` بيراقب القواعد وبيعيد الجدولة. اختبار `AlertsScreenTest` على المحاكي في CI.
+- ملاحظة: سطر «مفيش PR لسه» في الإدخال اللي تحت (2026-12-07) قديم وبطل صحيح.
+
 ## 2026-12-08 (Cairo) - #45: صورة ATD ونسخة محاكي ثابتة بدل `angle_indirect` (DEC-087)
 - لوج التشخيص: المحاكي 37.3.10 (build 16970787) بيدعم `auto/host/software/lavapipe/swiftshader/swangle` بس، و`angle_indirect` مرفوض فبيرجع لـ`auto`. قياس DEC-069 كان على الاختيار التلقائي مش على `angle_indirect`.
 - أحمد طلب حل جذري واختار رقم 1: `target: aosp_atd` + `emulator-build: 16970787` + حذف `-gpu`. درس مسجل في docs/lessons-learned.md.
