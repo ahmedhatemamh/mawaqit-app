@@ -2,6 +2,10 @@
 
 Newest entry first. Add new entries at the top using Edit only.
 
+## 2026-12-08 (Cairo) - تشخيص فشل `row_FAJR` المتقطع في اختبار المحاكي (DEC-087)
+- بعد #45 فضل فشل واحد متقطع (2 من 10): `MainActivityTest` بيستنى `row_FAJR` 60 ثانية وما بيظهرش. `waitForToday` دلوقتي لما بتنتهي المهلة بترمي نفس الفشل ومعاه شجرة الشاشة (`printToString`)، عشان نعرف الشاشة كانت فاضية ولا على شاشة تانية. الاختبار نفسه ما اتخففش، والمهلة زي ما هي.
+- الخطوة الجاية: أول فشل في CI يطلع الشجرة، وعلى أساسها نصلّح السبب.
+
 ## 2026-12-08 (Cairo) - #45: صورة ATD ونسخة محاكي ثابتة بدل `angle_indirect` (DEC-087)
 - لوج التشخيص: المحاكي 37.3.10 (build 16970787) بيدعم `auto/host/software/lavapipe/swiftshader/swangle` بس، و`angle_indirect` مرفوض فبيرجع لـ`auto`. قياس DEC-069 كان على الاختيار التلقائي مش على `angle_indirect`.
 - أحمد طلب حل جذري واختار رقم 1: `target: aosp_atd` + `emulator-build: 16970787` + حذف `-gpu`. درس مسجل في docs/lessons-learned.md.

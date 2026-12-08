@@ -4,6 +4,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -41,8 +43,15 @@ class MainActivityTest {
     }
 
     private fun waitForToday() {
-        rule.waitUntil(timeoutMillis = UI_WAIT_MS) {
-            rule.onAllNodesWithTagExists("row_FAJR")
+        try {
+            rule.waitUntil(timeoutMillis = UI_WAIT_MS) {
+                rule.onAllNodesWithTagExists("row_FAJR")
+            }
+        } catch (timeout: androidx.compose.ui.test.ComposeTimeoutException) {
+            // The test still fails as before; the message now says what the screen showed (a blank screen, or another one), so a
+            // rare timeout on CI can be traced instead of guessed (DEC-087).
+            val screen = runCatching { rule.onRoot().printToString(maxDepth = 6) }.getOrElse { "could not read the screen: ${it.message}" }
+            throw AssertionError("row_FAJR did not appear after $UI_WAIT_MS ms. The screen:\n$screen", timeout)
         }
     }
 
