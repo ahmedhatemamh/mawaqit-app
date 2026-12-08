@@ -107,17 +107,38 @@ class AlertStoreTest {
     }
 
     @Test
-    fun prayedAnswersAreKeptForSevenDaysOnly() = runBlocking {
+    fun anAnswerStaysUntilItsPeriodEndsAndNoRecordIsKept() = runBlocking {
         val store = AlertStore(dataStore())
-        assertEquals(SaveResult.SAVED, store.markPrayed(today, Prayer.ASR, today))
-        assertEquals(SaveResult.SAVED, store.markPrayed(today.minusDays(7), Prayer.FAJR, today))
-        assertEquals(setOf(today to Prayer.ASR, today.minusDays(7) to Prayer.FAJR), store.prayed.first())
-        // a day later the eight-day-old answer goes
-        assertEquals(SaveResult.SAVED, store.markPrayed(today.plusDays(1), Prayer.DHUHR, today.plusDays(1)))
-        assertEquals(setOf(today to Prayer.ASR, today.plusDays(1) to Prayer.DHUHR), store.prayed.first())
-        // an answer older than the window is not kept at all
-        store.markPrayed(today.minusDays(30), Prayer.ISHA, today.plusDays(1))
-        assertEquals(2, store.prayed.first().size)
+        assertEquals(SaveResult.SAVED, store.markPrayed(today, Prayer.ASR))
+        assertEquals(SaveResult.SAVED, store.markPrayed(today, Prayer.FAJR))
+        assertEquals(setOf(today to Prayer.ASR, today to Prayer.FAJR), store.prayed.first())
+        // only the answers named as ended go; the other stays
+        assertEquals(SaveResult.SAVED, store.removeEnded(setOf(today to Prayer.FAJR)))
+        assertEquals(setOf(today to Prayer.ASR), store.prayed.first())
+        // nothing ended: nothing changes
+        assertEquals(SaveResult.SAVED, store.removeEnded(emptySet()))
+        assertEquals(setOf(today to Prayer.ASR), store.prayed.first())
+        // removing an answer that is not saved is harmless
+        assertEquals(SaveResult.SAVED, store.removeEnded(setOf(today.minusDays(3) to Prayer.ISHA)))
+        assertEquals(setOf(today to Prayer.ASR), store.prayed.first())
+    }
+
+    @Test
+    fun anAnswerSavedWhileCleaningIsNotLost() = runBlocking {
+        val store = AlertStore(dataStore())
+        store.markPrayed(today, Prayer.FAJR)
+        // the clean-up names only what it saw as ended; an answer saved after it looked stays
+        store.markPrayed(today, Prayer.SUNRISE)
+        store.removeEnded(setOf(today to Prayer.FAJR))
+        assertEquals(setOf(today to Prayer.SUNRISE), store.prayed.first())
+    }
+
+    @Test
+    fun theOldDuhaRecordOfEarlierVersionsIsRemoved() = runBlocking {
+        val ds = dataStore()
+        ds.edit { it[stringPreferencesKey("duha_prayed")] = "2026-11-20,2026-11-21" }
+        AlertStore(ds).removeEnded(emptySet())
+        assertEquals(null, ds.data.first()[stringPreferencesKey("duha_prayed")])
     }
 
     @Test
@@ -128,7 +149,8 @@ class AlertStoreTest {
         }
         val store = AlertStore(failing)
         assertEquals(SaveResult.STORAGE_FAILED, store.save(listOf(rule("a"))))
-        assertEquals(SaveResult.STORAGE_FAILED, store.markPrayed(today, Prayer.ASR, today))
+        assertEquals(SaveResult.STORAGE_FAILED, store.markPrayed(today, Prayer.ASR))
+        assertEquals(SaveResult.STORAGE_FAILED, store.removeEnded(setOf(today to Prayer.ASR)))
     }
 
     @Test
@@ -178,19 +200,5 @@ class AlertStoreTest {
         assertEquals(1, emitted)
         reader.cancel()
         storeScope.cancel()
-    }
-
-    @Test
-    fun theDuhaAnswerIsKeptForAWeekAndOlderOnesAreForgotten() = runBlocking {
-        val store = AlertStore(dataStore())
-        assertTrue(store.duhaPrayed.first().isEmpty())
-        assertEquals(SaveResult.SAVED, store.markDuha(today, today))
-        assertEquals(SaveResult.SAVED, store.markDuha(today.minusDays(3), today))
-        assertEquals(setOf(today, today.minusDays(3)), store.duhaPrayed.first())
-        // An answer older than the week is not kept, and the old one already saved goes when a newer one comes much later.
-        assertEquals(SaveResult.SAVED, store.markDuha(today.minusDays(30), today))
-        assertEquals(setOf(today, today.minusDays(3)), store.duhaPrayed.first())
-        assertEquals(SaveResult.SAVED, store.markDuha(today.plusDays(10), today.plusDays(10)))
-        assertEquals(setOf(today.plusDays(10)), store.duhaPrayed.first())
     }
 }

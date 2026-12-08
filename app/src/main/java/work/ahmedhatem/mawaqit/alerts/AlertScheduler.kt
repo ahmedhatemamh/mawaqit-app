@@ -49,7 +49,7 @@ class AlertScheduler(private val backend: AlarmBackend) {
     /**
      * The other alerts due together with [fired]: those at its minute, and (when the alarm came late) those that fell
      * due before [until], the moment it was delivered, since the one alarm clock entry could not tell about them.
-     * Answers given since then are respected.
+     * Answers given since then are respected, and so are ended periods: a question whose period ended by [until] is left out.
      */
     fun companionsOf(
         fired: FiredAlert,
@@ -61,7 +61,7 @@ class AlertScheduler(private val backend: AlarmBackend) {
         val at = Instant.ofEpochMilli(fired.atMillis)
         return AlertPlanner.upcoming(
             rules, at.minusSeconds(1), MAX_SIMULTANEOUS, settings.place.latitude, settings.place.longitude,
-            settings.makruhMinutes, prayed, NEAR_LOOK_AHEAD_DAYS,
+            settings.makruhMinutes, prayed, NEAR_LOOK_AHEAD_DAYS, expiredBefore = maxOf(at, until),
         ).filter { it.at <= maxOf(at, until) && !(it.ruleId == fired.ruleId && it.target == fired.target) }.map { FiredAlert.of(it) }
             .let { latestOfEachQuestion(it) }
     }
@@ -84,13 +84,16 @@ class AlertScheduler(private val backend: AlarmBackend) {
         if (from >= now) return emptyList()
         return AlertPlanner.upcoming(
             rules, from, MAX_SIMULTANEOUS, settings.place.latitude, settings.place.longitude,
-            settings.makruhMinutes, prayed, NEAR_LOOK_AHEAD_DAYS,
+            settings.makruhMinutes, prayed, NEAR_LOOK_AHEAD_DAYS, expiredBefore = now,
         ).filter { stillOverdue(it.at, settings, now) }.map { FiredAlert.of(it) }.let { latestOfEachQuestion(it) }
     }
 
 
     /** True when the user already answered "I prayed" for the question [fired] asks, so it must not be shown (the answer may arrive after the alarm was set). */
     fun isAnswered(fired: FiredAlert, prayed: Set<Pair<LocalDate, Prayer>>): Boolean = questionKey(fired)?.let { it in prayed } ?: false
+
+    /** True when [fired] asks a question whose period had already ended at [now]: its answer is forgotten by then, and asking it is too late (DEC-066). */
+    fun isExpiredQuestion(fired: FiredAlert, now: Instant): Boolean = fired.question != null && fired.targetAtMillis <= now.toEpochMilli()
 
     private fun nextOccurrence(rules: List<AlertRule>, settings: Settings, prayed: Set<Pair<LocalDate, Prayer>>, now: Instant, maxDays: Int) =
         AlertPlanner.upcoming(

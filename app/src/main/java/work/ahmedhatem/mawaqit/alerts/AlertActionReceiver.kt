@@ -5,11 +5,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import work.ahmedhatem.mawaqit.engine.EgyptClock
 import work.ahmedhatem.mawaqit.settings.SaveResult
 
 /**
@@ -57,11 +55,9 @@ class AlertActionReceiver : BroadcastReceiver() {
 
     private suspend fun save(context: Context, alert: FiredAlert, kind: AlertActions.Kind): SaveResult {
         val store = alertStore(context)
-        val today = EgyptClock.localDateTime(Instant.now()).toLocalDate()
         val (date, prayer) = AlertScheduler.questionKey(alert) ?: return SaveResult.INVALID
         return when (kind) {
-            AlertActions.Kind.PRAYED, AlertActions.Kind.PRAYED_FAJR -> store.markPrayed(date, prayer, today)
-            AlertActions.Kind.PRAYED_DUHA -> store.markDuha(EgyptClock.localDateTime(Instant.ofEpochMilli(alert.targetAtMillis)).toLocalDate(), today)
+            AlertActions.Kind.PRAYED -> store.markPrayed(date, prayer)
             AlertActions.Kind.STOP -> SaveResult.SAVED
         }
     }
