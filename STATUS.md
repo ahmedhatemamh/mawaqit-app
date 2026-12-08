@@ -2,6 +2,10 @@
 
 Newest entry first. Add new entries at the top using Edit only.
 
+## 2026-12-07 (Cairo) - منطق أيام الصيام (DEC-042، DEC-074) من غير واجهة
+- `FastingDays.of(date, hijri)` في engine: الاثنين والخميس والأيام البيض وستة شوال وأول 9 من ذي الحجة (9 عرفة) وتاسوعاء وعاشوراء. مفيش تنبيه: كل رمضان، 1 شوال، 10-13 ذي الحجة، 29 و30 شعبان بالرقمين. بيحمل `certain` عشان الواجهة تكتب «تقديري».
+- 12 اختبار نجحوا. الواجهة (شارة اليوم وتذكير «غدًا» من المغرب) والويدجت في PR لاحق بعد #48 لأنهم بيلمسوا نفس ملفات شاشة اليوم.
+
 ## 2026-12-08 (Cairo) - #45: صورة ATD ونسخة محاكي ثابتة بدل `angle_indirect` (DEC-087)
 - لوج التشخيص: المحاكي 37.3.10 (build 16970787) بيدعم `auto/host/software/lavapipe/swiftshader/swangle` بس، و`angle_indirect` مرفوض فبيرجع لـ`auto`. قياس DEC-069 كان على الاختيار التلقائي مش على `angle_indirect`.
 - أحمد طلب حل جذري واختار رقم 1: `target: aosp_atd` + `emulator-build: 16970787` + حذف `-gpu`. درس مسجل في docs/lessons-learned.md.
