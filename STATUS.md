@@ -2,6 +2,10 @@
 
 Newest entry first. Add new entries at the top using Edit only.
 
+## 2026-12-08 15:58 (Cairo) - لقينا سبب فشل `tabsSwitchBetweenTodayAndSettings`: المحتوى مش مرسوم
+- فشل رابع (على 9514f54). قائمة العناصر: شريط التبويبات بس (`tab_TODAY` و`tab_YEAR` و`tab_SETTINGS`)، ومفيش أي عنصر من شاشة اليوم. في `MawaqitRoot` المحتوى بيفضل فاضي طول ما `settings == null` أو `calendar == null`، والإعدادات بتتقرا من الاختبار، فالمشتبه الأول التقويم الهجري أو إن الـmain thread مشغول. **لسه فرضية، ما اتأكدتش.**
+- الإضافة (ضمن DEC-093): `MainActivityTest.savedPlace` بتقيس بساعة: قراءة الإعدادات، وتحميل التقويم (`loadMonths`)، وهل الـmain thread بيرد. الاختبار: `compileDebugAndroidTestKotlin` نجح محليًا؛ المحاكي على CI.
+
 ## 2026-12-08 15:53 (Cairo) - نتيجة التشخيص الإضافي على #53 + قائمة العناصر في سطر واحد
 - فشل `tabsSwitchBetweenTodayAndSettings` ثالث مرة، والرسالة الجديدة قالت: الإعدادات بتتقرا (القاهرة)، الـActivity شغّال (RESUMED)، جذر واحد، 8 عناصر مدموجة و14 غير مدموجة. يعني الشاشة **مش فاضية**، وصف `row_FAJR` هو اللي مش ظاهر.
 - تصحيح لكلامي الأول: «الشاشة فاضية» كان خطأ؛ لوج CI بيقطع الرسالة عند أول سطر فشجرة الطباعة ما ظهرتش.

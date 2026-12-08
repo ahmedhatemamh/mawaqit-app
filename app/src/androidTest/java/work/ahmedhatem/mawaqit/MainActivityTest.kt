@@ -45,10 +45,30 @@ class MainActivityTest {
         rule.waitUntilShowingScreen(UI_WAIT_MS, context = ::savedPlace) { rule.onAllNodesWithTagExists("row_FAJR") }
     }
 
-    /** For a timeout message only: can the saved settings be read, and what place do they hold (DEC-093). */
+    /**
+     * For a timeout message only (DEC-093). The Today screen stays empty until the settings AND the Hijri calendar are loaded,
+     * so this reads both the way the app does, with a time limit and a stopwatch, and asks whether the main thread answers.
+     */
     private fun savedPlace(): String = runBlocking {
-        val saved = withTimeoutOrNull(5_000) { store.settings.first() }
-        if (saved == null) "settings: not readable within 5 s" else "settings: readable, place=${saved.place.label}"
+        fun timed(read: () -> String): String {
+            val start = System.nanoTime()
+            val result = runCatching(read).getOrElse { "failed: ${it.javaClass.simpleName}: ${it.message}" }
+            return "$result (${(System.nanoTime() - start) / 1_000_000} ms)"
+        }
+        val settings = timed {
+            val saved = runBlocking { withTimeoutOrNull(5_000) { store.settings.first() } }
+            if (saved == null) "not readable within 5 s" else "readable, place=${saved.place.label}"
+        }
+        val calendar = timed {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            "months=${work.ahmedhatem.mawaqit.hijri.HijriSyncWorker.store(context).loadMonths().size}"
+        }
+        val mainThread = timed {
+            val answered = java.util.concurrent.CountDownLatch(1)
+            android.os.Handler(android.os.Looper.getMainLooper()).post { answered.countDown() }
+            if (answered.await(5, java.util.concurrent.TimeUnit.SECONDS)) "answers" else "no answer within 5 s"
+        }
+        "settings: $settings; calendar: $calendar; main thread: $mainThread."
     }
 
     /** How many city rows the picker shows now (the rows are tagged "city_<name>"; the search field and the list are not rows). */
