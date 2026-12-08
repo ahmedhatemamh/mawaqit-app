@@ -20,7 +20,7 @@
     <string name="settings_current_place">الحالية: %1$s</string>
     <string name="settings_pick_city">اختر مدينة</string>
     <string name="settings_use_location">حدد موقعي</string>
-    <string name="settings_makruh">وقت الكراهة بعد الشروق</string>
+    <string name="settings_makruh">وقت النهي عن الصلاة بعد الشروق</string>
     <string name="settings_makruh_choice">%1$d دقيقة</string>
     <string name="city_picker_title">اختر مدينتك</string>
     <string name="city_picker_search">ابحث عن مدينة</string>

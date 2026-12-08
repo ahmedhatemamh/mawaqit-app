@@ -2,6 +2,9 @@
 
 Newest entry first. Add new entries at the top using Edit only.
 
+## 2026-12-07 (Cairo) - تثبيت «وقت النهي عن الصلاة» في الإعدادات والتنبيهات (DEC-084)
+- اتغيّر النص اللي المستخدم بيشوفه: الإعدادات («وقت النهي عن الصلاة بعد الشروق»)، تنبيه «نهاية وقت النهي عن الصلاة»، و`docs/spec.md`. أسماء الكود الداخلية (`makruh`، `MAKRUH_END`) زي ما هي. سطر شاشة اليوم (`makruh_until`) بيتغيّر في PR #48. DEC-084 مسجّل على فرع #48 (هيوصل لـmain معاه).
+
 ## 2026-12-08 (Cairo) - #45: صورة ATD ونسخة محاكي ثابتة بدل `angle_indirect` (DEC-087)
 - لوج التشخيص: المحاكي 37.3.10 (build 16970787) بيدعم `auto/host/software/lavapipe/swiftshader/swangle` بس، و`angle_indirect` مرفوض فبيرجع لـ`auto`. قياس DEC-069 كان على الاختيار التلقائي مش على `angle_indirect`.
 - أحمد طلب حل جذري واختار رقم 1: `target: aosp_atd` + `emulator-build: 16970787` + حذف `-gpu`. درس مسجل في docs/lessons-learned.md.
