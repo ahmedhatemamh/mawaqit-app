@@ -18,10 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import work.ahmedhatem.mawaqit.R
-import work.ahmedhatem.mawaqit.engine.Prayer
+import work.ahmedhatem.mawaqit.today.DaySlot
 import work.ahmedhatem.mawaqit.today.TodayModel
 
 /** The home screen: date, next time with its countdown, and the six times of the day. */
@@ -47,13 +49,12 @@ fun TodayScreen(
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))) {
             Column(Modifier.padding(vertical = 4.dp)) {
                 for (row in model.rows) {
-                    TimeRowView(row.prayer, ArabicFormat.time(row.minute), row.isNext)
-                    if (row.prayer == Prayer.SUNRISE) {
-                        Text(
-                            text = stringResource(R.string.makruh_until, ArabicFormat.time(model.makruhEndsAt)),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp).testTag("makruh"),
+                    if (row.slot == DaySlot.MAKRUH) {
+                        MakruhRowView(row.minute, model.makruhEndsAt, row.isCurrent, row.intensity, if (row.isCurrent) model.remaining else null)
+                    } else {
+                        TimeRowView(
+                            row.slot, ArabicFormat.time(row.minute), row.isCurrent, row.intensity,
+                            remaining = if (row.isCurrent) model.remaining else null,
                         )
                     }
                 }
@@ -110,14 +111,14 @@ private fun DateBlock(model: TodayModel) {
 }
 
 @Composable
-private fun NextBlock(model: TodayModel, next: work.ahmedhatem.mawaqit.engine.NextTime) {
+private fun NextBlock(model: TodayModel, next: work.ahmedhatem.mawaqit.today.NextSlot) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
         modifier = Modifier.fillMaxWidth().testTag("next"),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "${stringResource(R.string.next_label)}: ${next.prayer.arabicName}  ${ArabicFormat.time(next.minute)}",
+                text = "${stringResource(R.string.next_label)}: ${next.slot.arabicName}  ${ArabicFormat.time(next.minute)}",
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onPrimary,
             )
@@ -131,29 +132,82 @@ private fun NextBlock(model: TodayModel, next: work.ahmedhatem.mawaqit.engine.Ne
     }
 }
 
+/** The green of the strength bar (DEC-055): the strength is the opacity, so 100% is the full green and 0% is no colour. */
+private val StrengthGreen = androidx.compose.ui.graphics.Color(0xFF2E9E5B)
+
+/** The prohibited time (DEC-076, DEC-079): its own row, kept small, with the same colour strength as the others. */
 @Composable
-private fun TimeRowView(prayer: Prayer, time: String, highlighted: Boolean) {
+private fun MakruhRowView(startsAt: Int, endsAt: Int, current: Boolean, intensity: Float, remaining: Pair<DaySlot, Int>?) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 1.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(StrengthGreen.copy(alpha = 0.55f * intensity.coerceIn(0f, 1f)))
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .testTag("row_MAKRUH"),
+    ) {
+        // "وقت النهي عن الصلاة من الشروق 6:27 وحتى 6:52": the word sunrise and its time are bigger than the rest (DEC-080).
+        val big = MaterialTheme.typography.titleLarge.toSpanStyle()
+        Text(
+            text = buildAnnotatedString {
+                append(stringResource(R.string.makruh_from) + " ")
+                withStyle(big) { append(stringResource(R.string.makruh_sunrise) + " " + ArabicFormat.time(startsAt)) }
+                append(" " + stringResource(R.string.makruh_to) + " " + ArabicFormat.time(endsAt))
+            },
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("makruh"),
+        )
+        if (remaining != null) {
+            Text(
+                text = stringResource(R.string.remaining_until, ArabicFormat.countdown(remaining.second), remaining.first.arabicName),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.testTag("remaining"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TimeRowView(
+    slot: DaySlot,
+    time: String,
+    current: Boolean,
+    intensity: Float,
+    /** For the current row: the row after it and the whole minutes left until it. */
+    remaining: Pair<DaySlot, Int>?,
+) {
     val shape = RoundedCornerShape(10.dp)
-    val background = if (highlighted) MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f) else androidx.compose.ui.graphics.Color.Transparent
-    Row(
+    val background = StrengthGreen.copy(alpha = 0.55f * intensity.coerceIn(0f, 1f))
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 2.dp)
             .clip(shape)
             .background(background)
             .padding(horizontal = 8.dp, vertical = 10.dp)
-            .testTag("row_${prayer.name}"),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .testTag("row_${slot.name}"),
     ) {
-        Text(
-            text = prayer.arabicName,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Normal,
-        )
-        Text(
-            text = time,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Normal,
-        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                text = slot.arabicName,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
+            )
+            Text(
+                text = time,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
+            )
+        }
+        if (remaining != null) {
+            Text(
+                text = stringResource(R.string.remaining_until, ArabicFormat.countdown(remaining.second), remaining.first.arabicName),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.testTag("remaining"),
+            )
+        }
     }
 }
