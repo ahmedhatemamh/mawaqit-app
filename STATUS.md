@@ -2,6 +2,11 @@
 
 Newest entry first. Add new entries at the top using Edit only.
 
+## 2026-12-09 (Cairo) - دمج main في #53 + DEC-103/104
+- دمج main في #53 بعد دمج #58 (تعارض STATUS وdecisions-log، حل «الاحتفاظ بالجزئين»، DEC-104). صفر أسطر اتمسحت بالمقارنة مع الجهتين؛ الاختبارات المحلية نجحت.
+- DEC-103: قيم تنبيهات «بعد/قبل» حرة، وحد 3 تنبيهات لكل نوع.
+- #48 و#56 و#57 و#58 اتدمجوا وفروعهم اتمسحت (بتأكيد أحمد).
+
 ## 2026-12-08 15:58 (Cairo) - لقينا سبب فشل `tabsSwitchBetweenTodayAndSettings`: المحتوى مش مرسوم
 - فشل رابع (على 9514f54). قائمة العناصر: شريط التبويبات بس (`tab_TODAY` و`tab_YEAR` و`tab_SETTINGS`)، ومفيش أي عنصر من شاشة اليوم. في `MawaqitRoot` المحتوى بيفضل فاضي طول ما `settings == null` أو `calendar == null`، والإعدادات بتتقرا من الاختبار، فالمشتبه الأول التقويم الهجري أو إن الـmain thread مشغول. **لسه فرضية، ما اتأكدتش.**
 - الإضافة (ضمن DEC-093): `MainActivityTest.savedPlace` بتقيس بساعة: قراءة الإعدادات، وتحميل التقويم (`loadMonths`)، وهل الـmain thread بيرد. الاختبار: `compileDebugAndroidTestKotlin` نجح محليًا؛ المحاكي على CI.
