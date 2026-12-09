@@ -57,7 +57,7 @@ class MainActivityTest {
         }
         val settings = timed {
             val saved = runBlocking { withTimeoutOrNull(5_000) { store.settings.first() } }
-            if (saved == null) "not readable within 5 s" else "readable, place=${saved.place.label}"
+            if (saved == null) "no emission within 5 s" else "flow emitted (a storage error also emits the defaults), place=${saved.place.label}"
         }
         val calendar = timed {
             val context = InstrumentationRegistry.getInstrumentation().targetContext

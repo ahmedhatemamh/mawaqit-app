@@ -33,7 +33,7 @@ fun ComposeTestRule.eventually(timeoutMillis: Long = UI_WAIT_MS, check: () -> Un
             }
         }
     } catch (timeout: ComposeTimeoutException) {
-        throw AssertionError("still failing after $timeoutMillis ms: ${last?.message?.lineSequence()?.take(2)?.joinToString(" | ")}. The screen:\n${screenText()}", last)
+        throw AssertionError("still failing after $timeoutMillis ms: ${last?.message?.lineSequence()?.take(2)?.joinToString(" | ")}. The screen: ${screenText()}", last)
     }
 }
 
@@ -76,6 +76,6 @@ fun ComposeTestRule.waitUntilShowingScreen(
         waitUntil(timeoutMillis, condition)
     } catch (timeout: ComposeTimeoutException) {
         val extra = runCatching(context).getOrElse { "could not read: ${it.message}" }
-        throw AssertionError("The condition was still false after $timeoutMillis ms. $extra\nThe screen: ${screenText()}", timeout)
+        throw AssertionError("The condition was still false after $timeoutMillis ms. $extra The screen: ${screenText()}", timeout)
     }
 }

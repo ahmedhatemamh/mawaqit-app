@@ -2,6 +2,11 @@
 
 Newest entry first. Add new entries at the top using Edit only.
 
+## 2026-12-09 13:09 (Cairo) - #53: إصلاح تعليقين CodeRabbit
+- رسالة الفشل بقت كلها في أول سطر (ملخص الـnodes قبل أول سطر جديد) في `eventually` و`waitUntilShowingScreen`.
+- سطر الإعدادات في التشخيص بقى «flow emitted (a storage error also emits the defaults)» بدل «readable»، لأن فشل القراءة بيرجّع القيم الافتراضية.
+- الاختبارات المحلية والترجمة نجحوا؛ مستني مراجعة CodeRabbit الجديدة.
+
 ## 2026-12-09 (Cairo) - دمج main في #53 + DEC-103/104
 - دمج main في #53 بعد دمج #58 (تعارض STATUS وdecisions-log، حل «الاحتفاظ بالجزئين»، DEC-104). صفر أسطر اتمسحت بالمقارنة مع الجهتين؛ الاختبارات المحلية نجحت.
 - DEC-103: قيم تنبيهات «بعد/قبل» حرة، وحد 3 تنبيهات لكل نوع.
