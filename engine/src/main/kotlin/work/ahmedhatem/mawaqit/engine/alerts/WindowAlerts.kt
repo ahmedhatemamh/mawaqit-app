@@ -63,11 +63,10 @@ data class AlertGroup(
         val SUGGESTED_BEFORE = AlertGroup(values = listOf(30))
 
         /**
-         * The largest allowed value (DEC-112): an "after" value must be less than the window (120 minutes -> 119), so
-         * the first ring is always inside the window; a "before" value may be the whole window.
+         * The largest allowed value (DEC-113, extends DEC-112): on both sides a value must be less than the window
+         * (120 minutes -> 119), so a ring never lands exactly on the start or the end of the window.
          */
-        fun maxValue(side: AlertSide, windowMinutes: Int): Int =
-            if (side == AlertSide.AFTER) windowMinutes - 1 else windowMinutes
+        fun maxValue(@Suppress("UNUSED_PARAMETER") side: AlertSide, windowMinutes: Int): Int = windowMinutes - 1
 
         /**
          * The longest repeat interval that still fits: the time left from the first ring to the end of the window
