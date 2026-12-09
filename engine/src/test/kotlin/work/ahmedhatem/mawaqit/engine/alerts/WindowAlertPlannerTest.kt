@@ -298,6 +298,10 @@ class WindowAlertPlannerTest {
         assertEquals(listOf(GroupProblem.INTERVAL_OUT_OF_RANGE), AlertGroup(listOf(60), repeat = true, intervalMinutes = 61).problems(AlertSide.AFTER, 120))
         assertTrue(AlertGroup(listOf(60), repeat = true, intervalMinutes = 60).problems(AlertSide.AFTER, 120).isEmpty())
         // a value that leaves no time after it cannot repeat
-        assertEquals(listOf(GroupProblem.INTERVAL_OUT_OF_RANGE), AlertGroup(listOf(120), repeat = true, intervalMinutes = 1).problems(AlertSide.AFTER, 120))
+        // DEC-112: an "after" value equal to the window is out of range (no empty repeat interval); 119 is the largest
+        assertEquals(listOf(GroupProblem.VALUE_OUT_OF_RANGE), AlertGroup(listOf(120), repeat = true, intervalMinutes = 1).problems(AlertSide.AFTER, 120))
+        assertTrue(AlertGroup(listOf(119), repeat = true, intervalMinutes = 1).problems(AlertSide.AFTER, 120).isEmpty())
+        assertTrue(AlertGroup(listOf(120)).problems(AlertSide.BEFORE, 120).isEmpty())
+        assertEquals(listOf(GroupProblem.VALUE_OUT_OF_RANGE), AlertGroup(listOf(120)).problems(AlertSide.AFTER, 120))
     }
 }

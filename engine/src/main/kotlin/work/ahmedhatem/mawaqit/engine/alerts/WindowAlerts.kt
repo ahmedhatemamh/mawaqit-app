@@ -44,10 +44,12 @@ data class AlertGroup(
     /** The problems of this group in a window [windowMinutes] long (DEC-105, DEC-110). Empty when it is fine. */
     fun problems(side: AlertSide, windowMinutes: Int): List<GroupProblem> = buildList {
         if (values.size > MAX_VALUES) add(GroupProblem.TOO_MANY_VALUES)
-        if (values.any { it !in 1..windowMinutes }) add(GroupProblem.VALUE_OUT_OF_RANGE)
+        if (values.any { it !in 1..maxValue(side, windowMinutes) }) add(GroupProblem.VALUE_OUT_OF_RANGE)
         if (values.distinct().size != values.size) add(GroupProblem.DUPLICATE_VALUE)
         if (repeat && values.size != 1) add(GroupProblem.REPEAT_NEEDS_ONE_VALUE)
-        if (repeat && values.size == 1 && intervalMinutes !in 1..maxInterval(side, values[0], windowMinutes)) {
+        if (repeat && values.size == 1 && values[0] in 1..maxValue(side, windowMinutes) &&
+            intervalMinutes !in 1..maxInterval(side, values[0], windowMinutes)
+        ) {
             add(GroupProblem.INTERVAL_OUT_OF_RANGE)
         }
     }
@@ -59,6 +61,13 @@ data class AlertGroup(
         /** The values offered when a group is switched on (DEC-110); nothing is on before the user switches it on. */
         val SUGGESTED_AFTER = AlertGroup(values = listOf(15))
         val SUGGESTED_BEFORE = AlertGroup(values = listOf(30))
+
+        /**
+         * The largest allowed value (DEC-112): an "after" value must be less than the window (120 minutes -> 119), so
+         * the first ring is always inside the window; a "before" value may be the whole window.
+         */
+        fun maxValue(side: AlertSide, windowMinutes: Int): Int =
+            if (side == AlertSide.AFTER) windowMinutes - 1 else windowMinutes
 
         /**
          * The longest repeat interval that still fits: the time left from the first ring to the end of the window
