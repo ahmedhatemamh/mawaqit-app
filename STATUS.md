@@ -2,6 +2,10 @@
 
 Newest entry first. Add new entries at the top using Edit only.
 
+## 2026-12-10 13:07 (Cairo) - CodeRabbit جولة 4 على #53 (4 ملاحظات، اتصلّحت)
+- (1) `MawaqitRoot`: tag `loading_both` لما الاتنين ناقصين. (2) حالة DEC-114 اتحدّثت (data#4 اتدمج). (3) درس الترحيل: ذكرت القيدين. (4) قاعدة `urlopen` اتحدّدت لجالب Python، وجالب التطبيق بيتجرّب بخادم محلي.
+- `:app:compileDebugKotlin` عدّى.
+
 ## 2026-12-10 10:03 (Cairo) - سطر «عن التطبيق» مع الجزء ب (DEC-120)
 - أحمد وافق على سطر «عن التطبيق» في الإعدادات وإنه ينزل مع الجزء ب. لسه مفيش تنفيذ. الإصدار والكوميت محتاجين حقن وقت البناء (android.yml guard file).
 
