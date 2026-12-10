@@ -62,13 +62,14 @@ class HijriSync(private val store: HijriStore, private val fetcher: HijriFetcher
 
         /**
          * The app-open rule (decisions 3a and 122): sync when the last attempt is older than a day, or there is none.
-         * When the last attempt failed (no success since it) the wait is one hour instead, so one bad moment does not
-         * block the next try for a whole day.
+         * When the last attempt failed the wait is one hour instead, so one bad moment does not block the next try for
+         * a whole day. A success stores the same time as its attempt and its success, so any other pair means the last
+         * attempt failed; this does not depend on which of the two times is later (the phone's clock can go back).
          */
         fun isStale(state: HijriSyncState, nowMillis: Long): Boolean {
             val last = state.lastAttemptMillis ?: return true
             if (nowMillis < last) return true
-            val failed = state.lastSuccessMillis?.let { it < last } ?: true
+            val failed = state.lastSuccessMillis != last
             return nowMillis - last >= if (failed) RETRY_MILLIS else DAY_MILLIS
         }
     }

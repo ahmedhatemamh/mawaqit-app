@@ -90,12 +90,17 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, modifier: Modifier 
         }
     }
 
-    // Read off the main thread: the Hijri files are on disk.
+    // Read off the main thread (the Hijri files are on disk), and again whenever a sync changes state while this screen is open.
     var about by remember { mutableStateOf<AboutInfo?>(null) }
     LaunchedEffect(Unit) {
-        about = withContext(Dispatchers.IO) {
-            val hijriStore = HijriSyncWorker.store(context)
-            AboutInfo(BuildConfig.VERSION_NAME, BuildConfig.COMMIT, hijriStore.state().lastSuccessMillis, hijriStore.loadMonths().lastOrNull())
+        HijriSyncWorker.syncChanges(context).collect {
+            about = withContext(Dispatchers.IO) {
+                val hijriStore = HijriSyncWorker.store(context)
+                AboutInfo(
+                    BuildConfig.VERSION_NAME, BuildConfig.COMMIT,
+                    hijriStore.state().lastSuccessMillis, AboutInfo.latestMonth(hijriStore.loadMonths()),
+                )
+            }
         }
     }
 

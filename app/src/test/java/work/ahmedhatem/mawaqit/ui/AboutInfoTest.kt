@@ -26,6 +26,16 @@ class AboutInfoTest {
     }
 
     @Test
+    fun latestMonthIsChosenByValueNotByPosition() {
+        val a = HijriMonthStart(1447, 12, LocalDate.of(2026, 5, 17))
+        val b = HijriMonthStart(1448, 1, LocalDate.of(2026, 6, 16))
+        val c = HijriMonthStart(1448, 2, LocalDate.of(2026, 7, 16))
+        assertEquals(c, AboutInfo.latestMonth(listOf(a, b, c)))
+        assertEquals(c, AboutInfo.latestMonth(listOf(c, b, a)))   // reversed order
+        assertNull(AboutInfo.latestMonth(emptyList()))
+    }
+
+    @Test
     fun theUpdateDayIsTheCairoDayNotTheUtcDay() {
         // 22:30 UTC on 10 Dec is already 11 Dec in Cairo (UTC+2 in winter).
         val millis = Instant.parse("2026-12-10T22:30:00Z").toEpochMilli()

@@ -263,6 +263,15 @@ class HijriSyncTest {
     }
 
     @Test
+    fun aFailureAfterTheClockWentBackStillCountsAsFailed() {
+        val hour = HijriSync.RETRY_MILLIS
+        // A success at 10000, then the clock went back and the next attempt failed at 9000.
+        val state = HijriSyncState(null, 10_000, 9_000)
+        assertFalse(HijriSync.isStale(state, 9_000 + hour - 1))
+        assertTrue(HijriSync.isStale(state, 9_000 + hour))
+    }
+
+    @Test
     fun aFailedSyncIsRecordedAsFailedAndIsDueAgainAfterAnHour() {
         handler = reply(500)
         assertTrue(sync().run(7000) is SyncOutcome.NetworkError)

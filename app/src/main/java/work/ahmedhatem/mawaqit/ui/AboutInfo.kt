@@ -23,7 +23,10 @@ data class AboutInfo(
     /** "ذو الحجة 1448": the last month the Hijri data has an official start for. */
     fun lastMonthText(): String? = lastHijriMonth?.let { "${ArabicFormat.hijriMonthName(it.month)} ${it.year}" }
 
-    private companion object {
-        val CAIRO: ZoneId = ZoneId.of("Africa/Cairo")
+    companion object {
+        private val CAIRO: ZoneId = ZoneId.of("Africa/Cairo")
+
+        /** The latest month by its value, not by its place in the list (a valid file may list months in any order). */
+        fun latestMonth(months: List<HijriMonthStart>): HijriMonthStart? = months.maxByOrNull { it.year * 12 + it.month }
     }
 }
