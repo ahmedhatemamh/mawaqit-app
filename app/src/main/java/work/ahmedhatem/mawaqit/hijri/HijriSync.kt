@@ -58,11 +58,18 @@ class HijriSync(private val store: HijriStore, private val fetcher: HijriFetcher
 
     companion object {
         const val DAY_MILLIS = 24L * 60 * 60 * 1000
+        const val RETRY_MILLIS = 60L * 60 * 1000
 
-        /** The app-open rule (decision 3a): sync when the last attempt is older than a day, or there is none. */
+        /**
+         * The app-open rule (decisions 3a and 122): sync when the last attempt is older than a day, or there is none.
+         * When the last attempt failed (no success since it) the wait is one hour instead, so one bad moment does not
+         * block the next try for a whole day.
+         */
         fun isStale(state: HijriSyncState, nowMillis: Long): Boolean {
             val last = state.lastAttemptMillis ?: return true
-            return nowMillis - last >= DAY_MILLIS || nowMillis < last
+            if (nowMillis < last) return true
+            val failed = state.lastSuccessMillis?.let { it < last } ?: true
+            return nowMillis - last >= if (failed) RETRY_MILLIS else DAY_MILLIS
         }
     }
 }
