@@ -25,6 +25,11 @@
     <string name="settings_use_location">حدد موقعي</string>
     <string name="settings_makruh">وقت الكراهة بعد الشروق</string>
     <string name="settings_makruh_choice">%1$d دقيقة</string>
+    <string name="settings_widgets">الويدجت</string>
+    <string name="settings_add_small_widget">أضف الويدجت الصغير</string>
+    <string name="settings_add_tall_widget">أضف الويدجت الطولي</string>
+    <string name="settings_widget_unsupported">الشاشة الرئيسية عندك مابتقبلش إضافة ويدجت من التطبيق. اضغط مطولًا على الشاشة الرئيسية واختر الويدجتات.</string>
+    <string name="settings_widget_refused">النظام رفض الطلب. اضغط مطولًا على الشاشة الرئيسية واختر الويدجتات.</string>
     <string name="city_picker_title">اختر مدينتك</string>
     <string name="city_picker_search">ابحث عن مدينة</string>
     <string name="city_picker_empty">لا توجد مدينة بهذا الاسم</string>
@@ -63,4 +68,5 @@
     <string name="search_error_day">هذا اليوم غير موجود في هذا الشهر.</string>
     <string name="search_error_range">السنة خارج المدى المدعوم (من 1950 إلى 2100 ميلادي).</string>
     <string name="widget_tall_description">المواعيد: السابقة والستة التالية</string>
+    <string name="widget_small_description">الصلاة الجاية والوقت الباقي</string>
 </resources>
