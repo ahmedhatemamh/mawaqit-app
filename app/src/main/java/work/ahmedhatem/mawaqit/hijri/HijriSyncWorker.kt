@@ -13,6 +13,9 @@ import androidx.work.Worker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import java.io.File
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import java.util.concurrent.TimeUnit
 
 /** Runs one [HijriSync]. A refused file is not retried (the next daily run will look again). */
@@ -51,6 +54,15 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : Worker(conte
         }
 
         private val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+
+        /** Emits whenever the app-open work or the daily work changes state, so a screen can read the sync state again. */
+        fun syncChanges(context: Context): Flow<Unit> {
+            val manager = WorkManager.getInstance(context)
+            return merge(
+                manager.getWorkInfosForUniqueWorkFlow(NOW_NAME),
+                manager.getWorkInfosForUniqueWorkFlow(PERIODIC_NAME),
+            ).map { }
+        }
 
         /** Once a day, when there is a network. Safe to call at every start: an existing schedule is kept. */
         fun scheduleDaily(context: Context) {
