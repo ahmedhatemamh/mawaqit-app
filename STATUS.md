@@ -2,6 +2,9 @@
 
 Newest entry first. Add new entries at the top using Edit only.
 
+## 2026-12-10 10:03 (Cairo) - سطر «عن التطبيق» مع الجزء ب (DEC-120)
+- أحمد وافق على سطر «عن التطبيق» في الإعدادات وإنه ينزل مع الجزء ب. لسه مفيش تنفيذ. الإصدار والكوميت محتاجين حقن وقت البناء (android.yml guard file).
+
 ## 2026-12-10 09:55 (Cairo) - testTag للصندوق الفاضي (DEC-119)
 - `MawaqitRoot`: الصندوق الفاضي بقى عليه tag حسب اللي لسه ناقص (`loading_settings` أو `loading_calendar`). `:app:compileDebugKotlin` عدّى. السلوك ما اتغيّرش.
 - أحمد زاد: ترحيل الشهور في الاتجاهين (29 بقى 30 يأخّر اللي بعده). مستني بطاقة الخيارات.
