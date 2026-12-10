@@ -2,6 +2,10 @@
 
 Newest entry first. Add new entries at the top using Edit only.
 
+## 2026-12-10 09:55 (Cairo) - testTag للصندوق الفاضي (DEC-119)
+- `MawaqitRoot`: الصندوق الفاضي بقى عليه tag حسب اللي لسه ناقص (`loading_settings` أو `loading_calendar`). `:app:compileDebugKotlin` عدّى. السلوك ما اتغيّرش.
+- أحمد زاد: ترحيل الشهور في الاتجاهين (29 بقى 30 يأخّر اللي بعده). مستني بطاقة الخيارات.
+
 ## 2026-12-10 09:45 (Cairo) - اتدمج mawaqit-data#4 واتصلّح التاريخ المنشور (DEC-118)
 - دمج mawaqit-data#4 (squash، 1cdacb8) بأمر أحمد. شغّلت workflow الـ`hijri` يدويًا (run 48497984976): نجح كل الخطوات. الملف المنشور على data.ahmedhatem.work بقى فيه 1448-7 تبدأ 2026-12-10 وبيان 12627.
 - تحقيق الشاشة الفاضية (قراءة بس): السبب ما اتحددش. اللي اتعرف: المنطقة الفاضية بتظهر لما `settings` أو `calendar` في `MawaqitRoot` لسه null؛ مقترح تعليم كل حالة بـtestTag عشان الفشل الجاي يقول أنهي واحد.

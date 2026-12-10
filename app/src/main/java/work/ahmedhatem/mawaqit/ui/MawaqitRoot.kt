@@ -112,7 +112,8 @@ fun MawaqitRoot(store: SettingsStore, hijriStore: HijriStore) {
         val current = settings
         val hijri = calendar
         if (current == null || hijri == null) {
-            Box(Modifier.fillMaxSize().padding(padding))
+            // The tag says which of the two is still missing: a rare blank screen on the CI emulator can then be traced (DEC-118).
+            Box(Modifier.fillMaxSize().padding(padding).testTag(if (current == null) "loading_settings" else "loading_calendar"))
             return@Scaffold
         }
         val scroll = Modifier.padding(padding).verticalScroll(rememberScrollState())
