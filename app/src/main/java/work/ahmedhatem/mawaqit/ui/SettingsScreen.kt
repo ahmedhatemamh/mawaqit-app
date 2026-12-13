@@ -16,6 +16,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,8 +30,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import work.ahmedhatem.mawaqit.BuildConfig
 import work.ahmedhatem.mawaqit.R
+import work.ahmedhatem.mawaqit.hijri.HijriSyncWorker
 import work.ahmedhatem.mawaqit.location.LocationFinder
 import work.ahmedhatem.mawaqit.location.LocationResult
 import work.ahmedhatem.mawaqit.settings.Place
@@ -85,6 +90,20 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, modifier: Modifier 
         }
     }
 
+    // Read off the main thread (the Hijri files are on disk), and again whenever a sync changes state while this screen is open.
+    var about by remember { mutableStateOf<AboutInfo?>(null) }
+    LaunchedEffect(Unit) {
+        HijriSyncWorker.syncChanges(context).collect {
+            about = withContext(Dispatchers.IO) {
+                val hijriStore = HijriSyncWorker.store(context)
+                AboutInfo(
+                    BuildConfig.VERSION_NAME, BuildConfig.COMMIT,
+                    hijriStore.state().lastSuccessMillis, AboutInfo.latestMonth(hijriStore.loadMonths()),
+                )
+            }
+        }
+    }
+
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) locate() else message = R.string.location_denied
     }
@@ -128,6 +147,20 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, modifier: Modifier 
             ) {
                 RadioButton(selected = settings.makruhMinutes == minutes, onClick = null)
                 Text(stringResource(R.string.settings_makruh_choice, minutes), modifier = Modifier.padding(horizontal = 8.dp))
+            }
+        }
+
+        HorizontalDivider()
+
+        Text(stringResource(R.string.settings_about), style = MaterialTheme.typography.titleMedium)
+        about?.let { info ->
+            Column(modifier = Modifier.testTag("about_info"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.about_version, info.versionLine()), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    info.lastUpdateText()?.let { stringResource(R.string.about_hijri_updated, it) } ?: stringResource(R.string.about_hijri_never),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                info.lastMonthText()?.let { Text(stringResource(R.string.about_hijri_last_month, it), style = MaterialTheme.typography.bodyMedium) }
             }
         }
     }
