@@ -99,6 +99,58 @@ class WidgetModelTest {
         val long = WidgetModel.build(at(day, 5, 0), lat, lon, 25).following.first { it.slot == WidgetSlot.MAKRUH }
         assertEquals(15, long.minute - short.minute)
     }
+
+    // Month 7 official from 2026-12-10; month 9 official from 2027-02-08, so month 8 (from 2027-01-09) is estimated.
+    private val calendar = work.ahmedhatem.mawaqit.engine.HijriCalendar(
+        listOf(
+            work.ahmedhatem.mawaqit.engine.HijriMonthStart(1448, 7, LocalDate.of(2026, 12, 10)),
+            work.ahmedhatem.mawaqit.engine.HijriMonthStart(1448, 9, LocalDate.of(2027, 2, 8)),
+        ),
+    )
+
+    @Test
+    fun theHijriLineShowsTheOfficialDateWithoutALabel() {
+        assertEquals("1 رجب 1448", WidgetModel.hijriText(calendar, at(LocalDate.of(2026, 12, 10), 12, 0), "(تقديري)"))
+    }
+
+    @Test
+    fun theHijriLineMarksAnEstimatedMonth() {
+        val text = WidgetModel.hijriText(calendar, at(LocalDate.of(2027, 1, 9), 12, 0), "(تقديري)")
+        assertEquals("1 شعبان 1448 (تقديري)", text)
+    }
+
+    @Test
+    fun theHijriDateFlipsAtMidnightNotAtMaghrib() {
+        // Day 30 of month 7 is 2027-01-08: still the 30th at 23:59, the 1st of the next month at 00:00.
+        assertEquals(30, calendar.dateOf(LocalDate.of(2027, 1, 8)).day)
+        assertTrue(WidgetModel.hijriText(calendar, at(LocalDate.of(2027, 1, 8), 23, 59), "x").startsWith("30 "))
+        assertTrue(WidgetModel.hijriText(calendar, at(LocalDate.of(2027, 1, 9), 0, 0), "x").startsWith("1 "))
+    }
+
+    @Test
+    fun theGregorianLineHasTheWeekdayAndTheDate() {
+        // 2026-12-14 is a Monday.
+        assertEquals("الاثنين 14 ديسمبر 2026", WidgetModel.gregorianText(at(LocalDate.of(2026, 12, 14), 12, 0)))
+    }
+
+    @Test
+    fun theNextMidnightIsTheStartOfTheNextCairoDay() {
+        assertEquals(at(LocalDate.of(2026, 12, 8), 0, 0), WidgetModel.nextMidnight(at(day, 23, 59)))
+        assertEquals(at(LocalDate.of(2026, 12, 8), 0, 0), WidgetModel.nextMidnight(at(day, 0, 0)))
+    }
+
+    @Test
+    fun theWidgetIsDrawnAgainAtMidnightWhenThatComesBeforeThePrayer() {
+        // After Isha the next moment is tomorrow's Fajr, so midnight comes first.
+        val now = at(day, 22, 30)
+        val model = build(now)
+        assertTrue(model.changesAt > WidgetModel.nextMidnight(now))
+        assertEquals(WidgetModel.nextMidnight(now), WidgetModel.refreshAt(model, now))
+        // At noon the next prayer comes first.
+        val noon = at(day, 9, 0)
+        val m2 = build(noon)
+        assertEquals(m2.changesAt, WidgetModel.refreshAt(m2, noon))
+    }
 }
 
 class WidgetTextTest {
@@ -110,16 +162,86 @@ class WidgetTextTest {
     }
 
     @Test
-    fun theLinesThatFitStayBetweenThreeAndSeven() {
-        assertEquals(3, linesThatFit(0f))
-        assertEquals(3, linesThatFit(90f))
-        assertEquals(7, linesThatFit(1000f))
-        assertTrue(linesThatFit(180f) in 3..7)
-        // A larger font makes each line taller, so fewer lines fit the same height; the 3-line floor stays.
-        assertEquals(5, linesThatFit(180f, fontScale = 1f))
-        assertEquals(3, linesThatFit(180f, fontScale = 2f))
-        assertEquals(3, linesThatFit(60f, fontScale = 2f))
+    fun aWideWidgetAtTheSmallestHeightFitsTheNormalDateAndThreeLines() {
+        val layout = tallLayout(300f, 136f, fontScale = 1f, dateChars = ESTIMATED_DATE_CHARS)
+        assertEquals(ENTRY_SP, layout.entrySp, 0.001f)
+        assertEquals(DATE_SP, layout.dateSp!!, 0.001f)
+        assertEquals(3, layout.lines)
+    }
+
+    @Test
+    fun aTallerWidgetShowsMoreLinesAtTheNormalSizeUpToSeven() {
+        assertEquals(4, tallLayout(300f, 180f, 1f, ESTIMATED_DATE_CHARS).lines)
+        assertEquals(5, tallLayout(300f, 180f, 1f, dateChars = 0).lines)
+        assertEquals(7, tallLayout(300f, 1000f, 1f, ESTIMATED_DATE_CHARS).lines)
+        assertEquals(ENTRY_SP, tallLayout(300f, 1000f, 1f, ESTIMATED_DATE_CHARS).entrySp, 0.001f)
+    }
+
+    @Test
+    fun aLargerFontShrinksTheTextBeforeAnythingIsCutOff() {
+        val layout = tallLayout(300f, 136f, fontScale = 1.3f, dateChars = ESTIMATED_DATE_CHARS)
+        assertTrue("shrunk", layout.entrySp < ENTRY_SP && layout.entrySp >= MIN_ENTRY_SP)
+        assertTrue("date kept", layout.dateSp != null)
+        assertEquals(3, layout.lines)
+    }
+
+    @Test
+    fun theDateGoesOnlyWhenEvenTheSmallestTextCannotHoldIt() {
+        val layout = tallLayout(300f, 136f, fontScale = 2f, dateChars = ESTIMATED_DATE_CHARS)
+        assertEquals(null, layout.dateSp)
+        assertEquals(MIN_ENTRY_SP, layout.entrySp, 0.001f)
+        assertEquals(3, layout.lines)
+    }
+
+    @Test
+    fun aNarrowWidgetWrapsTheDateSoItNeedsMoreHeight() {
+        // At 110 dp the date has 78 dp of room: three lines at 14 sp, so the smallest size has no room for it.
+        assertEquals(3, tallDateLines(ESTIMATED_DATE_CHARS, DATE_SP, 1f, 110f))
+        assertEquals(null, tallLayout(110f, 136f, 1f, ESTIMATED_DATE_CHARS).dateSp)
+        // The same height with room for the date on one line keeps it.
+        assertTrue(tallLayout(300f, 136f, 1f, ESTIMATED_DATE_CHARS).dateSp != null)
+        // A little taller and a little wider: the date wraps to two lines and stays.
+        assertEquals(2, tallDateLines(ESTIMATED_DATE_CHARS, DATE_SP, 1f, 150f))
+        assertTrue(tallLayout(150f, 220f, 1f, ESTIMATED_DATE_CHARS).dateSp != null)
+        // The official date is shorter than the estimated one, so it wraps less.
+        assertTrue(tallDateLines(OFFICIAL_DATE_CHARS, DATE_SP, 1f, 110f) < tallDateLines(ESTIMATED_DATE_CHARS, DATE_SP, 1f, 110f))
+    }
+
+    @Test
+    fun theFontScaleWrapsTheDateMoreAndWithoutADateTheLimitsHold() {
+        assertTrue(tallDateLines(ESTIMATED_DATE_CHARS, DATE_SP, 2f, 200f) > tallDateLines(ESTIMATED_DATE_CHARS, DATE_SP, 1f, 200f))
+        assertEquals(3, tallLayout(300f, 0f, 1f, dateChars = 0).lines)
+        assertEquals(7, tallLayout(300f, 1000f, 1f, dateChars = 0).lines)
         // A scale below 1 is not trusted to shrink a line.
-        assertEquals(linesThatFit(300f, 1f), linesThatFit(300f, 0.5f))
+        assertEquals(tallLayout(300f, 300f, 1f, ESTIMATED_DATE_CHARS), tallLayout(300f, 300f, 0.5f, ESTIMATED_DATE_CHARS))
+    }
+
+    @Test
+    fun nothingOverflowsFromTheMinimumResizeSizeUp() {
+        for (chars in listOf(OFFICIAL_DATE_CHARS, ESTIMATED_DATE_CHARS)) {
+            var width = 110f
+            while (width <= 320f) {
+                var height = 136f
+                while (height <= 600f) {
+                    var scale = 1f
+                    while (scale <= 2f) {
+                        val layout = tallLayout(width, height, scale, chars)
+                        val dateRow = layout.dateSp?.let { tallDateRowDp(chars, it, scale, width) } ?: 0f
+                        val needed = 16f + dateRow + layout.lines * tallRowDp(layout.entrySp, scale)
+                        assertTrue("width $width height $height scale $scale chars $chars needs $needed", needed <= height + 0.01f)
+                        assertTrue(layout.lines in 3..7)
+                        scale += 0.1f
+                    }
+                    height += 6f
+                }
+                width += 10f
+            }
+        }
+    }
+
+    private companion object {
+        /** "10 جمادى الآخرة 1448" and the same with " (تقديري)". */
+        const val OFFICIAL_DATE_CHARS = 20
+        const val ESTIMATED_DATE_CHARS = 29
     }
 }
