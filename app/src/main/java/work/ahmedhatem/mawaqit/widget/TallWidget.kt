@@ -73,7 +73,9 @@ class TallWidget : GlanceAppWidget() {
             }
             // Read again at each redraw (midnight, a prayer moment, a finished sync): the stored months may have changed.
             val hijri = remember(tick) {
-                runCatching { WidgetModel.hijriText(HijriCalendar(hijriStore.loadMonths()), Instant.now(), estimated) }.getOrNull()
+                runCatching { WidgetModel.hijriText(HijriCalendar(hijriStore.loadMonths()), Instant.now(), estimated) }
+                    .onFailure { android.util.Log.e("TallWidget", "Could not build the Hijri date line", it) }
+                    .getOrNull()
             }
             GlanceTheme { TallContent(model, fontScale, hijri) }
         }
