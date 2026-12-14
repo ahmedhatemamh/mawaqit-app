@@ -142,4 +142,19 @@ class HijriDoubtTest {
         // With month 8 official from the 8th, the 8th is day 1 of month 8: nothing is doubtful.
         assertNull(HijriDoubt.otherPossibility(known, day30, day30, HijriSyncState(null, null, null), now))
     }
+
+    @Test
+    fun theHourlyWindowRunsFromMaghribOfThe29thToTheEndOfThe2nd() {
+        val maghrib = 17 * 60 + 5
+        assertFalse(HijriDoubt.inSyncWindow(calendar, day28, 23 * 60 + 59, maghrib))
+        assertFalse(HijriDoubt.inSyncWindow(calendar, day29, 0, maghrib))
+        assertFalse(HijriDoubt.inSyncWindow(calendar, day29, maghrib - 1, maghrib))
+        assertTrue(HijriDoubt.inSyncWindow(calendar, day29, maghrib, maghrib))
+        assertTrue(HijriDoubt.inSyncWindow(calendar, day29, 23 * 60 + 59, maghrib))
+        assertTrue(HijriDoubt.inSyncWindow(calendar, day30, 0, maghrib))
+        assertTrue(HijriDoubt.inSyncWindow(calendar, day30, 23 * 60 + 59, maghrib))
+        assertTrue(HijriDoubt.inSyncWindow(calendar, day1, 0, maghrib))
+        assertTrue(HijriDoubt.inSyncWindow(calendar, day1.plusDays(1), 23 * 60 + 59, maghrib))   // the 2nd, to its end
+        assertFalse(HijriDoubt.inSyncWindow(calendar, day1.plusDays(2), 0, maghrib))             // the 3rd
+    }
 }

@@ -13,6 +13,11 @@ import androidx.work.Worker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import java.io.File
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import work.ahmedhatem.mawaqit.engine.Prayer
+import work.ahmedhatem.mawaqit.engine.PrayerCalculator
+import work.ahmedhatem.mawaqit.settings.settingsStore
 import java.time.Instant
 import work.ahmedhatem.mawaqit.engine.EgyptClock
 import work.ahmedhatem.mawaqit.engine.HijriCalendar
@@ -28,15 +33,21 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : Worker(conte
         val now = System.currentTimeMillis()
         // Work started when the app was opened checks here (off the main thread) whether a sync is due at all.
         val fromAppOpen = inputData.getBoolean(ONLY_IF_STALE, false)
+        // The hourly work does nothing outside the window of the doubtful days (decision 130).
+        val hourly = inputData.getBoolean(ONLY_IN_WINDOW, false)
+        if (hourly && !inWindow(applicationContext, store, now)) return Result.success()
         if (shouldSkip(fromAppOpen, store.state(), now, critical = fromAppOpen && isCriticalToday(store, now))) {
             return Result.success()
         }
-        return resultOf(HijriSync(store, HijriFetcher()).run(now), runAttemptCount, fromAppOpen)
+        // A failed hourly try is not retried by backoff: the next hour looks again, like the app-open work.
+        return resultOf(HijriSync(store, HijriFetcher()).run(now), runAttemptCount, fromAppOpen || hourly)
     }
 
     companion object {
         private const val PERIODIC_NAME = "hijri-sync-daily"
         private const val NOW_NAME = "hijri-sync-now"
+        private const val WINDOW_NAME = "hijri-sync-window"
+        private const val ONLY_IN_WINDOW = "only_in_window"
         private const val ONLY_IF_STALE = "only_if_stale"
         private const val MAX_ATTEMPTS = 5
 
@@ -48,6 +59,14 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : Worker(conte
          */
         internal fun shouldSkip(fromAppOpen: Boolean, state: HijriSyncState, nowMillis: Long, critical: Boolean = false): Boolean =
             fromAppOpen && !HijriSync.isStale(state, nowMillis, critical)
+
+        /** Whether now is inside the hourly window: from Maghrib of the 29th to the end of the 2nd (see [HijriDoubt.inSyncWindow]). */
+        private fun inWindow(context: Context, store: HijriStore, nowMillis: Long): Boolean {
+            val local = EgyptClock.localDateTime(Instant.ofEpochMilli(nowMillis))
+            val place = runBlocking { settingsStore(context).settings.first() }.place
+            val maghrib = PrayerCalculator.timesFor(local.toLocalDate(), place.latitude, place.longitude)[Prayer.MAGHRIB]
+            return HijriDoubt.inSyncWindow(HijriCalendar(store.loadMonths()), local.toLocalDate(), local.hour * 60 + local.minute, maghrib)
+        }
 
         /** Whether today (Cairo date) is a doubtful end of month for the data stored now. */
         private fun isCriticalToday(store: HijriStore, nowMillis: Long): Boolean {
@@ -75,6 +94,7 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : Worker(conte
             return merge(
                 manager.getWorkInfosForUniqueWorkFlow(NOW_NAME),
                 manager.getWorkInfosForUniqueWorkFlow(PERIODIC_NAME),
+                manager.getWorkInfosForUniqueWorkFlow(WINDOW_NAME),
             ).map { }
         }
 
@@ -86,6 +106,19 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : Worker(conte
                 .build()
             WorkManager.getInstance(context)
                 .enqueueUniquePeriodicWork(PERIODIC_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+        }
+
+        /**
+         * Every hour, when there is a network. The work itself does nothing outside the window of the 29th (from Maghrib)
+         * to the 2nd, so on the other days it ends at once without touching the network. Safe to call at every start.
+         */
+        fun scheduleWindow(context: Context) {
+            val request = PeriodicWorkRequestBuilder<HijriSyncWorker>(1, TimeUnit.HOURS)
+                .setInputData(workDataOf(ONLY_IN_WINDOW to true))
+                .setConstraints(constraints)
+                .build()
+            WorkManager.getInstance(context)
+                .enqueueUniquePeriodicWork(WINDOW_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
         }
 
         /** When the app is opened: queue a check; the worker syncs only if the last attempt is older than a day (an hour on a critical day). */

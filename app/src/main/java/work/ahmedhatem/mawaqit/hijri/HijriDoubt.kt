@@ -57,4 +57,16 @@ object HijriDoubt {
         if (!isCriticalDay(calendar, date) || !syncUnconfirmed(state, nowMillis)) return null
         return firstOfNextMonth(hijri)
     }
+
+    /**
+     * Whether the background hourly sync runs at this moment (decision 130): from Maghrib of the 29th until the end of
+     * the 2nd of the next month, so on the days 30, 1 and 2 all day and on the 29th from [maghribMinute]. [today] is
+     * the Cairo date and [minuteOfDay] the Cairo minute of that day; the Hijri day turns at 00:00 (decision 117).
+     */
+    fun inSyncWindow(calendar: HijriCalendar, today: LocalDate, minuteOfDay: Int, maghribMinute: Int): Boolean =
+        when (calendar.dateOf(today).day) {
+            30, 1, 2 -> true
+            29 -> minuteOfDay >= maghribMinute
+            else -> false
+        }
 }
