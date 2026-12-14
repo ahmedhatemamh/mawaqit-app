@@ -65,12 +65,15 @@ class HijriSync(private val store: HijriStore, private val fetcher: HijriFetcher
          * When the last attempt failed the wait is one hour instead, so one bad moment does not block the next try for
          * a whole day. A success stores the same time as its attempt and its success, so any other pair means the last
          * attempt failed; this does not depend on which of the two times is later (the phone's clock can go back).
+         *
+         * On a [critical] day (the 29th or 30th with no official start for the next month yet, decision 122) the wait
+         * is one hour in every case, so the app looks for the official statement about every hour while it is used.
          */
-        fun isStale(state: HijriSyncState, nowMillis: Long): Boolean {
+        fun isStale(state: HijriSyncState, nowMillis: Long, critical: Boolean = false): Boolean {
             val last = state.lastAttemptMillis ?: return true
             if (nowMillis < last) return true
             val failed = state.lastSuccessMillis != last
-            return nowMillis - last >= if (failed) RETRY_MILLIS else DAY_MILLIS
+            return nowMillis - last >= if (failed || critical) RETRY_MILLIS else DAY_MILLIS
         }
     }
 }

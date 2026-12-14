@@ -294,6 +294,29 @@ class HijriSyncTest {
     }
 
     @Test
+    fun onACriticalDayTheAppChecksAgainAfterAnHourEvenAfterASuccess() {
+        val success = HijriSyncState(null, 5000, 5000)
+        val hour = HijriSync.RETRY_MILLIS
+        assertFalse(HijriSync.isStale(success, 5000 + hour, critical = false))
+        assertFalse(HijriSync.isStale(success, 5000 + hour - 1, critical = true))
+        assertTrue(HijriSync.isStale(success, 5000 + hour, critical = true))
+        // A failed attempt already waits one hour; a critical day does not change that, and never makes it longer.
+        val failed = HijriSyncState(null, 1000, 5000)
+        assertTrue(HijriSync.isStale(failed, 5000 + hour, critical = true))
+        assertTrue(HijriSync.isStale(HijriSyncState(null, null, null), 5, critical = true))
+        assertTrue(HijriSync.isStale(success, 1000, critical = true))   // the clock went back
+    }
+
+    @Test
+    fun appOpenWorkSkipsOnACriticalDayOnlyWithinTheHour() {
+        val state = HijriSyncState(null, 1000, 1000)
+        assertTrue(HijriSyncWorker.shouldSkip(true, state, 1000 + HijriSync.RETRY_MILLIS - 1, critical = true))
+        assertFalse(HijriSyncWorker.shouldSkip(true, state, 1000 + HijriSync.RETRY_MILLIS, critical = true))
+        assertTrue(HijriSyncWorker.shouldSkip(true, state, 1000 + HijriSync.RETRY_MILLIS, critical = false))
+        assertFalse(HijriSyncWorker.shouldSkip(false, state, 1000 + 5, critical = true))   // the daily work never skips
+    }
+
+    @Test
     fun onlyTheDailyWorkRetriesAFailedAttempt() {
         val success = androidx.work.ListenableWorker.Result.success()
         for (failure in listOf(SyncOutcome.NetworkError("x"), SyncOutcome.StorageError("x"))) {
