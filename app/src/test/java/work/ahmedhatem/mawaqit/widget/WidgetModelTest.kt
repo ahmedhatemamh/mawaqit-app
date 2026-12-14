@@ -128,6 +128,12 @@ class WidgetModelTest {
     }
 
     @Test
+    fun theGregorianLineHasTheWeekdayAndTheDate() {
+        // 2026-12-14 is a Monday.
+        assertEquals("الاثنين 14 ديسمبر 2026", WidgetModel.gregorianText(at(LocalDate.of(2026, 12, 14), 12, 0)))
+    }
+
+    @Test
     fun theNextMidnightIsTheStartOfTheNextCairoDay() {
         assertEquals(at(LocalDate.of(2026, 12, 8), 0, 0), WidgetModel.nextMidnight(at(day, 23, 59)))
         assertEquals(at(LocalDate.of(2026, 12, 8), 0, 0), WidgetModel.nextMidnight(at(day, 0, 0)))

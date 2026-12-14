@@ -44,6 +44,12 @@ data class WidgetModel(val previous: WidgetEntry, val following: List<WidgetEntr
             return if (date.certain) text else "$text $estimatedLabel"
         }
 
+        /** The small line of the Hijri widget: the weekday and the Gregorian date. */
+        fun gregorianText(instant: Instant): String {
+            val date = EgyptClock.localDateTime(instant).toLocalDate()
+            return "${work.ahmedhatem.mawaqit.ui.ArabicFormat.weekday(date)} ${work.ahmedhatem.mawaqit.ui.ArabicFormat.gregorian(date)}"
+        }
+
         /** The next civil midnight in Cairo: the Hijri date flips then (decision 117). */
         fun nextMidnight(instant: Instant): Instant =
             EgyptClock.toInstant(EgyptClock.localDateTime(instant).toLocalDate().plusDays(1).atStartOfDay())
