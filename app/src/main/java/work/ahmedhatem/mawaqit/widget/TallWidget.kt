@@ -30,6 +30,9 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import java.time.Instant
 import kotlinx.coroutines.flow.first
+import work.ahmedhatem.mawaqit.R
+import work.ahmedhatem.mawaqit.engine.HijriCalendar
+import work.ahmedhatem.mawaqit.hijri.HijriSyncWorker
 import work.ahmedhatem.mawaqit.settings.settingsStore
 import work.ahmedhatem.mawaqit.ui.ArabicFormat
 
@@ -58,6 +61,8 @@ class TallWidget : GlanceAppWidget() {
         // Read when the drawing starts: a change of the font size starts the drawing again.
         val fontScale = context.resources.configuration.fontScale
         val first = store.settings.first()
+        val estimated = context.getString(R.string.uncertain_hijri)
+        val hijriStore = HijriSyncWorker.store(context)
         provideContent {
             // A running session is not started again by an update: the saved settings arrive as a flow, and the clock
             // moment arrives as a changed state value (see WidgetUpdater.redraw), so each redraw builds its own model.
@@ -66,7 +71,11 @@ class TallWidget : GlanceAppWidget() {
             val model = remember(settings, tick) {
                 WidgetModel.build(Instant.now(), settings.place.latitude, settings.place.longitude, settings.makruhMinutes)
             }
-            GlanceTheme { TallContent(model, fontScale) }
+            // Read again at each redraw (midnight, a prayer moment, a finished sync): the stored months may have changed.
+            val hijri = remember(tick) {
+                runCatching { WidgetModel.hijriText(HijriCalendar(hijriStore.loadMonths()), Instant.now(), estimated) }.getOrNull()
+            }
+            GlanceTheme { TallContent(model, fontScale, hijri) }
         }
     }
 
@@ -76,12 +85,20 @@ class TallWidget : GlanceAppWidget() {
 }
 
 @Composable
-private fun TallContent(model: WidgetModel, fontScale: Float) {
-    val lines = linesThatFit(LocalSize.current.height.value, fontScale)
+private fun TallContent(model: WidgetModel, fontScale: Float, hijri: String?) {
+    // The date line takes one line's height from the list.
+    val lines = linesThatFit(LocalSize.current.height.value - if (hijri != null) lineDp(fontScale) else 0f, fontScale)
     Column(
         modifier = GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(16.dp).padding(8.dp),
         verticalAlignment = Alignment.Vertical.CenterVertically,
     ) {
+        if (hijri != null) {
+            Text(
+                text = hijri,
+                modifier = GlanceModifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 14.sp, fontWeight = FontWeight.Medium),
+            )
+        }
         EntryLine(model.previous, current = false, dimmed = true)
         model.following.take(lines - 1).forEachIndexed { index, entry -> EntryLine(entry, current = index == 0, dimmed = false) }
     }

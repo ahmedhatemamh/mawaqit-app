@@ -99,6 +99,52 @@ class WidgetModelTest {
         val long = WidgetModel.build(at(day, 5, 0), lat, lon, 25).following.first { it.slot == WidgetSlot.MAKRUH }
         assertEquals(15, long.minute - short.minute)
     }
+
+    // Month 7 official from 2026-12-10; month 9 official from 2027-02-08, so month 8 (from 2027-01-09) is estimated.
+    private val calendar = work.ahmedhatem.mawaqit.engine.HijriCalendar(
+        listOf(
+            work.ahmedhatem.mawaqit.engine.HijriMonthStart(1448, 7, LocalDate.of(2026, 12, 10)),
+            work.ahmedhatem.mawaqit.engine.HijriMonthStart(1448, 9, LocalDate.of(2027, 2, 8)),
+        ),
+    )
+
+    @Test
+    fun theHijriLineShowsTheOfficialDateWithoutALabel() {
+        assertEquals("1 رجب 1448", WidgetModel.hijriText(calendar, at(LocalDate.of(2026, 12, 10), 12, 0), "(تقديري)"))
+    }
+
+    @Test
+    fun theHijriLineMarksAnEstimatedMonth() {
+        val text = WidgetModel.hijriText(calendar, at(LocalDate.of(2027, 1, 9), 12, 0), "(تقديري)")
+        assertEquals("1 شعبان 1448 (تقديري)", text)
+    }
+
+    @Test
+    fun theHijriDateFlipsAtMidnightNotAtMaghrib() {
+        // Day 30 of month 7 is 2027-01-08: still the 30th at 23:59, the 1st of the next month at 00:00.
+        assertEquals(30, calendar.dateOf(LocalDate.of(2027, 1, 8)).day)
+        assertTrue(WidgetModel.hijriText(calendar, at(LocalDate.of(2027, 1, 8), 23, 59), "x").startsWith("30 "))
+        assertTrue(WidgetModel.hijriText(calendar, at(LocalDate.of(2027, 1, 9), 0, 0), "x").startsWith("1 "))
+    }
+
+    @Test
+    fun theNextMidnightIsTheStartOfTheNextCairoDay() {
+        assertEquals(at(LocalDate.of(2026, 12, 8), 0, 0), WidgetModel.nextMidnight(at(day, 23, 59)))
+        assertEquals(at(LocalDate.of(2026, 12, 8), 0, 0), WidgetModel.nextMidnight(at(day, 0, 0)))
+    }
+
+    @Test
+    fun theWidgetIsDrawnAgainAtMidnightWhenThatComesBeforeThePrayer() {
+        // After Isha the next moment is tomorrow's Fajr, so midnight comes first.
+        val now = at(day, 22, 30)
+        val model = build(now)
+        assertTrue(model.changesAt > WidgetModel.nextMidnight(now))
+        assertEquals(WidgetModel.nextMidnight(now), WidgetModel.refreshAt(model, now))
+        // At noon the next prayer comes first.
+        val noon = at(day, 9, 0)
+        val m2 = build(noon)
+        assertEquals(m2.changesAt, WidgetModel.refreshAt(m2, noon))
+    }
 }
 
 class WidgetTextTest {
