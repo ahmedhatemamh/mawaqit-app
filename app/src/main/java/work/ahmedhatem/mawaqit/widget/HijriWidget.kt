@@ -9,8 +9,10 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
@@ -35,10 +37,13 @@ import work.ahmedhatem.mawaqit.hijri.HijriSyncWorker
  * Drawn again at 00:00 Cairo and after a background Hijri sync that stored new data (see WidgetUpdater).
  */
 class HijriWidget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         WidgetUpdater.scheduleNext(context)
         val estimated = context.getString(R.string.uncertain_hijri)
         val hijriStore = HijriSyncWorker.store(context)
+        val fontScale = context.resources.configuration.fontScale
         provideContent {
             val tick = currentState<Preferences>()[WidgetUpdater.TICK]
             val texts = remember(tick) {
@@ -48,7 +53,7 @@ class HijriWidget : GlanceAppWidget() {
                     .getOrNull()
                 hijri to WidgetModel.gregorianText(now)
             }
-            GlanceTheme { HijriContent(context, texts.first, texts.second) }
+            GlanceTheme { HijriContent(context, texts.first, texts.second, fontScale) }
         }
     }
 
@@ -58,7 +63,10 @@ class HijriWidget : GlanceAppWidget() {
 }
 
 @androidx.compose.runtime.Composable
-private fun HijriContent(context: Context, hijri: String?, gregorian: String) {
+private fun HijriContent(context: Context, hijri: String?, gregorian: String, fontScale: Float) {
+    // The sizes follow the room the widget has (decision 137): shrink before anything is cut off.
+    val size = LocalSize.current
+    val layout = hijriLayout(size.width.value, size.height.value, fontScale, hijri?.length ?: 0, gregorian.length)
     Column(
         modifier = GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(16.dp)
             .padding(8.dp).clickable(actionStartActivity(android.content.Intent(context, MainActivity::class.java))),
@@ -66,15 +74,19 @@ private fun HijriContent(context: Context, hijri: String?, gregorian: String) {
         horizontalAlignment = Alignment.Horizontal.CenterHorizontally,
     ) {
         // A date that cannot be worked out (unreadable data) shows the Gregorian date alone, never a wrong Hijri one.
-        if (hijri != null) {
+        if (hijri != null && layout.hijriSp != null) {
             Text(
                 text = hijri,
-                style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = layout.hijriSp.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                maxLines = layout.hijriMaxLines ?: Int.MAX_VALUE,
             )
         }
-        Text(
-            text = gregorian,
-            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 14.sp, textAlign = TextAlign.Center),
-        )
+        if (layout.gregorianSp != null) {
+            Text(
+                text = gregorian,
+                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = layout.gregorianSp.sp, textAlign = TextAlign.Center),
+                maxLines = layout.gregorianMaxLines ?: Int.MAX_VALUE,
+            )
+        }
     }
 }
