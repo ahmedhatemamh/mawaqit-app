@@ -30,6 +30,11 @@ class TallWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget = TallWidget()
 }
 
+/** The system asks the Hijri-date widget to draw; its alarm is set from its own drawing and deletion, like the tall one's. */
+class HijriWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget = HijriWidget()
+}
+
 /** The alarm of a moment arrived: draw every widget again, then set the alarm of the next moment. */
 class WidgetTickReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -65,6 +70,7 @@ object WidgetUpdater {
     suspend fun refresh(context: Context) {
         try {
             redraw(context, TallWidget())
+            redraw(context, HijriWidget())
         } finally {
             // The alarm that called this one has fired: the next one is set even when a drawing failed.
             scheduleNext(context)
@@ -90,17 +96,24 @@ object WidgetUpdater {
         }
     }
 
-    /** One alarm for the moment the lists move on; no alarm at all while no widget is on a home screen. */
+    /** One alarm for the next moment a widget moves on; no alarm at all while no widget is on a home screen. */
     suspend fun scheduleNext(context: Context) {
         val alarms = context.getSystemService(AlarmManager::class.java)
         val pending = pendingIntent(context)
-        if (GlanceAppWidgetManager(context).getGlanceIds(TallWidget::class.java).isEmpty()) {
+        val manager = GlanceAppWidgetManager(context)
+        val hasTall = manager.getGlanceIds(TallWidget::class.java).isNotEmpty()
+        val hasHijri = manager.getGlanceIds(HijriWidget::class.java).isNotEmpty()
+        if (!hasTall && !hasHijri) {
             alarms.cancel(pending)
             return
         }
-        val settings = settingsStore(context).settings.first()
-        val model = WidgetModel.build(Instant.now(), settings.place.latitude, settings.place.longitude, settings.makruhMinutes)
-        val at = model.changesAt.toEpochMilli()
+        val now = Instant.now()
+        // The Hijri widget only needs midnight; the tall one also needs every prayer moment (midnight comes first when nearer).
+        val next = if (hasTall) {
+            val settings = settingsStore(context).settings.first()
+            WidgetModel.refreshAt(WidgetModel.build(now, settings.place.latitude, settings.place.longitude, settings.makruhMinutes), now)
+        } else WidgetModel.nextMidnight(now)
+        val at = next.toEpochMilli()
         val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
         if (exact) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
         else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
