@@ -58,11 +58,22 @@ class HijriSync(private val store: HijriStore, private val fetcher: HijriFetcher
 
     companion object {
         const val DAY_MILLIS = 24L * 60 * 60 * 1000
+        const val RETRY_MILLIS = 60L * 60 * 1000
 
-        /** The app-open rule (decision 3a): sync when the last attempt is older than a day, or there is none. */
-        fun isStale(state: HijriSyncState, nowMillis: Long): Boolean {
+        /**
+         * The app-open rule (decisions 3a and 122): sync when the last attempt is older than a day, or there is none.
+         * When the last attempt failed the wait is one hour instead, so one bad moment does not block the next try for
+         * a whole day. A success stores the same time as its attempt and its success, so any other pair means the last
+         * attempt failed; this does not depend on which of the two times is later (the phone's clock can go back).
+         *
+         * On a [critical] day (the 29th or 30th with no official start for the next month yet, decision 122) the wait
+         * is one hour in every case, so the app looks for the official statement about every hour while it is used.
+         */
+        fun isStale(state: HijriSyncState, nowMillis: Long, critical: Boolean = false): Boolean {
             val last = state.lastAttemptMillis ?: return true
-            return nowMillis - last >= DAY_MILLIS || nowMillis < last
+            if (nowMillis < last) return true
+            val failed = state.lastSuccessMillis != last
+            return nowMillis - last >= if (failed || critical) RETRY_MILLIS else DAY_MILLIS
         }
     }
 }

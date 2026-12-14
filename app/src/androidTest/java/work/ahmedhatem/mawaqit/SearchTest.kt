@@ -40,17 +40,17 @@ class SearchTest {
 
     /** The search lives in the year tab (decision of 2026-11-30). */
     private fun open() {
-        rule.waitUntil(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("tab_YEAR")).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntilShowingScreen(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("tab_YEAR")).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("tab_YEAR").performClick()
-        rule.waitUntil(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("search_open")).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntilShowingScreen(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("search_open")).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("search_open").performClick()
-        rule.waitUntil(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("search_go")).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntilShowingScreen(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("search_go")).fetchSemanticsNodes().isNotEmpty() }
     }
 
     /** Opens the drop-down of [field] and picks [value] ("search_day_5"): a day, a month number (1 to 12, 0 is "—") or a year. */
     private fun pick(field: String, value: Int) {
         rule.onNodeWithTag(field).performClick()
-        rule.waitUntil(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("${field}_$value")).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntilShowingScreen(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("${field}_$value")).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("${field}_$value").performScrollTo().performClick()
     }
 
@@ -71,7 +71,7 @@ class SearchTest {
 
     /** The error shown is exactly the message for [id] (a refused entry for the wrong reason must not pass). */
     private fun waitForError(id: Int) {
-        rule.waitUntil(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("search_error")).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntilShowingScreen(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("search_error")).fetchSemanticsNodes().isNotEmpty() }
         expectExactly("search_error", string(id))
     }
 
@@ -86,10 +86,10 @@ class SearchTest {
         open()
         fill(1, 3, 2025)
         rule.onNodeWithTag("search_go").performClick()
-        rule.waitUntil(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("back_to_today")).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntilShowingScreen(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("back_to_today")).fetchSemanticsNodes().isNotEmpty() }
         expectExactly("gregorian", "${ArabicFormat.weekday(LocalDate.of(2025, 3, 1))}، ${ArabicFormat.gregorian(LocalDate.of(2025, 3, 1))}")
         rule.onNodeWithTag("back_to_today").performClick()
-        rule.waitUntil(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("back_to_today")).fetchSemanticsNodes().isEmpty() }
+        rule.waitUntilShowingScreen(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("back_to_today")).fetchSemanticsNodes().isEmpty() }
         val today = EgyptClock.localDateTime(Instant.now()).toLocalDate()
         expectExactly("gregorian", "${ArabicFormat.weekday(today)}، ${ArabicFormat.gregorian(today)}")
     }
@@ -100,7 +100,7 @@ class SearchTest {
         rule.onNodeWithTag("search_hijri").performClick()
         fill(1, 9, 1446)
         rule.onNodeWithTag("search_go").performClick()
-        rule.waitUntil(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("back_to_today")).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntilShowingScreen(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("back_to_today")).fetchSemanticsNodes().isNotEmpty() }
         // The device may hold a newer synced calendar than the bundled one, so the shown day is checked by its own Hijri date.
         expectExactly("hijri", "1 ${ArabicFormat.hijriMonthName(9)} 1446")
     }
@@ -119,16 +119,16 @@ class SearchTest {
         open()
         fill(0, 0, 2030)
         rule.onNodeWithTag("search_go").performClick()
-        rule.waitUntil(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("year_title")).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntilShowingScreen(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("year_title")).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("year_title").assertTextContains("${ArabicFormat.gregorianMonthName(1)} 2030")
     }
 
     @Test
     fun theSearchButtonIsInTheYearTabNotOnTheHomeScreen() {
-        rule.waitUntil(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("gregorian")).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntilShowingScreen(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("gregorian")).fetchSemanticsNodes().isNotEmpty() }
         check(rule.onAllNodes(hasTestTag("search_open")).fetchSemanticsNodes().isEmpty()) { "the home screen still has the search button" }
         rule.onNodeWithTag("tab_YEAR").performClick()
-        rule.waitUntil(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("search_open")).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntilShowingScreen(UI_WAIT_MS) { rule.onAllNodes(hasTestTag("search_open")).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test
@@ -171,7 +171,7 @@ class SearchTest {
         rule.onNodeWithTag("search_year").performClick()
         // Without scrolling by the test: the menu itself must open at the chosen year (a list of 151 years).
         // The scroll happens after the menu is measured, so polling until the chosen year is in view; the final check fails with the reason.
-        rule.waitUntil(UI_WAIT_MS) { runCatching { rule.onNodeWithTag("search_year_$year").assertIsDisplayed() }.isSuccess }
+        rule.waitUntilShowingScreen(UI_WAIT_MS) { runCatching { rule.onNodeWithTag("search_year_$year").assertIsDisplayed() }.isSuccess }
         rule.onNodeWithTag("search_year_$year").assertIsDisplayed()
     }
 }

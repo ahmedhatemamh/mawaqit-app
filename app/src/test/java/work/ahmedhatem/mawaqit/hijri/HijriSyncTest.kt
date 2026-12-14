@@ -240,22 +240,80 @@ class HijriSyncTest {
     }
 
     @Test
-    fun appOpenRuleIsOlderThanADay() {
+    fun appOpenRuleAfterASuccessIsOlderThanADay() {
         val day = HijriSync.DAY_MILLIS
         assertTrue(HijriSync.isStale(HijriSyncState(null, null, null), 5))
-        assertFalse(HijriSync.isStale(HijriSyncState(null, 0, 1000), 1000 + day - 1))
-        assertTrue(HijriSync.isStale(HijriSyncState(null, 0, 1000), 1000 + day))
-        assertTrue(HijriSync.isStale(HijriSyncState(null, 0, 5000), 1000))   // the clock went back
+        assertFalse(HijriSync.isStale(HijriSyncState(null, 1000, 1000), 1000 + day - 1))
+        assertTrue(HijriSync.isStale(HijriSyncState(null, 1000, 1000), 1000 + day))
+        assertTrue(HijriSync.isStale(HijriSyncState(null, 5000, 5000), 1000))   // the clock went back
+    }
+
+    @Test
+    fun afterAFailedAttemptTheAppOpenRuleWaitsOneHour() {
+        val hour = HijriSync.RETRY_MILLIS
+        val failedAfterSuccess = HijriSyncState(null, 1000, 5000)   // the last attempt came after the last success
+        assertFalse(HijriSync.isStale(failedAfterSuccess, 5000 + hour - 1))
+        assertTrue(HijriSync.isStale(failedAfterSuccess, 5000 + hour))
+        val neverSucceeded = HijriSyncState(null, null, 5000)
+        assertFalse(HijriSync.isStale(neverSucceeded, 5000 + hour - 1))
+        assertTrue(HijriSync.isStale(neverSucceeded, 5000 + hour))
+        val succeeded = HijriSyncState(null, 5000, 5000)             // a success keeps the one-day wait
+        assertFalse(HijriSync.isStale(succeeded, 5000 + hour))
+        assertTrue(HijriSync.isStale(succeeded, 5000 + HijriSync.DAY_MILLIS))
+    }
+
+    @Test
+    fun aFailureAfterTheClockWentBackStillCountsAsFailed() {
+        val hour = HijriSync.RETRY_MILLIS
+        // A success at 10000, then the clock went back and the next attempt failed at 9000.
+        val state = HijriSyncState(null, 10_000, 9_000)
+        assertFalse(HijriSync.isStale(state, 9_000 + hour - 1))
+        assertTrue(HijriSync.isStale(state, 9_000 + hour))
+    }
+
+    @Test
+    fun aFailedSyncIsRecordedAsFailedAndIsDueAgainAfterAnHour() {
+        handler = reply(500)
+        assertTrue(sync().run(7000) is SyncOutcome.NetworkError)
+        val state = store.state()
+        val attempt = state.lastAttemptMillis!!
+        assertEquals(7000L, attempt)
+        assertEquals(null, state.lastSuccessMillis)
+        assertFalse(HijriSync.isStale(state, attempt + HijriSync.RETRY_MILLIS - 1))
+        assertTrue(HijriSync.isStale(state, attempt + HijriSync.RETRY_MILLIS))
     }
 
     @Test
     fun appOpenWorkSkipsWhenTheLastAttemptIsRecentAndTheDailyWorkNever() {
-        val fresh = HijriSyncState(null, 0, 1000)
+        val fresh = HijriSyncState(null, 1000, 1000)
         val now = 1000 + HijriSync.DAY_MILLIS - 1
         assertTrue(HijriSyncWorker.shouldSkip(true, fresh, now))
         assertFalse(HijriSyncWorker.shouldSkip(false, fresh, now))                       // the daily work never skips
         assertFalse(HijriSyncWorker.shouldSkip(true, fresh, 1000 + HijriSync.DAY_MILLIS))  // due
         assertFalse(HijriSyncWorker.shouldSkip(true, HijriSyncState(null, null, null), now))  // never tried
+    }
+
+    @Test
+    fun onACriticalDayTheAppChecksAgainAfterAnHourEvenAfterASuccess() {
+        val success = HijriSyncState(null, 5000, 5000)
+        val hour = HijriSync.RETRY_MILLIS
+        assertFalse(HijriSync.isStale(success, 5000 + hour, critical = false))
+        assertFalse(HijriSync.isStale(success, 5000 + hour - 1, critical = true))
+        assertTrue(HijriSync.isStale(success, 5000 + hour, critical = true))
+        // A failed attempt already waits one hour; a critical day does not change that, and never makes it longer.
+        val failed = HijriSyncState(null, 1000, 5000)
+        assertTrue(HijriSync.isStale(failed, 5000 + hour, critical = true))
+        assertTrue(HijriSync.isStale(HijriSyncState(null, null, null), 5, critical = true))
+        assertTrue(HijriSync.isStale(success, 1000, critical = true))   // the clock went back
+    }
+
+    @Test
+    fun appOpenWorkSkipsOnACriticalDayOnlyWithinTheHour() {
+        val state = HijriSyncState(null, 1000, 1000)
+        assertTrue(HijriSyncWorker.shouldSkip(true, state, 1000 + HijriSync.RETRY_MILLIS - 1, critical = true))
+        assertFalse(HijriSyncWorker.shouldSkip(true, state, 1000 + HijriSync.RETRY_MILLIS, critical = true))
+        assertTrue(HijriSyncWorker.shouldSkip(true, state, 1000 + HijriSync.RETRY_MILLIS, critical = false))
+        assertFalse(HijriSyncWorker.shouldSkip(false, state, 1000 + 5, critical = true))   // the daily work never skips
     }
 
     @Test

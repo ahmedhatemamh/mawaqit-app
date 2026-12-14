@@ -13,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -41,9 +42,33 @@ class MainActivityTest {
     }
 
     private fun waitForToday() {
-        rule.waitUntil(timeoutMillis = UI_WAIT_MS) {
-            rule.onAllNodesWithTagExists("row_FAJR")
+        rule.waitUntilShowingScreen(UI_WAIT_MS, context = ::savedPlace) { rule.onAllNodesWithTagExists("row_FAJR") }
+    }
+
+    /**
+     * For a timeout message only (DEC-093). The Today screen stays empty until the settings AND the Hijri calendar are loaded,
+     * so this reads both the way the app does, with a time limit and a stopwatch, and asks whether the main thread answers.
+     */
+    private fun savedPlace(): String = runBlocking {
+        fun timed(read: () -> String): String {
+            val start = System.nanoTime()
+            val result = runCatching(read).getOrElse { "failed: ${it.javaClass.simpleName}: ${it.message}" }
+            return "$result (${(System.nanoTime() - start) / 1_000_000} ms)"
         }
+        val settings = timed {
+            val saved = runBlocking { withTimeoutOrNull(5_000) { store.settings.first() } }
+            if (saved == null) "no emission within 5 s" else "flow emitted (a storage error also emits the defaults), place=${saved.place.label}"
+        }
+        val calendar = timed {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            "months=${work.ahmedhatem.mawaqit.hijri.HijriSyncWorker.store(context).loadMonths().size}"
+        }
+        val mainThread = timed {
+            val answered = java.util.concurrent.CountDownLatch(1)
+            android.os.Handler(android.os.Looper.getMainLooper()).post { answered.countDown() }
+            if (answered.await(5, java.util.concurrent.TimeUnit.SECONDS)) "answers" else "no answer within 5 s"
+        }
+        "settings: $settings; calendar: $calendar; main thread: $mainThread."
     }
 
     /** How many city rows the picker shows now (the rows are tagged "city_<name>"; the search field and the list are not rows). */
@@ -89,9 +114,9 @@ class MainActivityTest {
         rule.onNodeWithTag("city_search").performTextInput("اسوان")
         // The list filters itself after the typing. A click while it is still being laid out can land on another city, so wait
         // until only the matching city is left, then click it.
-        rule.waitUntil(timeoutMillis = UI_WAIT_MS) { cityRows() == 1 }
+        rule.waitUntilShowingScreen(UI_WAIT_MS) { cityRows() == 1 }
         rule.onNodeWithTag("city_أسوان").performClick()
-        rule.waitUntil(timeoutMillis = UI_WAIT_MS) { runBlocking { store.settings.first() }.place.label == "أسوان" }
+        rule.waitUntilShowingScreen(UI_WAIT_MS) { runBlocking { store.settings.first() }.place.label == "أسوان" }
         // The saved value reaches the screen a moment later, so each look waits for it instead of reading it at once.
         rule.eventually { rule.onNodeWithTag("current_place").assertTextContains("أسوان", substring = true) }
         rule.onNodeWithTag("tab_TODAY").performClick()
@@ -107,7 +132,7 @@ class MainActivityTest {
         rule.onNodeWithTag("tab_SETTINGS").performClick()
         rule.onNodeWithTag("makruh_25").performScrollTo().assertIsSelected()
         rule.onNodeWithTag("makruh_10").performScrollTo().performClick()
-        rule.waitUntil(timeoutMillis = UI_WAIT_MS) {
+        rule.waitUntilShowingScreen(UI_WAIT_MS) {
             runBlocking { store.settings.first() }.makruhMinutes == 10
         }
         rule.eventually { rule.onNodeWithTag("makruh_10").assertIsSelected() }

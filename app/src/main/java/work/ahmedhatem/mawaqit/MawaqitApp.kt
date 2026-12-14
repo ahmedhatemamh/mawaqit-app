@@ -21,6 +21,7 @@ class MawaqitApp : Application() {
     override fun onCreate() {
         super.onCreate()
         HijriSyncWorker.scheduleDaily(this)
+        HijriSyncWorker.scheduleWindow(this)
         AlertNotifications.createChannels(this)
         keepNextAlertPlanned()
     }
