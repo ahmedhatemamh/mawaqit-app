@@ -37,6 +37,7 @@ import kotlinx.coroutines.withContext
 import work.ahmedhatem.mawaqit.R
 import work.ahmedhatem.mawaqit.engine.EgyptClock
 import work.ahmedhatem.mawaqit.engine.HijriCalendar
+import work.ahmedhatem.mawaqit.engine.HijriDate
 import work.ahmedhatem.mawaqit.hijri.HijriDoubt
 import work.ahmedhatem.mawaqit.hijri.HijriStore
 import work.ahmedhatem.mawaqit.hijri.HijriSyncState
@@ -129,8 +130,13 @@ fun MawaqitRoot(store: SettingsStore, hijriStore: HijriStore) {
         val scroll = Modifier.padding(padding).verticalScroll(rememberScrollState())
         val today = EgyptClock.localDateTime(now).toLocalDate()
         // Today may be the 30th or the 1st when the official statement could not be read lately (decision 122). Only
-        // known after the sync state is read: until then the single date shows, as before.
-        val todayOther = syncState?.let { HijriDoubt.otherPossibility(hijri, today, today, it, now.toEpochMilli()) }
+        // known after the sync state is read: until then the single date shows, as before. Each screen gets the
+        // second date worked out from the same instant as its own date: the today screen builds its date from the
+        // per-second clock and the year table from the per-minute one, and the two tick a few milliseconds apart at midnight.
+        fun otherAt(instant: Instant): HijriDate? = syncState?.let {
+            val day = EgyptClock.localDateTime(instant).toLocalDate()
+            HijriDoubt.otherPossibility(hijri, day, day, it, instant.toEpochMilli())
+        }
         when (tab) {
             Tab.TODAY -> {
                 val chosen = chosenDay
@@ -140,7 +146,7 @@ fun MawaqitRoot(store: SettingsStore, hijriStore: HijriStore) {
                         else TodayModel.forDate(java.time.LocalDate.ofEpochDay(chosen), current, hijri)
                     },
                     dataAgeDays = dataAgeDays(syncState?.lastSuccessMillis, now.toEpochMilli()),
-                    otherHijri = if (chosen == null) todayOther else null,
+                    otherHijri = if (chosen == null) otherAt(nowBySecond) else null,
                     onBackToToday = if (chosen == null) null else ({ chosenDay = null }),
                     modifier = scroll,
                 )
@@ -150,7 +156,7 @@ fun MawaqitRoot(store: SettingsStore, hijriStore: HijriStore) {
                 current.place, hijri, today,
                 monthIndex = yearMonth, onMonthIndex = { yearMonth = it }, onSearch = { searching = true },
                 modifier = Modifier.padding(padding),
-                todayOtherHijri = todayOther,
+                todayOtherHijri = otherAt(now),
             )
             Tab.SETTINGS -> SettingsScreen(current, store, scroll)
         }
