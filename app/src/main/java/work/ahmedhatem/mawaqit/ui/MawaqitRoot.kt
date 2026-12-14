@@ -16,6 +16,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -38,7 +40,11 @@ import work.ahmedhatem.mawaqit.R
 import work.ahmedhatem.mawaqit.alerts.alertStore
 import work.ahmedhatem.mawaqit.engine.EgyptClock
 import work.ahmedhatem.mawaqit.engine.HijriCalendar
+import work.ahmedhatem.mawaqit.engine.HijriDate
+import work.ahmedhatem.mawaqit.hijri.HijriDoubt
 import work.ahmedhatem.mawaqit.hijri.HijriStore
+import work.ahmedhatem.mawaqit.hijri.HijriSyncState
+import work.ahmedhatem.mawaqit.hijri.HijriSyncWorker
 import work.ahmedhatem.mawaqit.search.SearchResult
 import work.ahmedhatem.mawaqit.settings.Settings
 import work.ahmedhatem.mawaqit.settings.SettingsStore
@@ -62,6 +68,15 @@ private fun rememberNow(): State<Instant> = produceState(Instant.now()) {
     }
 }
 
+/** The current instant, refreshed every second: only the home screen's colour strength moves by the second (DEC-055). */
+@Composable
+private fun rememberNowBySecond(): State<Instant> = produceState(Instant.now()) {
+    while (true) {
+        value = Instant.now()
+        delay(1_000 - System.currentTimeMillis() % 1_000 + 20)
+    }
+}
+
 /** Days since the last good Hijri sync when it is more than a month, otherwise null (spec 3.6). */
 internal fun dataAgeDays(lastSuccessMillis: Long?, nowMillis: Long): Int? {
     if (lastSuccessMillis == null) return null
@@ -82,10 +97,16 @@ fun MawaqitRoot(store: SettingsStore, hijriStore: HijriStore) {
     }
     val settings: Settings? by store.settings.collectAsState(initial = null)
     val now by rememberNow()
-    val calendar by produceState<HijriCalendar?>(null) {
+    val nowBySecond by rememberNowBySecond()
+    // Read again whenever a sync changes state, so a new official month (or a failed try) reaches the screens without a restart.
+    // The values stay as they were while the new ones load, so the screens do not blink.
+    val context = LocalContext.current.applicationContext
+    var syncTick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(context) { HijriSyncWorker.syncChanges(context).collect { syncTick++ } }
+    val calendar by produceState<HijriCalendar?>(null, syncTick) {
         value = withContext(Dispatchers.IO) { HijriCalendar(hijriStore.loadMonths()) }
     }
-    val syncState by produceState<work.ahmedhatem.mawaqit.hijri.HijriSyncState?>(null) {
+    val syncState by produceState<HijriSyncState?>(null, syncTick) {
         value = withContext(Dispatchers.IO) { hijriStore.state() }
     }
 
@@ -107,28 +128,40 @@ fun MawaqitRoot(store: SettingsStore, hijriStore: HijriStore) {
         val current = settings
         val hijri = calendar
         if (current == null || hijri == null) {
-            Box(Modifier.fillMaxSize().padding(padding))
+            // The tag says which of the two is still missing (settings, calendar, or both): a rare blank screen on the CI emulator can then be traced (DEC-118).
+            Box(Modifier.fillMaxSize().padding(padding).testTag(if (current == null && hijri == null) "loading_both" else if (current == null) "loading_settings" else "loading_calendar"))
             return@Scaffold
         }
         val scroll = Modifier.padding(padding).verticalScroll(rememberScrollState())
+        val today = EgyptClock.localDateTime(now).toLocalDate()
+        // Today may be the 30th or the 1st when the official statement could not be read lately (decision 122). Only
+        // known after the sync state is read: until then the single date shows, as before. Each screen gets the
+        // second date worked out from the same instant as its own date: the today screen builds its date from the
+        // per-second clock and the year table from the per-minute one, and the two tick a few milliseconds apart at midnight.
+        fun otherAt(instant: Instant): HijriDate? = syncState?.let {
+            val day = EgyptClock.localDateTime(instant).toLocalDate()
+            HijriDoubt.otherPossibility(hijri, day, day, it, instant.toEpochMilli())
+        }
         when (tab) {
             Tab.TODAY -> {
                 val chosen = chosenDay
                 TodayScreen(
-                    model = remember(now, current, hijri, chosen) {
-                        if (chosen == null) TodayModel.build(now, current, hijri)
+                    model = remember(nowBySecond, current, hijri, chosen) {
+                        if (chosen == null) TodayModel.build(nowBySecond, current, hijri)
                         else TodayModel.forDate(java.time.LocalDate.ofEpochDay(chosen), current, hijri)
                     },
                     dataAgeDays = dataAgeDays(syncState?.lastSuccessMillis, now.toEpochMilli()),
+                    otherHijri = if (chosen == null) otherAt(nowBySecond) else null,
                     onBackToToday = if (chosen == null) null else ({ chosenDay = null }),
                     modifier = scroll,
                 )
             }
             // The year table scrolls by itself (a list), so it must not sit inside the scrolling column of the other tabs.
             Tab.YEAR -> YearScreen(
-                current.place, hijri, EgyptClock.localDateTime(now).toLocalDate(),
+                current.place, hijri, today,
                 monthIndex = yearMonth, onMonthIndex = { yearMonth = it }, onSearch = { searching = true },
                 modifier = Modifier.padding(padding),
+                todayOtherHijri = otherAt(now),
             )
             Tab.ALERTS -> AlertsScreen(remember { alertStore(context) }, scroll)
             Tab.SETTINGS -> SettingsScreen(current, store, scroll)
