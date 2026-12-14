@@ -40,16 +40,6 @@ import work.ahmedhatem.mawaqit.ui.ArabicFormat
 fun WidgetEntry.timeText(): String =
     if (fromMinute == null) ArabicFormat.time(minute) else "${ArabicFormat.time(fromMinute)} - ${ArabicFormat.time(minute)}"
 
-/**
- * How many of the lines fit a height at the user's font scale (the text is in sp, so a line grows with it): the previous
- * moment plus the following ones, at least 3 lines.
- */
-fun linesThatFit(heightDp: Float, fontScale: Float = 1f): Int =
-    ((heightDp - 16f) / lineDp(fontScale)).toInt().coerceIn(3, 1 + WidgetModel.FOLLOWING)
-
-/** One line: its text (about 20 dp at normal size, growing with the font scale) plus its padding. */
-private fun lineDp(fontScale: Float): Float = 10f + 20f * fontScale.coerceAtLeast(1f)
-
 /** W4: the moment that passed, then the next six, drawn from the clock at the time the system asks. */
 class TallWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
@@ -88,28 +78,28 @@ class TallWidget : GlanceAppWidget() {
 
 @Composable
 private fun TallContent(model: WidgetModel, fontScale: Float, hijri: String?) {
-    // The date line takes one line's height from the list.
-    val lines = linesThatFit(LocalSize.current.height.value - if (hijri != null) lineDp(fontScale) else 0f, fontScale)
+    // The text is sized to the height (decision 134): shrink before anything is cut off; the date line goes only as a last resort.
+    val layout = tallLayout(LocalSize.current.height.value, fontScale, hasDate = hijri != null)
     Column(
         modifier = GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(16.dp).padding(8.dp),
         verticalAlignment = Alignment.Vertical.CenterVertically,
     ) {
-        if (hijri != null) {
+        if (hijri != null && layout.dateSp != null) {
             Text(
                 text = hijri,
                 modifier = GlanceModifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = layout.dateSp.sp, fontWeight = FontWeight.Medium),
             )
         }
-        EntryLine(model.previous, current = false, dimmed = true)
-        model.following.take(lines - 1).forEachIndexed { index, entry -> EntryLine(entry, current = index == 0, dimmed = false) }
+        EntryLine(model.previous, current = false, dimmed = true, sp = layout.entrySp)
+        model.following.take(layout.lines - 1).forEachIndexed { index, entry -> EntryLine(entry, current = index == 0, dimmed = false, sp = layout.entrySp) }
     }
 }
 
 @Composable
-private fun EntryLine(entry: WidgetEntry, current: Boolean, dimmed: Boolean) {
+private fun EntryLine(entry: WidgetEntry, current: Boolean, dimmed: Boolean, sp: Float) {
     val color = if (dimmed) GlanceTheme.colors.onSurfaceVariant else GlanceTheme.colors.onSurface
-    val style = TextStyle(color = color, fontSize = 16.sp, fontWeight = if (current) FontWeight.Bold else FontWeight.Normal)
+    val style = TextStyle(color = color, fontSize = sp.sp, fontWeight = if (current) FontWeight.Bold else FontWeight.Normal)
     val rowModifier = GlanceModifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
     Row(
         modifier = if (current) rowModifier.background(GlanceTheme.colors.secondaryContainer).cornerRadius(8.dp) else rowModifier,

@@ -162,16 +162,58 @@ class WidgetTextTest {
     }
 
     @Test
-    fun theLinesThatFitStayBetweenThreeAndSeven() {
-        assertEquals(3, linesThatFit(0f))
-        assertEquals(3, linesThatFit(90f))
-        assertEquals(7, linesThatFit(1000f))
-        assertTrue(linesThatFit(180f) in 3..7)
-        // A larger font makes each line taller, so fewer lines fit the same height; the 3-line floor stays.
-        assertEquals(5, linesThatFit(180f, fontScale = 1f))
-        assertEquals(3, linesThatFit(180f, fontScale = 2f))
-        assertEquals(3, linesThatFit(60f, fontScale = 2f))
+    fun atTheSmallestSizeTheNormalTextFitsTheDateAndThreeLines() {
+        val layout = tallLayout(136f, fontScale = 1f, hasDate = true)
+        assertEquals(ENTRY_SP, layout.entrySp, 0.001f)
+        assertEquals(DATE_SP, layout.dateSp!!, 0.001f)
+        assertEquals(3, layout.lines)
+    }
+
+    @Test
+    fun aTallerWidgetShowsMoreLinesAtTheNormalSizeUpToSeven() {
+        assertEquals(4, tallLayout(180f, 1f, hasDate = true).lines)
+        assertEquals(5, tallLayout(180f, 1f, hasDate = false).lines)
+        assertEquals(7, tallLayout(1000f, 1f, hasDate = true).lines)
+        assertEquals(ENTRY_SP, tallLayout(1000f, 1f, hasDate = true).entrySp, 0.001f)
+    }
+
+    @Test
+    fun aLargerFontShrinksTheTextBeforeAnythingIsCutOff() {
+        val layout = tallLayout(136f, fontScale = 1.3f, hasDate = true)
+        assertTrue("shrunk", layout.entrySp < ENTRY_SP && layout.entrySp >= MIN_ENTRY_SP)
+        assertTrue("date kept", layout.dateSp != null)
+        assertEquals(3, layout.lines)
+    }
+
+    @Test
+    fun theDateGoesOnlyWhenEvenTheSmallestTextCannotHoldIt() {
+        val layout = tallLayout(136f, fontScale = 2f, hasDate = true)
+        assertEquals(null, layout.dateSp)
+        assertEquals(MIN_ENTRY_SP, layout.entrySp, 0.001f)
+        assertEquals(3, layout.lines)
+    }
+
+    @Test
+    fun withoutADateTheThreeLineFloorAndTheLimitsHold() {
+        assertEquals(3, tallLayout(0f, 1f, hasDate = false).lines)
+        assertEquals(7, tallLayout(1000f, 1f, hasDate = false).lines)
         // A scale below 1 is not trusted to shrink a line.
-        assertEquals(linesThatFit(300f, 1f), linesThatFit(300f, 0.5f))
+        assertEquals(tallLayout(300f, 1f, true), tallLayout(300f, 0.5f, true))
+    }
+
+    @Test
+    fun nothingOverflowsFromTheMinimumResizeHeightUp() {
+        var height = 136f
+        while (height <= 600f) {
+            var scale = 1f
+            while (scale <= 2f) {
+                val layout = tallLayout(height, scale, hasDate = true)
+                val needed = 16f + (layout.dateSp?.let { tallRowDp(it, scale) } ?: 0f) + layout.lines * tallRowDp(layout.entrySp, scale)
+                assertTrue("height $height scale $scale needs $needed", needed <= height + 0.01f)
+                assertTrue(layout.lines in 3..7)
+                scale += 0.1f
+            }
+            height += 3f
+        }
     }
 }
