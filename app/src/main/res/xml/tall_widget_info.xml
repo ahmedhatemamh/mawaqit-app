@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The tall widget: resizable both ways. Its list moves on at each moment by an alarm (WidgetUpdater), never by the periodic update. -->
+<!-- The tall widget: resizable both ways, never shorter than the date line plus three lines (136 dp at the normal font size). Its list moves on at each moment by an alarm (WidgetUpdater), never by the periodic update. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_tall_description"
     android:minWidth="110dp"
     android:minHeight="180dp"
     android:minResizeWidth="110dp"
-    android:minResizeHeight="110dp"
+    android:minResizeHeight="136dp"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="2"
     android:targetCellHeight="4"
