@@ -30,6 +30,18 @@
             </intent-filter>
         </activity>
 
+        <!-- The Hijri-date widget (decision 132): exported because the launcher must reach it. -->
+        <receiver
+            android:name=".widget.HijriWidgetReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/hijri_widget_info" />
+        </receiver>
+
         <!-- The alarm clock calls this at an alert's time (only this app can: not exported). -->
         <receiver
             android:name=".alerts.AlertReceiver"
