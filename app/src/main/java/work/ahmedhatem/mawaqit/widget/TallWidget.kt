@@ -78,8 +78,9 @@ class TallWidget : GlanceAppWidget() {
 
 @Composable
 private fun TallContent(model: WidgetModel, fontScale: Float, hijri: String?) {
-    // The text is sized to the height (decision 134): shrink before anything is cut off; the date line goes only as a last resort.
-    val layout = tallLayout(LocalSize.current.height.value, fontScale, hasDate = hijri != null)
+    // The text is sized to the width and height (decisions 134, 135): shrink before anything is cut off; the date line goes only as a last resort.
+    val size = LocalSize.current
+    val layout = tallLayout(size.width.value, size.height.value, fontScale, dateChars = hijri?.length ?: 0)
     Column(
         modifier = GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(16.dp).padding(8.dp),
         verticalAlignment = Alignment.Vertical.CenterVertically,
