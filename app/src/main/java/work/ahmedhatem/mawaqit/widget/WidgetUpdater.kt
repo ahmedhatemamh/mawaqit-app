@@ -100,7 +100,7 @@ object WidgetUpdater {
         }
         val settings = settingsStore(context).settings.first()
         val model = WidgetModel.build(Instant.now(), settings.place.latitude, settings.place.longitude, settings.makruhMinutes)
-        val at = model.changesAt.toEpochMilli()
+        val at = WidgetModel.refreshAt(model, Instant.now()).toEpochMilli()
         val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
         if (exact) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
         else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)

@@ -3,6 +3,7 @@ package work.ahmedhatem.mawaqit.widget
 import java.time.Instant
 import java.time.LocalDate
 import work.ahmedhatem.mawaqit.engine.EgyptClock
+import work.ahmedhatem.mawaqit.engine.HijriCalendar
 import work.ahmedhatem.mawaqit.engine.Prayer
 import work.ahmedhatem.mawaqit.engine.PrayerCalculator
 
@@ -35,6 +36,20 @@ data class WidgetModel(val previous: WidgetEntry, val following: List<WidgetEntr
 
     companion object {
         const val FOLLOWING = 6
+
+        /** The Hijri line above the list (decision 124): the day's date, with "(تقديري)" when its month is not official. */
+        fun hijriText(calendar: HijriCalendar, instant: Instant, estimatedLabel: String): String {
+            val date = calendar.dateOf(EgyptClock.localDateTime(instant).toLocalDate())
+            val text = work.ahmedhatem.mawaqit.ui.ArabicFormat.hijri(date)
+            return if (date.certain) text else "$text $estimatedLabel"
+        }
+
+        /** The next civil midnight in Cairo: the Hijri date flips then (decision 117). */
+        fun nextMidnight(instant: Instant): Instant =
+            EgyptClock.toInstant(EgyptClock.localDateTime(instant).toLocalDate().plusDays(1).atStartOfDay())
+
+        /** The instant a widget must draw again: the next prayer moment or the next midnight, whichever is first. */
+        fun refreshAt(model: WidgetModel, now: Instant): Instant = minOf(model.changesAt, nextMidnight(now))
 
         fun build(instant: Instant, latitude: Double, longitude: Double, makruhMinutes: Int): WidgetModel {
             val today = EgyptClock.localDateTime(instant).toLocalDate()
