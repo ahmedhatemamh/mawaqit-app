@@ -100,9 +100,9 @@ fun MawaqitRoot(store: SettingsStore, hijriStore: HijriStore) {
     val nowBySecond by rememberNowBySecond()
     // Read again whenever a sync changes state, so a new official month (or a failed try) reaches the screens without a restart.
     // The values stay as they were while the new ones load, so the screens do not blink.
-    val context = LocalContext.current.applicationContext
+    val appContext = LocalContext.current.applicationContext
     var syncTick by remember { mutableIntStateOf(0) }
-    LaunchedEffect(context) { HijriSyncWorker.syncChanges(context).collect { syncTick++ } }
+    LaunchedEffect(appContext) { HijriSyncWorker.syncChanges(appContext).collect { syncTick++ } }
     val calendar by produceState<HijriCalendar?>(null, syncTick) {
         value = withContext(Dispatchers.IO) { HijriCalendar(hijriStore.loadMonths()) }
     }
