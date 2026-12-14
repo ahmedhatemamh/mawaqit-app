@@ -11,7 +11,7 @@ import work.ahmedhatem.mawaqit.engine.PrayerCalculator
 enum class WidgetSlot(val arabicName: String) {
     FAJR(Prayer.FAJR.arabicName),
     SUNRISE(Prayer.SUNRISE.arabicName),
-    MAKRUH("الكراهة"),
+    MAKRUH("النهي عن الصلاة"),
     DHUHR(Prayer.DHUHR.arabicName),
     ASR(Prayer.ASR.arabicName),
     MAGHRIB(Prayer.MAGHRIB.arabicName),
