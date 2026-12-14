@@ -44,6 +44,16 @@ import work.ahmedhatem.mawaqit.engine.alerts.PrayerAlert
 import work.ahmedhatem.mawaqit.engine.alerts.PrayerAlertSettings
 import work.ahmedhatem.mawaqit.settings.SaveResult
 
+/**
+ * The message under the title after a save: a failed save shows the failure; a saved one clears an old failure message
+ * (the retry worked) and keeps any other message, such as a permission one that is still needed.
+ */
+internal fun alertsMessageAfterSave(result: SaveResult, current: Int?): Int? = when {
+    result != SaveResult.SAVED -> R.string.alerts_save_failed
+    current == R.string.alerts_save_failed -> null
+    else -> current
+}
+
 private fun notificationsAllowed(context: Context): Boolean =
     Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -61,8 +71,21 @@ fun AlertsScreen(store: AlertStore, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val decoded by store.rules.collectAsState(initial = null)
     var message by remember { mutableStateOf<Int?>(null) }
+
+    /** Explain the exact-alarm need and open the system page where it is granted (only when it is not granted yet). */
+    fun askForExactAlarmIfNeeded() {
+        if (exactAlarmAllowed(context)) return
+        message = R.string.alerts_exact_needed
+        context.startActivity(
+            Intent(AndroidSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         message = if (granted) null else R.string.alerts_notifications_denied
+        // The notification permission came first; the exact-alarm one is still asked for after it is granted.
+        if (granted) askForExactAlarmIfNeeded()
     }
 
     val current: DecodedRules = decoded ?: return
@@ -71,7 +94,7 @@ fun AlertsScreen(store: AlertStore, modifier: Modifier = Modifier) {
     fun save(change: PrayerAlertSettings) {
         scope.launch {
             val result = store.save(change.mergeInto(current.rules))
-            message = if (result == SaveResult.SAVED) message else R.string.alerts_save_failed
+            message = alertsMessageAfterSave(result, message)
         }
     }
 
@@ -79,12 +102,8 @@ fun AlertsScreen(store: AlertStore, modifier: Modifier = Modifier) {
         save(settings.with(prayer, alert.copy(enabled = true)))
         if (!notificationsAllowed(context)) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else if (!exactAlarmAllowed(context)) {
-            message = R.string.alerts_exact_needed
-            context.startActivity(
-                Intent(AndroidSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
+        } else {
+            askForExactAlarmIfNeeded()
         }
     }
 
