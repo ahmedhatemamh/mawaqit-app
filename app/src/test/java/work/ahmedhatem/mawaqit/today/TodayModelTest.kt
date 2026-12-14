@@ -24,10 +24,10 @@ class TodayModelTest {
     @Test
     fun middayShowsSixTimesWithTheNextHighlighted() {
         val m = build(LocalDateTime.of(2026, 11, 25, 12, 30))
-        assertEquals(6, m.rows.size)
-        assertEquals(Prayer.entries, m.rows.map { it.prayer })
-        assertEquals(listOf(Prayer.ASR), m.rows.filter { it.isNext }.map { it.prayer })
-        assertEquals(m.next!!.prayer, Prayer.ASR)
+        assertEquals(7, m.rows.size)
+        assertEquals(DaySlot.entries, m.rows.map { it.slot })
+        assertEquals(listOf(DaySlot.ASR), m.rows.filter { it.isNext }.map { it.slot })
+        assertEquals(DaySlot.ASR, m.next!!.slot)
         assertEquals(m.rows.map { it.minute }.sorted(), m.rows.map { it.minute })
         assertEquals("القاهرة", m.placeLabel)
         assertTrue(m.dstConfirmed)
@@ -37,8 +37,31 @@ class TodayModelTest {
     fun afterIshaNothingIsHighlightedAndTheNextIsTomorrowsFajr() {
         val m = build(LocalDateTime.of(2026, 11, 25, 23, 0))
         assertTrue(m.rows.none { it.isNext })
-        assertEquals(Prayer.FAJR, m.next!!.prayer)
+        assertEquals(DaySlot.FAJR, m.next!!.slot)
         assertEquals(LocalDate.of(2026, 11, 26), m.next!!.date)
+    }
+
+    @Test
+    fun afterFajrTheNextIsMakruhThenAfterItTheMorningAndDuhaRow() {
+        val times = PrayerCalculator.timesFor(LocalDate.of(2026, 11, 25), CityFinder.DEFAULT)
+        val sunrise = times[Prayer.SUNRISE]
+        fun at(minute: Int) = build(LocalDateTime.of(2026, 11, 25, minute / 60, minute % 60, 30))
+        // from Fajr until sunrise: the next row is the makruh row
+        for (minute in listOf(times[Prayer.FAJR] + 1, sunrise - 1)) {
+            val m = at(minute)
+            assertEquals("minute $minute", DaySlot.MAKRUH, m.next!!.slot)
+            assertEquals(listOf(DaySlot.MAKRUH), m.rows.filter { it.isNext }.map { it.slot })
+            assertEquals(DaySlot.MAKRUH, m.remaining!!.first)
+            assertEquals(m.next!!.minutesUntil, m.remaining!!.second)
+        }
+        // while the makruh period runs: the next row is "الصبح والضحى"
+        for (minute in listOf(sunrise, sunrise + 1)) {
+            val m = at(minute)
+            assertEquals("minute $minute", DaySlot.DUHA, m.next!!.slot)
+            assertEquals(DaySlot.DUHA, m.remaining!!.first)
+        }
+        // then Dhuhr
+        assertEquals(DaySlot.DHUHR, at(sunrise + Settings().makruhMinutes + 5).next!!.slot)
     }
 
     @Test
@@ -97,7 +120,7 @@ class TodayModelTest {
         val after = build(LocalDateTime.of(2026, 11, 26, 0, 0, 0))
         assertEquals(LocalDate.of(2026, 11, 25), before.date)
         assertEquals(LocalDate.of(2026, 11, 26), after.date)
-        assertEquals(Prayer.FAJR, after.next!!.prayer)
+        assertEquals(DaySlot.FAJR, after.next!!.slot)
         assertTrue(after.rows.first().isNext)
     }
 
@@ -116,7 +139,7 @@ class TodayModelTest {
         val m = TodayModel.forDate(LocalDate.of(2025, 3, 1), settings, calendar)
         assertNull(m.next)
         assertTrue(m.rows.none { it.isNext })
-        assertEquals(6, m.rows.size)
+        assertEquals(7, m.rows.size)
         assertEquals(1, m.hijri.day)
         assertEquals(9, m.hijri.month)
         assertEquals(1446, m.hijri.year)
@@ -130,8 +153,17 @@ class TodayModelTest {
             val before = Instant.parse(text)
             val n = TodayModel.build(before, settings, calendar).next!!
             val target = work.ahmedhatem.mawaqit.engine.EgyptClock.toInstant(n.date.atStartOfDay().plusMinutes(n.minute.toLong()))
-            assertEquals(Prayer.FAJR, n.prayer)
+            assertEquals(DaySlot.FAJR, n.slot)
             assertEquals(text, java.time.Duration.between(before, target).seconds, n.secondsUntil.toLong())
         }
+    }
+
+    @Test
+    fun liveDayMarksTheCurrentRowWithItsStrength() {
+        val m = build(LocalDateTime.of(2026, 11, 25, 12, 30))
+        val current = m.rows.single { it.isCurrent }
+        assertEquals(DaySlot.DHUHR, current.slot)
+        assertTrue(current.intensity > 0f && current.intensity < 1f)
+        assertEquals(1f, m.rows.sumOf { it.intensity.toDouble() }.toFloat(), 0.001f)
     }
 }

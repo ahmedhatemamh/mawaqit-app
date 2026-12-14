@@ -8,9 +8,14 @@
     <string name="tab_settings">الإعدادات</string>
 
     <string name="uncertain_hijri">(تقديري)</string>
+    <string name="hijri_either">%1$s أو %2$s</string>
+    <string name="hijri_pending">بانتظار إعلان دار الإفتاء</string>
     <string name="next_label">القادم</string>
+    <string name="remaining_until">فاضل %1$s على %2$s</string>
     <string name="in_time">بعد %1$s</string>
-    <string name="makruh_until">وقت الكراهة حتى %1$s</string>
+    <string name="makruh_from">وقت النهي عن الصلاة من</string>
+    <string name="makruh_sunrise">الشروق</string>
+    <string name="makruh_to">وحتى</string>
     <string name="dst_unconfirmed">غير مؤكد: قاعدة التوقيت الصيفي لهذه السنة لم تُعلن بعد</string>
     <string name="data_age">آخر تحديث للتاريخ الهجري منذ %1$d يومًا</string>
     <string name="place_line">المدينة: %1$s</string>
@@ -27,6 +32,11 @@
     <string name="settings_add_tall_widget">أضف الويدجت الطولي</string>
     <string name="settings_widget_unsupported">الشاشة الرئيسية عندك مابتقبلش إضافة ويدجت من التطبيق. اضغط مطولًا على الشاشة الرئيسية واختر الويدجتات.</string>
     <string name="settings_widget_refused">النظام رفض الطلب. اضغط مطولًا على الشاشة الرئيسية واختر الويدجتات.</string>
+    <string name="settings_about">عن التطبيق</string>
+    <string name="about_version">الإصدار: %1$s</string>
+    <string name="about_hijri_updated">آخر تحديث للتاريخ الهجري: %1$s</string>
+    <string name="about_hijri_never">التاريخ الهجري لم يُحدَّث بعد (البيانات المدمجة في التطبيق)</string>
+    <string name="about_hijri_last_month">آخر شهر هجري في البيانات: %1$s</string>
     <string name="city_picker_title">اختر مدينتك</string>
     <string name="city_picker_search">ابحث عن مدينة</string>
     <string name="city_picker_empty">لا توجد مدينة بهذا الاسم</string>

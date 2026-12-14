@@ -14,6 +14,9 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        // The commit this build was made from: GitHub Actions sets GITHUB_SHA by itself, a local build says "dev" (DEC-122).
+        val commit = System.getenv("GITHUB_SHA")?.takeIf { Regex("[0-9a-f]{7,40}").matches(it) }?.take(7) ?: "dev"
+        buildConfigField("String", "COMMIT", "\"$commit\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -30,6 +33,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     lint {
