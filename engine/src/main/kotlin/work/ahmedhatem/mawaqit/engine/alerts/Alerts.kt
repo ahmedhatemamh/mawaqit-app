@@ -6,7 +6,7 @@ import java.time.LocalDate
 enum class AlertTarget(val arabicName: String) {
     FAJR("الفجر"),
     SUNRISE("الشروق"),
-    MAKRUH_END("نهاية وقت الكراهة"),
+    MAKRUH_END("نهاية وقت النهي عن الصلاة"),
     DHUHR("الظهر"),
     ASR("العصر"),
     MAGHRIB("المغرب"),
