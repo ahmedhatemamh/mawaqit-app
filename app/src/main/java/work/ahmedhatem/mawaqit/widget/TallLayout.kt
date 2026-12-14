@@ -17,7 +17,7 @@ private const val PADDING_DP = 16f
 /** Widget padding plus the padding of the date row itself, on both sides (8 + 8 dp each). */
 private const val DATE_SIDE_PADDING_DP = 32f
 /** A safe average width of one Arabic character, as a share of the text size (a little wide on purpose). */
-private const val CHAR_WIDTH_EM = 0.52f
+internal const val CHAR_WIDTH_EM = 0.52f
 private const val MIN_LINES = 3
 private const val MAX_LINES = 1 + WidgetModel.FOLLOWING
 private const val SIZE_STEP_SP = 0.25f
