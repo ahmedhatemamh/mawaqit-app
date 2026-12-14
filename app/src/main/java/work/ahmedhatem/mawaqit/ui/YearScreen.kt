@@ -37,6 +37,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import work.ahmedhatem.mawaqit.R
 import work.ahmedhatem.mawaqit.engine.HijriCalendar
+import work.ahmedhatem.mawaqit.engine.HijriDate
 import work.ahmedhatem.mawaqit.engine.Prayer
 import work.ahmedhatem.mawaqit.settings.Place
 import work.ahmedhatem.mawaqit.year.DayRow
@@ -55,6 +56,8 @@ fun YearScreen(
     /** Opens the date search (it lives in this tab since the decision of 2026-11-30). */
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The 1st of the next month when today may be either the 30th or that 1st (decision 122); null otherwise. */
+    todayOtherHijri: HijriDate? = null,
 ) {
     val month = YearModel.clamp(YearMonth.of(Math.floorDiv(monthIndex, 12), Math.floorMod(monthIndex, 12) + 1))
     fun go(delta: Int) {
@@ -111,7 +114,7 @@ fun YearScreen(
                 initialFirstVisibleItemIndex = if (YearMonth.from(today) == month) today.dayOfMonth - 1 else 0,
             )
             LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("year_list")) {
-                items(table.rows, key = { it.date.toEpochDay() }) { row -> DayCard(row, isToday = row.date == today) }
+                items(table.rows, key = { it.date.toEpochDay() }) { row -> DayCard(row, isToday = row.date == today, otherHijri = if (row.date == today) todayOtherHijri else null) }
             }
         }
     }
@@ -125,7 +128,7 @@ private fun hijriRange(table: MonthTable): String {
 }
 
 @Composable
-private fun DayCard(row: DayRow, isToday: Boolean) {
+private fun DayCard(row: DayRow, isToday: Boolean, otherHijri: HijriDate?) {
     val friday = row.date.dayOfWeek == DayOfWeek.FRIDAY
     val container = when {
         isToday -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)
@@ -141,7 +144,9 @@ private fun DayCard(row: DayRow, isToday: Boolean) {
                     fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium,
                 )
                 Text(
-                    text = ArabicFormat.hijri(row.hijri) + if (row.hijri.certain) "" else " ${stringResource(R.string.uncertain_hijri)}",
+                    text = if (otherHijri != null) {
+                        "${stringResource(R.string.hijri_either, ArabicFormat.hijri(row.hijri), ArabicFormat.hijri(otherHijri))} (${stringResource(R.string.hijri_pending)})"
+                    } else ArabicFormat.hijri(row.hijri) + if (row.hijri.certain) "" else " ${stringResource(R.string.uncertain_hijri)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (row.hijri.certain) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.testTag("hijri_${row.date.toEpochDay()}"),
