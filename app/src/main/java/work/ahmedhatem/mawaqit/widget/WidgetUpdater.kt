@@ -100,6 +100,15 @@ object WidgetUpdater {
     fun nextMinuteStart(now: Instant): Instant = Instant.ofEpochMilli((now.toEpochMilli() / 60_000 + 1) * 60_000)
 
     /**
+     * The moment of the next redraw: the model's refresh (a prayer moment or Cairo midnight, whichever is first), or the
+     * next minute while a small widget is on a home screen, if that comes first.
+     */
+    fun nextRefresh(model: WidgetModel, now: Instant, small: Boolean): Instant {
+        val refresh = WidgetModel.refreshAt(model, now)
+        return if (small) minOf(refresh, nextMinuteStart(now)) else refresh
+    }
+
+    /**
      * One alarm for the next redraw: the moment the lists move on, or the next minute while a small widget is on a
      * home screen (it shows minutes left). No alarm at all while no widget is on a home screen.
      */
@@ -115,7 +124,7 @@ object WidgetUpdater {
         }
         val settings = settingsStore(context).settings.first()
         val model = WidgetModel.build(Instant.now(), settings.place.latitude, settings.place.longitude, settings.makruhMinutes)
-        val at = (if (small) minOf(model.changesAt, nextMinuteStart(Instant.now())) else model.changesAt).toEpochMilli()
+        val at = nextRefresh(model, Instant.now(), small).toEpochMilli()
         val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
         if (exact) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
         else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)

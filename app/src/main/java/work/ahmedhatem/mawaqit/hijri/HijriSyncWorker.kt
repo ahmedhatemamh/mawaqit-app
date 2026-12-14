@@ -40,7 +40,16 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : Worker(conte
             return Result.success()
         }
         // A failed hourly try is not retried by backoff: the next hour looks again, like the app-open work.
-        return resultOf(HijriSync(store, HijriFetcher()).run(now), runAttemptCount, fromAppOpen || hourly)
+        val outcome = HijriSync(store, HijriFetcher()).run(now)
+        // New month data may change today's date: draw the widgets again (decision 124).
+        if (outcome == SyncOutcome.Updated) {
+            try {
+                kotlinx.coroutines.runBlocking { work.ahmedhatem.mawaqit.widget.WidgetUpdater.refresh(applicationContext) }
+            } catch (e: Exception) {
+                android.util.Log.e("HijriSyncWorker", "Could not refresh the widgets after a sync", e)
+            }
+        }
+        return resultOf(outcome, runAttemptCount, fromAppOpen || hourly)
     }
 
     companion object {
