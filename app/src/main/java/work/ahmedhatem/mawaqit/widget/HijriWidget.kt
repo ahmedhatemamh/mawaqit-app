@@ -43,7 +43,9 @@ class HijriWidget : GlanceAppWidget() {
             val tick = currentState<Preferences>()[WidgetUpdater.TICK]
             val texts = remember(tick) {
                 val now = Instant.now()
-                val hijri = runCatching { WidgetModel.hijriText(HijriCalendar(hijriStore.loadMonths()), now, estimated) }.getOrNull()
+                val hijri = runCatching { WidgetModel.hijriText(HijriCalendar(hijriStore.loadMonths()), now, estimated) }
+                    .onFailure { android.util.Log.e("HijriWidget", "Could not build the Hijri date", it) }
+                    .getOrNull()
                 hijri to WidgetModel.gregorianText(now)
             }
             GlanceTheme { HijriContent(context, texts.first, texts.second) }
