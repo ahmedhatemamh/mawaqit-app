@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import work.ahmedhatem.mawaqit.R
+import work.ahmedhatem.mawaqit.engine.HijriDate
 import work.ahmedhatem.mawaqit.today.DaySlot
 import work.ahmedhatem.mawaqit.today.TodayModel
 
@@ -31,6 +32,8 @@ import work.ahmedhatem.mawaqit.today.TodayModel
 fun TodayScreen(
     model: TodayModel,
     dataAgeDays: Int?,
+    /** The 1st of the next month when today may be either the 30th or that 1st (decision 122); null otherwise. */
+    otherHijri: HijriDate? = null,
     /** Set when a chosen day (not the live one) is shown: the button that goes back to today. */
     onBackToToday: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -44,7 +47,7 @@ fun TodayScreen(
         if (onBackToToday != null) {
             Button(onClick = onBackToToday, modifier = Modifier.testTag("back_to_today")) { Text(stringResource(R.string.search_today)) }
         }
-        DateBlock(model)
+        DateBlock(model, otherHijri)
         model.next?.let { NextBlock(model, it) }
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))) {
             Column(Modifier.padding(vertical = 4.dp)) {
@@ -85,14 +88,26 @@ fun TodayScreen(
 }
 
 @Composable
-private fun DateBlock(model: TodayModel) {
+private fun DateBlock(model: TodayModel, otherHijri: HijriDate?) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
             text = "${ArabicFormat.weekday(model.date)}، ${ArabicFormat.gregorian(model.date)}",
             style = MaterialTheme.typography.headlineLarge,
             modifier = Modifier.testTag("gregorian"),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (otherHijri != null) {
+            Text(
+                text = stringResource(R.string.hijri_either, ArabicFormat.hijri(model.hijri), ArabicFormat.hijri(otherHijri)),
+                style = MaterialTheme.typography.headlineLarge,
+                modifier = Modifier.testTag("hijri"),
+            )
+            Text(
+                text = stringResource(R.string.hijri_pending),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.testTag("hijri_pending"),
+            )
+        } else Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = ArabicFormat.hijri(model.hijri),
                 style = MaterialTheme.typography.headlineLarge,

@@ -13,6 +13,9 @@ import androidx.work.Worker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import java.io.File
+import java.time.Instant
+import work.ahmedhatem.mawaqit.engine.EgyptClock
+import work.ahmedhatem.mawaqit.engine.HijriCalendar
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -25,7 +28,9 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : Worker(conte
         val now = System.currentTimeMillis()
         // Work started when the app was opened checks here (off the main thread) whether a sync is due at all.
         val fromAppOpen = inputData.getBoolean(ONLY_IF_STALE, false)
-        if (shouldSkip(fromAppOpen, store.state(), now)) return Result.success()
+        if (shouldSkip(fromAppOpen, store.state(), now, critical = fromAppOpen && isCriticalToday(store, now))) {
+            return Result.success()
+        }
         return resultOf(HijriSync(store, HijriFetcher()).run(now), runAttemptCount, fromAppOpen)
     }
 
@@ -37,9 +42,18 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : Worker(conte
 
         fun store(context: Context) = HijriStore(File(context.filesDir, "hijri"))
 
-        /** Work queued by an app start skips when the last attempt (any outcome) is less than a day old. */
-        internal fun shouldSkip(fromAppOpen: Boolean, state: HijriSyncState, nowMillis: Long): Boolean =
-            fromAppOpen && !HijriSync.isStale(state, nowMillis)
+        /**
+         * Work queued by an app start skips when the last attempt (any outcome) is less than a day old, or less than an
+         * hour old on a [critical] day (see [HijriSync.isStale]).
+         */
+        internal fun shouldSkip(fromAppOpen: Boolean, state: HijriSyncState, nowMillis: Long, critical: Boolean = false): Boolean =
+            fromAppOpen && !HijriSync.isStale(state, nowMillis, critical)
+
+        /** Whether today (Cairo date) is a doubtful end of month for the data stored now. */
+        private fun isCriticalToday(store: HijriStore, nowMillis: Long): Boolean {
+            val today = EgyptClock.localDateTime(Instant.ofEpochMilli(nowMillis)).toLocalDate()
+            return HijriDoubt.isCriticalDay(HijriCalendar(store.loadMonths()), today)
+        }
 
         /**
          * A failed attempt is retried (with backoff, up to [MAX_ATTEMPTS] runs) only by the daily work. The work queued
@@ -74,7 +88,7 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : Worker(conte
                 .enqueueUniquePeriodicWork(PERIODIC_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
         }
 
-        /** When the app is opened: queue a check; the worker syncs only if the last attempt is older than a day. */
+        /** When the app is opened: queue a check; the worker syncs only if the last attempt is older than a day (an hour on a critical day). */
         fun syncIfStale(context: Context) {
             val request = OneTimeWorkRequestBuilder<HijriSyncWorker>()
                 .setInputData(workDataOf(ONLY_IF_STALE to true))
