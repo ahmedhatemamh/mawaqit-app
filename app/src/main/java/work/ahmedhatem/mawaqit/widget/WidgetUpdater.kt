@@ -35,6 +35,11 @@ class SmallWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget = SmallWidget()
 }
 
+/** The system asks the Hijri-date widget to draw; its alarm is set from its own drawing and deletion, like the tall one's. */
+class HijriWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget = HijriWidget()
+}
+
 /** The alarm of a moment arrived: draw every widget again, then set the alarm of the next moment. */
 class WidgetTickReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -71,6 +76,7 @@ object WidgetUpdater {
         try {
             redraw(context, TallWidget())
             redraw(context, SmallWidget())
+            redraw(context, HijriWidget())
         } finally {
             // The alarm that called this one has fired: the next one is set even when a drawing failed.
             scheduleNext(context)
@@ -109,6 +115,13 @@ object WidgetUpdater {
     }
 
     /**
+     * The moment of the next alarm. The Hijri widget only needs midnight, so with no [model] (no tall or small widget
+     * placed) it is Cairo midnight; otherwise it is [nextRefresh].
+     */
+    fun nextAlarm(model: WidgetModel?, now: Instant, small: Boolean): Instant =
+        if (model == null) WidgetModel.nextMidnight(now) else nextRefresh(model, now, small)
+
+    /**
      * One alarm for the next redraw: the moment the lists move on, or the next minute while a small widget is on a
      * home screen (it shows minutes left). No alarm at all while no widget is on a home screen.
      */
@@ -116,15 +129,20 @@ object WidgetUpdater {
         val alarms = context.getSystemService(AlarmManager::class.java)
         val pending = pendingIntent(context)
         val manager = GlanceAppWidgetManager(context)
-        val tall = manager.getGlanceIds(TallWidget::class.java).isNotEmpty()
-        val small = manager.getGlanceIds(SmallWidget::class.java).isNotEmpty()
-        if (!tall && !small) {
+        val hasTall = manager.getGlanceIds(TallWidget::class.java).isNotEmpty()
+        val hasSmall = manager.getGlanceIds(SmallWidget::class.java).isNotEmpty()
+        val hasHijri = manager.getGlanceIds(HijriWidget::class.java).isNotEmpty()
+        if (!hasTall && !hasSmall && !hasHijri) {
             alarms.cancel(pending)
             return
         }
-        val settings = settingsStore(context).settings.first()
-        val model = WidgetModel.build(Instant.now(), settings.place.latitude, settings.place.longitude, settings.makruhMinutes)
-        val at = nextRefresh(model, Instant.now(), small).toEpochMilli()
+        val now = Instant.now()
+        // Only the tall and small widgets need the prayer moments; the Hijri one alone needs midnight.
+        val model = if (hasTall || hasSmall) {
+            val settings = settingsStore(context).settings.first()
+            WidgetModel.build(now, settings.place.latitude, settings.place.longitude, settings.makruhMinutes)
+        } else null
+        val at = nextAlarm(model, now, hasSmall).toEpochMilli()
         val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
         if (exact) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
         else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)

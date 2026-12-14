@@ -128,6 +128,12 @@ class WidgetModelTest {
     }
 
     @Test
+    fun theGregorianLineHasTheWeekdayAndTheDate() {
+        // 2026-12-14 is a Monday.
+        assertEquals("الاثنين 14 ديسمبر 2026", WidgetModel.gregorianText(at(LocalDate.of(2026, 12, 14), 12, 0)))
+    }
+
+    @Test
     fun theNextMidnightIsTheStartOfTheNextCairoDay() {
         assertEquals(at(LocalDate.of(2026, 12, 8), 0, 0), WidgetModel.nextMidnight(at(day, 23, 59)))
         assertEquals(at(LocalDate.of(2026, 12, 8), 0, 0), WidgetModel.nextMidnight(at(day, 0, 0)))
@@ -155,6 +161,15 @@ class WidgetModelTest {
         // In the last minute of the day the next whole minute is midnight itself.
         val late = at(day, 23, 59).plusSeconds(30)
         assertEquals(WidgetModel.nextMidnight(late), WidgetUpdater.nextRefresh(build(late), late, small = true))
+    }
+
+    @Test
+    fun theAlarmIsMidnightWhenOnlyTheHijriWidgetIsPlacedOtherwiseTheModelRefresh() {
+        val now = at(day, 22, 30)
+        val model = build(now)
+        assertEquals(WidgetModel.nextMidnight(now), WidgetUpdater.nextAlarm(null, now, small = false))
+        assertEquals(WidgetModel.refreshAt(model, now), WidgetUpdater.nextAlarm(model, now, small = false))
+        assertEquals(WidgetUpdater.nextMinuteStart(now), WidgetUpdater.nextAlarm(model, now, small = true))
     }
 }
 
