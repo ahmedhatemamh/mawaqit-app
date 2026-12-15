@@ -21,6 +21,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +36,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.launch
 import work.ahmedhatem.mawaqit.R
 import work.ahmedhatem.mawaqit.alerts.AlertStore
@@ -53,6 +57,13 @@ internal fun alertsMessageAfterSave(result: SaveResult, current: Int?): Int? = w
     current == R.string.alerts_save_failed -> null
     else -> current
 }
+
+/**
+ * The message after the user comes back to the screen (for example from the exact-alarm settings page): the "exact alarm
+ * needed" message goes away once access is granted; every other message, such as a failed save, stays.
+ */
+internal fun alertsMessageOnResume(current: Int?, exactAlarmGranted: Boolean): Int? =
+    if (current == R.string.alerts_exact_needed && exactAlarmGranted) null else current
 
 private fun notificationsAllowed(context: Context): Boolean =
     Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
@@ -80,6 +91,16 @@ fun AlertsScreen(store: AlertStore, modifier: Modifier = Modifier) {
             Intent(AndroidSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
+    }
+
+    // The exact-alarm page is a separate screen: re-check when the user comes back (the message may be out of date).
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) message = alertsMessageOnResume(message, exactAlarmAllowed(context))
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->

@@ -23,4 +23,18 @@ class AlertsMessageTest {
         assertEquals(R.string.alerts_notifications_denied, alertsMessageAfterSave(SaveResult.SAVED, R.string.alerts_notifications_denied))
         assertEquals(null, alertsMessageAfterSave(SaveResult.SAVED, null))
     }
+
+    @Test
+    fun comingBackWithExactAlarmGrantedClearsOnlyTheExactAlarmMessage() {
+        assertEquals(null, alertsMessageOnResume(R.string.alerts_exact_needed, true))
+        assertEquals(R.string.alerts_save_failed, alertsMessageOnResume(R.string.alerts_save_failed, true))
+        assertEquals(R.string.alerts_notifications_denied, alertsMessageOnResume(R.string.alerts_notifications_denied, true))
+    }
+
+    @Test
+    fun comingBackWithoutTheGrantKeepsEveryMessage() {
+        assertEquals(R.string.alerts_exact_needed, alertsMessageOnResume(R.string.alerts_exact_needed, false))
+        assertEquals(R.string.alerts_save_failed, alertsMessageOnResume(R.string.alerts_save_failed, false))
+        assertEquals(null, alertsMessageOnResume(null, true))
+    }
 }
