@@ -5,6 +5,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import work.ahmedhatem.mawaqit.engine.EgyptClock
@@ -23,13 +24,13 @@ class WidgetModelTest {
     private val day = LocalDate.of(2026, 12, 7)
 
     @Test
-    fun alwaysOnePreviousAndSixFollowingInTimeOrder() {
+    fun alwaysOnePreviousAndSevenFollowingInTimeOrder() {
         // Every ten minutes over three days, across midnight and the summer-time changes of other dates alike.
         var instant = at(day, 0, 0)
         val end = instant.plus(Duration.ofDays(3))
         while (instant < end) {
             val model = build(instant)
-            assertEquals(6, model.following.size)
+            assertEquals(7, model.following.size)
             val all = listOf(model.previous) + model.following
             assertTrue("in order at $instant", all.zipWithNext().all { (a, b) -> a.instant < b.instant })
             assertTrue("previous is reached at $instant", model.previous.instant <= instant)
@@ -39,7 +40,7 @@ class WidgetModelTest {
     }
 
     @Test
-    fun theSixMomentsFollowEachOtherAroundTheClock() {
+    fun theSevenRowsFollowEachOtherAroundTheClock() {
         val order = WidgetSlot.entries
         val model = build(at(day, 15, 0))
         val all = listOf(model.previous) + model.following
@@ -60,8 +61,22 @@ class WidgetModelTest {
         val model = build(at(day, 3, 0))
         assertEquals(WidgetSlot.FAJR, model.following[0].slot)
         assertEquals(WidgetSlot.MAKRUH, model.following[1].slot)
-        assertEquals(WidgetSlot.DHUHR, model.following[2].slot)
-        assertEquals(6, WidgetSlot.entries.size)
+        assertEquals(WidgetSlot.DUHA, model.following[2].slot)
+        assertEquals(WidgetSlot.DHUHR, model.following[3].slot)
+        assertEquals(7, WidgetSlot.entries.size)
+    }
+
+    @Test
+    fun theMorningRowStartsWhereTheForbiddenPeriodEndsAndRunsToDhuhr() {
+        // Decision 140: "الصبح والضحى" is the third row, as in the app; it starts when the forbidden period ends.
+        for (minutes in listOf(10, 15, 25)) {
+            val model = WidgetModel.build(at(day, 3, 0), lat, lon, minutes)
+            val forbidden = model.following.first { it.slot == WidgetSlot.MAKRUH }
+            val morning = model.following.first { it.slot == WidgetSlot.DUHA }
+            assertEquals(forbidden.untilMinute, morning.minute)
+            assertNull(morning.untilMinute)
+            assertTrue(morning.instant < model.following.first { it.slot == WidgetSlot.DHUHR }.instant)
+        }
     }
 
     @Test
@@ -177,10 +192,10 @@ class WidgetTextTest {
     }
 
     @Test
-    fun aTallerWidgetShowsMoreLinesAtTheNormalSizeUpToSeven() {
+    fun aTallerWidgetShowsMoreLinesAtTheNormalSizeUpToEight() {
         assertEquals(4, tallLayout(300f, 180f, 1f, ESTIMATED_DATE_CHARS).lines)
         assertEquals(5, tallLayout(300f, 180f, 1f, dateChars = 0).lines)
-        assertEquals(7, tallLayout(300f, 1000f, 1f, ESTIMATED_DATE_CHARS).lines)
+        assertEquals(8, tallLayout(300f, 1000f, 1f, ESTIMATED_DATE_CHARS).lines)
         assertEquals(ENTRY_SP, tallLayout(300f, 1000f, 1f, ESTIMATED_DATE_CHARS).entrySp, 0.001f)
     }
 
@@ -218,7 +233,7 @@ class WidgetTextTest {
     fun theFontScaleWrapsTheDateMoreAndWithoutADateTheLimitsHold() {
         assertTrue(tallDateLines(ESTIMATED_DATE_CHARS, DATE_SP, 2f, 200f) > tallDateLines(ESTIMATED_DATE_CHARS, DATE_SP, 1f, 200f))
         assertEquals(3, tallLayout(300f, 0f, 1f, dateChars = 0).lines)
-        assertEquals(7, tallLayout(300f, 1000f, 1f, dateChars = 0).lines)
+        assertEquals(8, tallLayout(300f, 1000f, 1f, dateChars = 0).lines)
         // A scale below 1 is not trusted to shrink a line.
         assertEquals(tallLayout(300f, 300f, 1f, ESTIMATED_DATE_CHARS), tallLayout(300f, 300f, 0.5f, ESTIMATED_DATE_CHARS))
     }
@@ -236,7 +251,7 @@ class WidgetTextTest {
                         val dateRow = layout.dateSp?.let { tallDateRowDp(chars, it, scale, width) } ?: 0f
                         val needed = 16f + dateRow + layout.lines * tallRowDp(layout.entrySp, scale)
                         assertTrue("width $width height $height scale $scale chars $chars needs $needed", needed <= height + 0.01f)
-                        assertTrue(layout.lines in 3..7)
+                        assertTrue(layout.lines in 3..8)
                         scale += 0.1f
                     }
                     height += 6f
@@ -255,9 +270,9 @@ class WidgetTextTest {
 
     @Test
     fun aMakruhRowInTheListLeavesRoomForItSoNothingOverflows() {
-        // The makruh row can be the passed row or any of the six coming ones (decision 138).
-        for (position in -1..6) {
-            val flags = List(7) { it == position }
+        // The makruh row can be the passed row or any of the seven coming ones (decisions 138 and 140).
+        for (position in -1..7) {
+            val flags = List(8) { it == position }
             for (chars in listOf(0, OFFICIAL_DATE_CHARS, ESTIMATED_DATE_CHARS)) {
                 var width = 110f
                 while (width <= 320f) {
@@ -280,7 +295,7 @@ class WidgetTextTest {
                             } else {
                                 assertTrue("one row at $width x $height scale $scale", scale > 1.5f || width < 200f || height < 240f)
                             }
-                            assertTrue(layout.lines in 1..7)
+                            assertTrue(layout.lines in 1..8)
                             // Three rows are kept from 200 x 240 dp up with a font up to 150%; below that the tall row may leave fewer.
                             if (scale <= 1.5f && width >= 200f && height >= 240f) assertTrue("only ${layout.lines} rows at $width x $height scale $scale", layout.lines >= 3)
                             scale += 0.25f

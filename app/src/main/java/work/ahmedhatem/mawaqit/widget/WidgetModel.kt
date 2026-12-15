@@ -8,12 +8,13 @@ import work.ahmedhatem.mawaqit.engine.Prayer
 import work.ahmedhatem.mawaqit.engine.PrayerCalculator
 
 /**
- * The six moments of a day a widget lists, in the app's order (decision 139): the prohibited period starts at the sunrise
- * and is one row, as on the app's home screen, so the sunrise has no row of its own.
+ * The seven rows of a day a widget lists, in the app's order (decisions 139 and 140): the prohibited period starts at the sunrise
+ * and is one row, as on the app's home screen, so the sunrise has no row of its own; "الصبح والضحى" follows it until Dhuhr.
  */
 enum class WidgetSlot(val arabicName: String) {
     FAJR(Prayer.FAJR.arabicName),
     MAKRUH("النهي عن الصلاة"),
+    DUHA("الصبح والضحى"),
     DHUHR(Prayer.DHUHR.arabicName),
     ASR(Prayer.ASR.arabicName),
     MAGHRIB(Prayer.MAGHRIB.arabicName),
@@ -29,7 +30,7 @@ data class WidgetEntry(val slot: WidgetSlot, val date: LocalDate, val minute: In
 }
 
 /**
- * What the tall widget shows (spec 8.1): the moment that just passed, then the six that follow, always in order and
+ * What the tall widget shows (spec 8.1): the row that just began, then the seven that follow, always in order and
  * moving on at each moment, across midnight too.
  */
 data class WidgetModel(val previous: WidgetEntry, val following: List<WidgetEntry>) {
@@ -37,7 +38,7 @@ data class WidgetModel(val previous: WidgetEntry, val following: List<WidgetEntr
     val changesAt: Instant get() = following.first().instant
 
     companion object {
-        const val FOLLOWING = 6
+        const val FOLLOWING = 7
 
         /** The Hijri line above the list (decision 124): the day's date, with "(تقديري)" when its month is not official. */
         fun hijriText(calendar: HijriCalendar, instant: Instant, estimatedLabel: String): String {
@@ -61,7 +62,7 @@ data class WidgetModel(val previous: WidgetEntry, val following: List<WidgetEntr
 
         fun build(instant: Instant, latitude: Double, longitude: Double, makruhMinutes: Int): WidgetModel {
             val today = EgyptClock.localDateTime(instant).toLocalDate()
-            // Yesterday, today and tomorrow are enough: the list reaches 6 moments ahead, never past the next day's end.
+            // Yesterday, today and tomorrow are enough: the list reaches 7 rows ahead, never past the next day's end.
             val all = (-1L..2L).flatMap { entriesOf(today.plusDays(it), latitude, longitude, makruhMinutes) }
                 .sortedBy { it.instant }
             // A moment counts as reached from the start of its minute, as in Schedule.next: the tables have no seconds.
@@ -74,6 +75,7 @@ data class WidgetModel(val previous: WidgetEntry, val following: List<WidgetEntr
             return listOf(
                 WidgetEntry(WidgetSlot.FAJR, date, times[Prayer.FAJR]),
                 WidgetEntry(WidgetSlot.MAKRUH, date, times[Prayer.SUNRISE], untilMinute = times[Prayer.SUNRISE] + makruhMinutes),
+                WidgetEntry(WidgetSlot.DUHA, date, times[Prayer.SUNRISE] + makruhMinutes),
                 WidgetEntry(WidgetSlot.DHUHR, date, times[Prayer.DHUHR]),
                 WidgetEntry(WidgetSlot.ASR, date, times[Prayer.ASR]),
                 WidgetEntry(WidgetSlot.MAGHRIB, date, times[Prayer.MAGHRIB]),
