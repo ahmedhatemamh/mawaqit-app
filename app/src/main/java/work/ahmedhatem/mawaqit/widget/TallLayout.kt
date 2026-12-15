@@ -72,6 +72,13 @@ private fun rowsDp(isMakruh: List<Boolean>, count: Int, sp: Float, fontScale: Fl
     isMakruh.take(count).sumOf { rowDp(it, sp, fontScale, widthDp).toDouble() }.toFloat()
 
 /**
+ * The rows a widget draws for [lines] lines of room: the passed row then the coming ones, or, when there is room for one
+ * line only, just the coming one, so the next moment stays visible (spec 8.1).
+ */
+fun visibleEntries(model: WidgetModel, lines: Int): List<WidgetEntry> =
+    if (lines <= 1) model.following.take(1) else (listOf(model.previous) + model.following).take(lines)
+
+/**
  * The text sizes and the number of prayer lines for a widget [widthDp] wide and [heightDp] high at the user's [fontScale].
  * [dateChars] is the length of the date line, or 0 when there is none. [isMakruh] says, for the passed row and then the
  * coming ones in order, which rows are the prohibited-time row (taller than the others, decision 138); rows past its end
@@ -83,11 +90,13 @@ fun tallLayout(widthDp: Float, heightDp: Float, fontScale: Float, dateChars: Int
     val rows = isMakruh + List((MAX_LINES - isMakruh.size).coerceAtLeast(0)) { false }
     fun rowsHeight(count: Int, sp: Float) = rowsDp(rows, count, sp, s, widthDp)
     // Three rows are always kept, except at the very smallest sizes when the tall prohibited-time row is one of them:
-    // there fewer rows are shown rather than a row cut off (decision 138).
+    // there fewer rows are shown rather than a row cut off (decision 138). One row is the coming one in the normal
+    // one-line form, even for the prohibited period (see [visibleEntries]), so it is as tall as any normal row.
     val floor = if (rows.take(MIN_LINES).any { it }) 1 else MIN_LINES
-    /** The most rows ([floor] to 7) that fit in [room] at [sp]; [floor] even when they do not. */
+    fun heightOf(count: Int, sp: Float) = if (count == 1) tallRowDp(sp, s) else rowsHeight(count, sp)
+    /** The most rows ([floor] to 8) that fit in [room] at [sp]; [floor] even when they do not. */
     fun fitting(room: Float, sp: Float): Int =
-        (MAX_LINES downTo floor).firstOrNull { rowsHeight(it, sp) <= room } ?: floor
+        (MAX_LINES downTo floor).firstOrNull { heightOf(it, sp) <= room } ?: floor
     if (dateChars > 0) {
         // The largest entry size (date at 14/16 of it) that holds the wrapped date and three lines.
         var entry = ENTRY_SP

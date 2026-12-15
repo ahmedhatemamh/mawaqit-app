@@ -94,18 +94,22 @@ private fun TallContent(model: WidgetModel, fontScale: Float, hijri: String?) {
                 style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = layout.dateSp.sp, fontWeight = FontWeight.Medium),
             )
         }
-        EntryLine(model.previous, current = false, dimmed = true, sp = layout.entrySp)
-        model.following.take(layout.lines - 1).forEachIndexed { index, entry -> EntryLine(entry, current = index == 0, dimmed = false, sp = layout.entrySp) }
+        // With room for one line only, the coming moment is shown instead of the passed one, and in one line (see tallLayout).
+        val single = layout.lines <= 1
+        visibleEntries(model, layout.lines).forEachIndexed { index, entry ->
+            val passed = !single && index == 0
+            EntryLine(entry, current = if (single) true else index == 1, dimmed = passed, sp = layout.entrySp, compact = single)
+        }
     }
 }
 
 @Composable
-private fun EntryLine(entry: WidgetEntry, current: Boolean, dimmed: Boolean, sp: Float) {
+private fun EntryLine(entry: WidgetEntry, current: Boolean, dimmed: Boolean, sp: Float, compact: Boolean = false) {
     val color = if (dimmed) GlanceTheme.colors.onSurfaceVariant else GlanceTheme.colors.onSurface
     val style = TextStyle(color = color, fontSize = sp.sp, fontWeight = if (current) FontWeight.Bold else FontWeight.Normal)
     val rowModifier = GlanceModifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
     val modifier = if (current) rowModifier.background(GlanceTheme.colors.secondaryContainer).cornerRadius(8.dp) else rowModifier
-    if (entry.slot == WidgetSlot.MAKRUH && entry.untilMinute != null) {
+    if (!compact && entry.slot == WidgetSlot.MAKRUH && entry.untilMinute != null) {
         MakruhLine(entry, entry.untilMinute, style, sp, modifier)
         return
     }

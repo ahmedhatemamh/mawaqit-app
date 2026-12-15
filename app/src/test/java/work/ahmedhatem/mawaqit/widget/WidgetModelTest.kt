@@ -80,6 +80,17 @@ class WidgetModelTest {
     }
 
     @Test
+    fun withRoomForOneLineTheComingRowIsShownNotThePassedOne() {
+        val model = build(at(day, 6, 0))
+        // After the Fajr and before the sunrise (6:00 in Cairo in December): the Fajr has passed, the forbidden period is the coming row.
+        assertEquals(listOf(model.following.first()), visibleEntries(model, 1))
+        assertEquals(WidgetSlot.MAKRUH, visibleEntries(model, 1).single().slot)
+        // Two lines or more keep the passed row first, then the coming ones in order.
+        assertEquals(listOf(model.previous) + model.following.take(2), visibleEntries(model, 3))
+        assertEquals(listOf(model.previous) + model.following, visibleEntries(model, 8))
+    }
+
+    @Test
     fun theForbiddenPeriodStartsAtTheSunriseAndEndsAfterTheChosenMinutes() {
         val model = build(at(day, 3, 0))
         val period = model.following.first { it.slot == WidgetSlot.MAKRUH }
@@ -302,19 +313,15 @@ class WidgetTextTest {
                         while (scale <= 2f) {
                             val layout = tallLayout(width, height, scale, chars, flags)
                             val dateRow = layout.dateSp?.let { tallDateRowDp(chars, it, scale, width) } ?: 0f
-                            val rows = flags.take(layout.lines).sumOf {
+                            // One line is the coming row in the normal one-line form, whatever kind it is (visibleEntries).
+                            val rows = if (layout.lines == 1) tallRowDp(layout.entrySp, scale).toDouble() else flags.take(layout.lines).sumOf {
                                 (if (it) tallMakruhRowDp(layout.entrySp, scale, width) else tallRowDp(layout.entrySp, scale)).toDouble()
-                            }.toFloat()
-                            val needed = 16f + dateRow + rows
-                            // Only one row left and still too tall: the smallest size with a large font, where nothing more can go.
-                            if (layout.lines > 1) {
-                                assertTrue(
-                                    "makruh at $position width $width height $height scale $scale chars $chars needs $needed",
-                                    needed <= height + 0.01f,
-                                )
-                            } else {
-                                assertTrue("one row at $width x $height scale $scale", scale > 1.5f || width < 200f || height < 240f)
                             }
+                            val needed = 16f + dateRow + rows.toFloat()
+                            assertTrue(
+                                "makruh at $position width $width height $height scale $scale chars $chars lines ${layout.lines} needs $needed",
+                                needed <= height + 0.01f,
+                            )
                             assertTrue(layout.lines in 1..8)
                             // Three rows are kept from 200 x 240 dp up with a font up to 150%; below that the tall row may leave fewer.
                             if (scale <= 1.5f && width >= 200f && height >= 240f) assertTrue("only ${layout.lines} rows at $width x $height scale $scale", layout.lines >= 3)
