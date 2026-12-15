@@ -209,8 +209,10 @@ object WindowAlertPlanner {
     private fun values(group: AlertGroup): List<Int> =
         if (group.values.size > AlertGroup.MAX_VALUES) emptyList() else group.values.filter { it >= 1 }.distinct().sorted()
 
+    // Repeating needs exactly one configured value (DEC-109): a group such as [15, 15] or [0, 15] is invalid and must
+    // not start repeating just because normalization leaves one value.
     private fun repeats(group: AlertGroup, values: List<Int>): Boolean =
-        group.repeat && values.size == 1 && group.intervalMinutes >= 1
+        group.repeat && group.values.size == 1 && values.size == 1 && group.intervalMinutes >= 1
 
     private fun afterInstants(window: PrayerWindow, group: AlertGroup, cut: Instant?): List<Instant> {
         val values = values(group)

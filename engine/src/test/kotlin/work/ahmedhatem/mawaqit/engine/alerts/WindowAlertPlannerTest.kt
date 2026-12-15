@@ -93,6 +93,16 @@ class WindowAlertPlannerTest {
         assertTrue(plan(dhuhr, after = AlertGroup(listOf(dhuhr.minutes.toInt()))).isEmpty())
     }
 
+    @Test
+    fun aRepeatingGroupWithSeveralConfiguredValuesNeverRepeatsEvenIfNormalizationLeavesOne() {
+        for (values in listOf(listOf(15, 15), listOf(0, 15))) {
+            val all = plan(dhuhr, after = AlertGroup(values, repeat = true, intervalMinutes = 15))
+            assertEquals(1, all.size)
+            val before = plan(dhuhr, before = AlertGroup(values, repeat = true, intervalMinutes = 5))
+            assertEquals(1, before.size)
+        }
+    }
+
     // ---- the "before the end" group
 
     @Test
