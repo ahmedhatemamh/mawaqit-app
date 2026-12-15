@@ -2,7 +2,7 @@
 
 Newest entry first. Add new entries at the top using Edit only.
 
-## 2026-12-15 07:49 (Cairo) - #71 اتدمج (ed54f5a): توثيق دمج #55
+## 2026-12-15 07:48 (Cairo) - #71 اتدمج (ed54f5a): توثيق دمج #55
 - أحمد أمر «ادمج #71». اتدمج على main بـmerge commit ed54f5a (آخر commit fa79c60، docs فقط). فرع #71 اتمسح وتأكدت. تعارض STATUS.md في #59 اتحل بإبقاء الطرفين (إضافات فقط).
 
 ## 2026-12-15 06:53 (Cairo) - #59: إصلاح تعليق CodeRabbit (تنبيه «قبل» عند بداية النافذة)
