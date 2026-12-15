@@ -52,4 +52,18 @@ class PrayerAlertSettingsTest {
         val rule = AlertRule("prayer-ASR-before", AlertKind.ALARM, setOf(AlertTarget.ASR), -15, enabled = false)
         assertEquals(false, PrayerAlertSettings.fromRules(listOf(rule)).of(AlertPrayer.ASR).enabled)
     }
+
+    @Test fun mergeKeepsForeignRulesAndReplacesOwn() {
+        val foreign = AlertRule("mine", AlertKind.REMINDER, setOf(AlertTarget.ASR), -5)
+        val stale = AlertRule("prayer-ASR-before", AlertKind.ALARM, setOf(AlertTarget.ASR), -60)
+        val merged = PrayerAlertSettings().with(AlertPrayer.ASR, PrayerAlert(true, 10)).mergeInto(listOf(foreign, stale))
+        assertEquals(listOf("mine", "prayer-ASR-before", "prayer-ASR-at"), merged.map { it.id })
+        assertEquals(-10, merged[1].offsetMinutes)
+    }
+
+    @Test fun switchingOffRemovesOwnRulesOnly() {
+        val foreign = AlertRule("mine", AlertKind.REMINDER, setOf(AlertTarget.ASR), -5)
+        val own = PrayerAlertSettings().with(AlertPrayer.ASR, PrayerAlert(true, 10)).toRules()
+        assertEquals(listOf("mine"), PrayerAlertSettings().mergeInto(listOf(foreign) + own).map { it.id })
+    }
 }
