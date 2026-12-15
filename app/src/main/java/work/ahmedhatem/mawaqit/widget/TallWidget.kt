@@ -39,7 +39,7 @@ import work.ahmedhatem.mawaqit.ui.ArabicFormat
 
 /** The text of a line's time: one time, or "from - to" for a period. */
 fun WidgetEntry.timeText(): String =
-    if (fromMinute == null) ArabicFormat.time(minute) else "${ArabicFormat.time(fromMinute)} - ${ArabicFormat.time(minute)}"
+    if (untilMinute == null) ArabicFormat.time(minute) else "${ArabicFormat.time(minute)} - ${ArabicFormat.time(untilMinute)}"
 
 /** W4: the moment that passed, then the next six, drawn from the clock at the time the system asks. */
 class TallWidget : GlanceAppWidget() {
@@ -105,8 +105,8 @@ private fun EntryLine(entry: WidgetEntry, current: Boolean, dimmed: Boolean, sp:
     val style = TextStyle(color = color, fontSize = sp.sp, fontWeight = if (current) FontWeight.Bold else FontWeight.Normal)
     val rowModifier = GlanceModifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
     val modifier = if (current) rowModifier.background(GlanceTheme.colors.secondaryContainer).cornerRadius(8.dp) else rowModifier
-    if (entry.slot == WidgetSlot.MAKRUH && entry.fromMinute != null) {
-        MakruhLine(entry, entry.fromMinute, style, sp, modifier)
+    if (entry.slot == WidgetSlot.MAKRUH && entry.untilMinute != null) {
+        MakruhLine(entry, entry.untilMinute, style, sp, modifier)
         return
     }
     Row(modifier = modifier, verticalAlignment = Alignment.Vertical.CenterVertically) {
@@ -121,14 +121,14 @@ private fun EntryLine(entry: WidgetEntry, current: Boolean, dimmed: Boolean, sp:
  * size, then the end. Stacked, so each part wraps by itself and [tallMakruhRowDp] can count its lines.
  */
 @Composable
-private fun MakruhLine(entry: WidgetEntry, startMinute: Int, style: TextStyle, sp: Float, modifier: GlanceModifier) {
+private fun MakruhLine(entry: WidgetEntry, endMinute: Int, style: TextStyle, sp: Float, modifier: GlanceModifier) {
     val context = LocalContext.current
     Column(modifier = modifier) {
         Text(text = entry.slot.arabicName, style = style)
         Text(
-            text = context.getString(R.string.widget_makruh_from, ArabicFormat.time(startMinute)),
+            text = context.getString(R.string.widget_makruh_from, ArabicFormat.time(entry.minute)),
             style = style.copy(fontSize = (sp * MAKRUH_SUNRISE_SCALE).sp),
         )
-        Text(text = context.getString(R.string.widget_makruh_to, ArabicFormat.time(entry.minute)), style = style)
+        Text(text = context.getString(R.string.widget_makruh_to, ArabicFormat.time(endMinute)), style = style)
     }
 }

@@ -7,10 +7,12 @@ import work.ahmedhatem.mawaqit.engine.HijriCalendar
 import work.ahmedhatem.mawaqit.engine.Prayer
 import work.ahmedhatem.mawaqit.engine.PrayerCalculator
 
-/** The seven moments of a day a widget lists: the six daily times and the end of the period when prayer is discouraged. */
+/**
+ * The six moments of a day a widget lists, in the app's order (decision 139): the prohibited period starts at the sunrise
+ * and is one row, as on the app's home screen, so the sunrise has no row of its own.
+ */
 enum class WidgetSlot(val arabicName: String) {
     FAJR(Prayer.FAJR.arabicName),
-    SUNRISE(Prayer.SUNRISE.arabicName),
     MAKRUH("النهي عن الصلاة"),
     DHUHR(Prayer.DHUHR.arabicName),
     ASR(Prayer.ASR.arabicName),
@@ -20,9 +22,9 @@ enum class WidgetSlot(val arabicName: String) {
 
 /**
  * One line of a widget: a moment of [date], [minute] minutes after midnight. A period (the forbidden one) also has
- * [fromMinute], where it starts, and the line shows it as "from ... to [minute]".
+ * [untilMinute], where it ends, and the line shows it as "from [minute] to ...".
  */
-data class WidgetEntry(val slot: WidgetSlot, val date: LocalDate, val minute: Int, val fromMinute: Int? = null) {
+data class WidgetEntry(val slot: WidgetSlot, val date: LocalDate, val minute: Int, val untilMinute: Int? = null) {
     val instant: Instant get() = EgyptClock.toInstant(date.atStartOfDay().plusMinutes(minute.toLong()))
 }
 
@@ -71,8 +73,7 @@ data class WidgetModel(val previous: WidgetEntry, val following: List<WidgetEntr
             val times = PrayerCalculator.timesFor(date, latitude, longitude)
             return listOf(
                 WidgetEntry(WidgetSlot.FAJR, date, times[Prayer.FAJR]),
-                WidgetEntry(WidgetSlot.SUNRISE, date, times[Prayer.SUNRISE]),
-                WidgetEntry(WidgetSlot.MAKRUH, date, times[Prayer.SUNRISE] + makruhMinutes, fromMinute = times[Prayer.SUNRISE]),
+                WidgetEntry(WidgetSlot.MAKRUH, date, times[Prayer.SUNRISE], untilMinute = times[Prayer.SUNRISE] + makruhMinutes),
                 WidgetEntry(WidgetSlot.DHUHR, date, times[Prayer.DHUHR]),
                 WidgetEntry(WidgetSlot.ASR, date, times[Prayer.ASR]),
                 WidgetEntry(WidgetSlot.MAGHRIB, date, times[Prayer.MAGHRIB]),

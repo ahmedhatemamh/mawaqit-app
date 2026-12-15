@@ -39,7 +39,7 @@ class WidgetModelTest {
     }
 
     @Test
-    fun theSevenMomentsFollowEachOtherAroundTheClock() {
+    fun theSixMomentsFollowEachOtherAroundTheClock() {
         val order = WidgetSlot.entries
         val model = build(at(day, 15, 0))
         val all = listOf(model.previous) + model.following
@@ -55,22 +55,23 @@ class WidgetModelTest {
     }
 
     @Test
-    fun theDhuhrIsListedAfterTheForbiddenPeriod() {
-        val model = build(at(day, 5, 0))
-        val slots = model.following.map { it.slot }
-        assertTrue(slots.indexOf(WidgetSlot.MAKRUH) < slots.indexOf(WidgetSlot.DHUHR))
-        assertTrue(slots.indexOf(WidgetSlot.SUNRISE) < slots.indexOf(WidgetSlot.MAKRUH))
+    fun theForbiddenPeriodIsTheSecondRowRightAfterTheFajrAsInTheApp() {
+        // Decision 139: the widget's second row is the app's second row; the sunrise has no row of its own.
+        val model = build(at(day, 3, 0))
+        assertEquals(WidgetSlot.FAJR, model.following[0].slot)
+        assertEquals(WidgetSlot.MAKRUH, model.following[1].slot)
+        assertEquals(WidgetSlot.DHUHR, model.following[2].slot)
+        assertEquals(6, WidgetSlot.entries.size)
     }
 
     @Test
-    fun theForbiddenPeriodEndsAtSunrisePlusTheChosenMinutes() {
-        val model = build(at(day, 5, 0))
-        val sunrise = model.following.first { it.slot == WidgetSlot.SUNRISE }
-        val end = model.following.first { it.slot == WidgetSlot.MAKRUH }
-        assertEquals(sunrise.minute + makruh, end.minute)
-        // It is shown as a period: from the sunrise to that end.
-        assertEquals(sunrise.minute, end.fromMinute)
-        assertEquals(sunrise.date, end.date)
+    fun theForbiddenPeriodStartsAtTheSunriseAndEndsAfterTheChosenMinutes() {
+        val model = build(at(day, 3, 0))
+        val period = model.following.first { it.slot == WidgetSlot.MAKRUH }
+        val sunrise = work.ahmedhatem.mawaqit.engine.PrayerCalculator.timesFor(day, lat, lon)[work.ahmedhatem.mawaqit.engine.Prayer.SUNRISE]
+        assertEquals(sunrise, period.minute)
+        assertEquals(sunrise + makruh, period.untilMinute)
+        assertEquals(day, period.date)
     }
 
     @Test
@@ -100,9 +101,10 @@ class WidgetModelTest {
 
     @Test
     fun aLongerForbiddenPeriodMovesItsEndLater() {
-        val short = WidgetModel.build(at(day, 5, 0), lat, lon, 10).following.first { it.slot == WidgetSlot.MAKRUH }
-        val long = WidgetModel.build(at(day, 5, 0), lat, lon, 25).following.first { it.slot == WidgetSlot.MAKRUH }
-        assertEquals(15, long.minute - short.minute)
+        val short = WidgetModel.build(at(day, 3, 0), lat, lon, 10).following.first { it.slot == WidgetSlot.MAKRUH }
+        val long = WidgetModel.build(at(day, 3, 0), lat, lon, 25).following.first { it.slot == WidgetSlot.MAKRUH }
+        assertEquals(15, long.untilMinute!! - short.untilMinute!!)
+        assertEquals(short.minute, long.minute)
     }
 
     // Month 7 official from 2026-12-10; month 9 official from 2027-02-08, so month 8 (from 2027-01-09) is estimated.
@@ -163,7 +165,7 @@ class WidgetTextTest {
     fun aSingleMomentShowsOneTimeAndAPeriodShowsFromAndTo() {
         val day = LocalDate.of(2026, 12, 7)
         assertEquals("4:35 م", WidgetEntry(WidgetSlot.ASR, day, 16 * 60 + 35).timeText())
-        assertEquals("6:00 ص - 6:25 ص", WidgetEntry(WidgetSlot.MAKRUH, day, 6 * 60 + 25, fromMinute = 6 * 60).timeText())
+        assertEquals("6:00 ص - 6:25 ص", WidgetEntry(WidgetSlot.MAKRUH, day, 6 * 60, untilMinute = 6 * 60 + 25).timeText())
     }
 
     @Test
