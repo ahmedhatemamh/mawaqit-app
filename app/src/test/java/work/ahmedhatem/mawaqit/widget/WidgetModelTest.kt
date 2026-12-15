@@ -50,6 +50,11 @@ class WidgetModelTest {
     }
 
     @Test
+    fun theForbiddenPeriodIsNamedAsInTheSpec() {
+        assertEquals("النهي عن الصلاة", WidgetSlot.MAKRUH.arabicName)
+    }
+
+    @Test
     fun theDhuhrIsListedAfterTheForbiddenPeriod() {
         val model = build(at(day, 5, 0))
         val slots = model.following.map { it.slot }

@@ -22,7 +22,7 @@ class AlertTextsTest {
     @Test
     fun reminderBeforeSunriseAndTheEndOfTheDiscouragedPeriodHasNoPrayerWord() {
         assertEquals("تذكير" to "الشروق بعد 5 دقائق", text(alert(AlertKind.REMINDER, AlertTarget.SUNRISE, -5)))
-        assertEquals("تذكير" to "نهاية وقت الكراهة بعد دقيقة", text(alert(AlertKind.REMINDER, AlertTarget.MAKRUH_END, -1)))
+        assertEquals("تذكير" to "نهاية وقت النهي عن الصلاة بعد دقيقة", text(alert(AlertKind.REMINDER, AlertTarget.MAKRUH_END, -1)))
     }
 
     @Test
@@ -41,7 +41,7 @@ class AlertTextsTest {
 
     @Test
     fun alarmBeforeTheEndOfTheDiscouragedPeriodAsksNothing() {
-        assertEquals("تنبيه" to "نهاية وقت الكراهة بعد 12 دقيقة", text(alert(AlertKind.ALARM, AlertTarget.MAKRUH_END, -12)))
+        assertEquals("تنبيه" to "نهاية وقت النهي عن الصلاة بعد 12 دقيقة", text(alert(AlertKind.ALARM, AlertTarget.MAKRUH_END, -12)))
     }
 
     @Test

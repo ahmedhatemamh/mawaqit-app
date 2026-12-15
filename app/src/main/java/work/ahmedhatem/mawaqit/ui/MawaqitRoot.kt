@@ -8,6 +8,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -29,12 +30,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import work.ahmedhatem.mawaqit.R
+import work.ahmedhatem.mawaqit.alerts.alertStore
 import work.ahmedhatem.mawaqit.engine.EgyptClock
 import work.ahmedhatem.mawaqit.engine.HijriCalendar
 import work.ahmedhatem.mawaqit.engine.HijriDate
@@ -50,6 +53,7 @@ import work.ahmedhatem.mawaqit.today.TodayModel
 private enum class Tab(val label: Int, val icon: ImageVector) {
     TODAY(R.string.tab_today, Icons.Filled.Home),
     YEAR(R.string.tab_year, Icons.Filled.DateRange),
+    ALERTS(R.string.tab_alerts, Icons.Filled.Notifications),
     SETTINGS(R.string.tab_settings, Icons.Filled.Settings),
 }
 
@@ -82,6 +86,7 @@ internal fun dataAgeDays(lastSuccessMillis: Long?, nowMillis: Long): Int? {
 
 @Composable
 fun MawaqitRoot(store: SettingsStore, hijriStore: HijriStore) {
+    val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
     // A day chosen by the search (as an epoch day), or null for the live day.
     var chosenDay by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -95,9 +100,9 @@ fun MawaqitRoot(store: SettingsStore, hijriStore: HijriStore) {
     val nowBySecond by rememberNowBySecond()
     // Read again whenever a sync changes state, so a new official month (or a failed try) reaches the screens without a restart.
     // The values stay as they were while the new ones load, so the screens do not blink.
-    val context = LocalContext.current.applicationContext
+    val appContext = LocalContext.current.applicationContext
     var syncTick by remember { mutableIntStateOf(0) }
-    LaunchedEffect(context) { HijriSyncWorker.syncChanges(context).collect { syncTick++ } }
+    LaunchedEffect(appContext) { HijriSyncWorker.syncChanges(appContext).collect { syncTick++ } }
     val calendar by produceState<HijriCalendar?>(null, syncTick) {
         value = withContext(Dispatchers.IO) { HijriCalendar(hijriStore.loadMonths()) }
     }
@@ -158,6 +163,7 @@ fun MawaqitRoot(store: SettingsStore, hijriStore: HijriStore) {
                 modifier = Modifier.padding(padding),
                 todayOtherHijri = otherAt(now),
             )
+            Tab.ALERTS -> AlertsScreen(remember { alertStore(context) }, scroll)
             Tab.SETTINGS -> SettingsScreen(current, store, scroll)
         }
         if (searching) {
