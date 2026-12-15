@@ -173,6 +173,26 @@ class WidgetModelTest {
         val m2 = build(noon)
         assertEquals(m2.changesAt, WidgetModel.refreshAt(m2, noon))
     }
+
+    @Test
+    fun aSmallWidgetIsDrawnAgainAtTheNextMinuteOtherwiseAtTheModelRefresh() {
+        val now = at(day, 22, 30)
+        val model = build(now)
+        assertEquals(WidgetUpdater.nextMinuteStart(now), WidgetUpdater.nextRefresh(model, now, small = true))
+        assertEquals(WidgetModel.refreshAt(model, now), WidgetUpdater.nextRefresh(model, now, small = false))
+        // In the last minute of the day the next whole minute is midnight itself.
+        val late = at(day, 23, 59).plusSeconds(30)
+        assertEquals(WidgetModel.nextMidnight(late), WidgetUpdater.nextRefresh(build(late), late, small = true))
+    }
+
+    @Test
+    fun theAlarmIsMidnightWhenOnlyTheHijriWidgetIsPlacedOtherwiseTheModelRefresh() {
+        val now = at(day, 22, 30)
+        val model = build(now)
+        assertEquals(WidgetModel.nextMidnight(now), WidgetUpdater.nextAlarm(null, now, small = false))
+        assertEquals(WidgetModel.refreshAt(model, now), WidgetUpdater.nextAlarm(model, now, small = false))
+        assertEquals(WidgetUpdater.nextMinuteStart(now), WidgetUpdater.nextAlarm(model, now, small = true))
+    }
 }
 
 class WidgetTextTest {
