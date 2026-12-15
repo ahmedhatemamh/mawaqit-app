@@ -244,6 +244,53 @@ class WidgetTextTest {
         }
     }
 
+    @Test
+    fun theProhibitedTimeRowIsTallerThanANormalRowAndGrowsWhenTheWidgetGetsNarrower() {
+        assertTrue(tallMakruhRowDp(ENTRY_SP, 1f, 300f) > tallRowDp(ENTRY_SP, 1f))
+        assertTrue(tallMakruhRowDp(ENTRY_SP, 1f, 110f) > tallMakruhRowDp(ENTRY_SP, 1f, 300f))
+        assertTrue(tallMakruhRowDp(ENTRY_SP, 2f, 200f) > tallMakruhRowDp(ENTRY_SP, 1f, 200f))
+    }
+
+    @Test
+    fun aMakruhRowInTheListLeavesRoomForItSoNothingOverflows() {
+        // The makruh row can be the passed row or any of the six coming ones (decision 138).
+        for (position in -1..6) {
+            val flags = List(7) { it == position }
+            for (chars in listOf(0, OFFICIAL_DATE_CHARS, ESTIMATED_DATE_CHARS)) {
+                var width = 110f
+                while (width <= 320f) {
+                    var height = 136f
+                    while (height <= 600f) {
+                        var scale = 1f
+                        while (scale <= 2f) {
+                            val layout = tallLayout(width, height, scale, chars, flags)
+                            val dateRow = layout.dateSp?.let { tallDateRowDp(chars, it, scale, width) } ?: 0f
+                            val rows = flags.take(layout.lines).sumOf {
+                                (if (it) tallMakruhRowDp(layout.entrySp, scale, width) else tallRowDp(layout.entrySp, scale)).toDouble()
+                            }.toFloat()
+                            val needed = 16f + dateRow + rows
+                            // Only one row left and still too tall: the smallest size with a large font, where nothing more can go.
+                            if (layout.lines > 1) {
+                                assertTrue(
+                                    "makruh at $position width $width height $height scale $scale chars $chars needs $needed",
+                                    needed <= height + 0.01f,
+                                )
+                            } else {
+                                assertTrue("one row at $width x $height scale $scale", scale > 1.5f || width < 200f || height < 240f)
+                            }
+                            assertTrue(layout.lines in 1..7)
+                            // Three rows are kept from 200 x 240 dp up with a font up to 150%; below that the tall row may leave fewer.
+                            if (scale <= 1.5f && width >= 200f && height >= 240f) assertTrue("only ${layout.lines} rows at $width x $height scale $scale", layout.lines >= 3)
+                            scale += 0.25f
+                        }
+                        height += 12f
+                    }
+                    width += 10f
+                }
+            }
+        }
+    }
+
     private companion object {
         /** "10 جمادى الآخرة 1448" and the same with " (تقديري)". */
         const val OFFICIAL_DATE_CHARS = 20

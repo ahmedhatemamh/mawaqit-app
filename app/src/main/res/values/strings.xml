@@ -23,6 +23,8 @@
     <string name="makruh_from">وقت النهي عن الصلاة من</string>
     <string name="makruh_sunrise">الشروق</string>
     <string name="makruh_to">وحتى</string>
+    <string name="widget_makruh_from">من الشروق %1$s</string>
+    <string name="widget_makruh_to">وحتى %1$s</string>
     <string name="dst_unconfirmed">غير مؤكد: قاعدة التوقيت الصيفي لهذه السنة لم تُعلن بعد</string>
     <string name="data_age">آخر تحديث للتاريخ الهجري منذ %1$d يومًا</string>
     <string name="place_line">المدينة: %1$s</string>
