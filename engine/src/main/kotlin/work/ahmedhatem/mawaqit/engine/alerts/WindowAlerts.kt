@@ -225,7 +225,7 @@ object WindowAlertPlanner {
     private fun beforeInstants(window: PrayerWindow, group: AlertGroup): List<Instant> {
         val values = values(group)
         if (values.isEmpty()) return emptyList()
-        val firsts = values.map { window.end.minusSeconds(it * 60L) }.sorted().filter { it >= window.start }
+        val firsts = values.map { window.end.minusSeconds(it * 60L) }.sorted().filter { it > window.start }
         if (firsts.isEmpty() || !repeats(group, values)) return firsts
         val step = group.intervalMinutes * 60L
         return generateSequence(firsts[0]) { it.plusSeconds(step) }.takeWhile { it < window.end }.toList()

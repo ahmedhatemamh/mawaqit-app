@@ -120,6 +120,14 @@ class WindowAlertPlannerTest {
         assertTrue(plan(dhuhr, before = AlertGroup(listOf(dhuhr.minutes.toInt() + 1))).isEmpty())
     }
 
+    @Test
+    fun aBeforeValueEqualToTheWindowIsDroppedButOneMinuteShorterIsKept() {
+        val whole = dhuhr.minutes.toInt()
+        assertTrue(plan(dhuhr, before = AlertGroup(listOf(whole))).isEmpty())
+        assertTrue(plan(dhuhr, before = AlertGroup(listOf(whole), repeat = true, intervalMinutes = 10)).isEmpty())
+        assertEquals(listOf(whole - 1), plan(dhuhr, before = AlertGroup(listOf(whole - 1))).map { it.remainingMinutes })
+    }
+
     // ---- both groups together
 
     @Test
