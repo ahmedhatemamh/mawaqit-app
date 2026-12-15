@@ -44,8 +44,12 @@ data class PrayerAlertSettings(val byPrayer: Map<AlertPrayer, PrayerAlert> = emp
         }
     }
 
+    /** [existing] with the screen's own rules (ids made by [isOwnId]) replaced by [toRules]; rules made any other way stay. */
+    fun mergeInto(existing: List<AlertRule>): List<AlertRule> = existing.filterNot { isOwnId(it.id) } + toRules()
+
     companion object {
         const val SUNRISE_ID = "prayer-FAJR-sunrise"
+        fun isOwnId(id: String): Boolean = id == SUNRISE_ID || AlertPrayer.entries.any { id == beforeId(it) || id == atId(it) }
         fun beforeId(prayer: AlertPrayer) = "prayer-${prayer.name}-before"
         fun atId(prayer: AlertPrayer) = "prayer-${prayer.name}-at"
 
