@@ -24,6 +24,7 @@ import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
+import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
@@ -38,7 +39,7 @@ import work.ahmedhatem.mawaqit.ui.ArabicFormat
 
 /** The text of a line's time: one time, or "from - to" for a period. */
 fun WidgetEntry.timeText(): String =
-    if (fromMinute == null) ArabicFormat.time(minute) else "${ArabicFormat.time(fromMinute)} - ${ArabicFormat.time(minute)}"
+    if (untilMinute == null) ArabicFormat.time(minute) else "${ArabicFormat.time(minute)} - ${ArabicFormat.time(untilMinute)}"
 
 /** W4: the moment that passed, then the next six, drawn from the clock at the time the system asks. */
 class TallWidget : GlanceAppWidget() {
@@ -80,7 +81,8 @@ class TallWidget : GlanceAppWidget() {
 private fun TallContent(model: WidgetModel, fontScale: Float, hijri: String?) {
     // The text is sized to the width and height (decisions 134, 135): shrink before anything is cut off; the date line goes only as a last resort.
     val size = LocalSize.current
-    val layout = tallLayout(size.width.value, size.height.value, fontScale, dateChars = hijri?.length ?: 0)
+    val isMakruh = (listOf(model.previous) + model.following).map { it.slot == WidgetSlot.MAKRUH }
+    val layout = tallLayout(size.width.value, size.height.value, fontScale, dateChars = hijri?.length ?: 0, isMakruh = isMakruh)
     Column(
         modifier = GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(16.dp).padding(8.dp),
         verticalAlignment = Alignment.Vertical.CenterVertically,
@@ -92,22 +94,45 @@ private fun TallContent(model: WidgetModel, fontScale: Float, hijri: String?) {
                 style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = layout.dateSp.sp, fontWeight = FontWeight.Medium),
             )
         }
-        EntryLine(model.previous, current = false, dimmed = true, sp = layout.entrySp)
-        model.following.take(layout.lines - 1).forEachIndexed { index, entry -> EntryLine(entry, current = index == 0, dimmed = false, sp = layout.entrySp) }
+        // With room for one line only, the coming moment is shown instead of the passed one, and in one line (see tallLayout).
+        val single = layout.lines <= 1
+        visibleEntries(model, layout.lines).forEachIndexed { index, entry ->
+            val passed = !single && index == 0
+            EntryLine(entry, current = if (single) true else index == 1, dimmed = passed, sp = layout.entrySp, compact = single)
+        }
     }
 }
 
 @Composable
-private fun EntryLine(entry: WidgetEntry, current: Boolean, dimmed: Boolean, sp: Float) {
+private fun EntryLine(entry: WidgetEntry, current: Boolean, dimmed: Boolean, sp: Float, compact: Boolean = false) {
     val color = if (dimmed) GlanceTheme.colors.onSurfaceVariant else GlanceTheme.colors.onSurface
     val style = TextStyle(color = color, fontSize = sp.sp, fontWeight = if (current) FontWeight.Bold else FontWeight.Normal)
     val rowModifier = GlanceModifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
-    Row(
-        modifier = if (current) rowModifier.background(GlanceTheme.colors.secondaryContainer).cornerRadius(8.dp) else rowModifier,
-        verticalAlignment = Alignment.Vertical.CenterVertically,
-    ) {
+    val modifier = if (current) rowModifier.background(GlanceTheme.colors.secondaryContainer).cornerRadius(8.dp) else rowModifier
+    if (!compact && entry.slot == WidgetSlot.MAKRUH && entry.untilMinute != null) {
+        MakruhLine(entry, entry.untilMinute, style, sp, modifier)
+        return
+    }
+    Row(modifier = modifier, verticalAlignment = Alignment.Vertical.CenterVertically) {
         Text(text = entry.slot.arabicName, style = style)
         Spacer(GlanceModifier.defaultWeight())
         Text(text = entry.timeText(), style = style)
+    }
+}
+
+/**
+ * The prohibited-time row as in the app (decisions 80, 81 and 138): the title, then the sunrise with its time in a bigger
+ * size, then the end. Stacked, so each part wraps by itself and [tallMakruhRowDp] can count its lines.
+ */
+@Composable
+private fun MakruhLine(entry: WidgetEntry, endMinute: Int, style: TextStyle, sp: Float, modifier: GlanceModifier) {
+    val context = LocalContext.current
+    Column(modifier = modifier) {
+        Text(text = entry.slot.arabicName, style = style)
+        Text(
+            text = context.getString(R.string.widget_makruh_from, ArabicFormat.time(entry.minute)),
+            style = style.copy(fontSize = (sp * MAKRUH_SUNRISE_SCALE).sp),
+        )
+        Text(text = context.getString(R.string.widget_makruh_to, ArabicFormat.time(endMinute)), style = style)
     }
 }
