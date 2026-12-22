@@ -1,0 +1,4 @@
+- Did: fixed one CodeRabbit Minor comment on PR 74 (review of 4388a66): the lessons-learned rule now keeps the CLAUDE.md exception that a decision reported elsewhere, without Ahmed's exact words, is recorded only with [لم يتأكد].
+- Why: the earlier wording let an agent use [استنتاج] for that case, which contradicts CLAUDE.md and AGENTS.md; the comment was valid.
+- Decided by Ahmed: nothing new; I checked the comment against the CLAUDE.md decision-log rules.
+- Still open: next CodeRabbit review slot is 21:18 Cairo; then thread check, decision card and Ahmed's explicit merge order for PR 74; docs PR for DEC-138/139/140 status; branch deletion of PR 72 by Ahmed.
