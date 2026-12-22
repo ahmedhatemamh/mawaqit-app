@@ -1,0 +1,4 @@
+- Did: added a "Work log (log/)" section to CLAUDE.md, created AGENTS.md as an identical copy, created the log/ folder and this first entry.
+- Why: Ahmed ordered a per-task log (4 lines, never edit old files, read the last 3 before starting) and an AGENTS.md kept identical to CLAUDE.md.
+- Decided by Ahmed: the log rule lines (copied exactly) and that AGENTS.md mirrors CLAUDE.md and is updated together with it (DEC-141). The extra sync line in both files is my wording of that order.
+- Still open: PR not merged yet (guard file CLAUDE.md changed, needs Ahmed's "ادمج"); #72 still waits for his merge order.

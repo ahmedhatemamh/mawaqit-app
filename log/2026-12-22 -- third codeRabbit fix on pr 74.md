@@ -1,0 +1,4 @@
+- Did: fixed one CodeRabbit Minor comment on PR 74 (review of 125f274): the lessons-learned rule now picks the provenance label by evidence, [استنتاج] for inferences and [لم يتأكد] when no decisive source exists.
+- Why: labeling every missing field as an inference could misstate where a decision line came from; the comment was valid.
+- Decided by Ahmed: nothing new; I verified the comment against the file and the CLAUDE.md rule, which allows both labels.
+- Still open: next CodeRabbit review slot is 20:14 Cairo; then thread check, decision card and Ahmed's explicit merge order for PR 74; docs PR for DEC-138/139/140 status; branch deletion of PR 72 by Ahmed.
