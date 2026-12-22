@@ -1,0 +1,4 @@
+- Did: merged PR 74 (merge commit 13c83c3), marked DEC-141 as implemented, and merged main into the PR 75 branch to resolve STATUS and decisions-log conflicts (kept both sides).
+- Why: Ahmed ordered the merge of PR 74 after CodeRabbit finished with no comments; the rule says a decision is implemented only with a merged PR.
+- Decided by Ahmed: "ادمج #74" (2026-12-22).
+- Still open: PR 75 CI and Ahmed's merge order; Ahmed deletes the PR 72 and PR 74 branches; W2 waits for his start order.
