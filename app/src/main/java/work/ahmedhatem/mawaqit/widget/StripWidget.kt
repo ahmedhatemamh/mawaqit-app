@@ -81,11 +81,11 @@ private fun StripContent(model: WidgetModel, fontScale: Float, rightToLeft: Bool
     }
 }
 
-private data class Cell(val entry: WidgetEntry, val current: Boolean, val dimmed: Boolean)
+internal data class Cell(val entry: WidgetEntry, val current: Boolean, val dimmed: Boolean)
 
 /** One moment: its name above its time; the prohibited period has its start and end times. */
 @Composable
-private fun StripCell(cell: Cell, sp: Float, width: GlanceModifier) {
+internal fun StripCell(cell: Cell, sp: Float, width: GlanceModifier) {
     val color = if (cell.dimmed) GlanceTheme.colors.onSurfaceVariant else GlanceTheme.colors.onSurface
     val style = TextStyle(
         color = color, fontSize = sp.sp, textAlign = TextAlign.Center,

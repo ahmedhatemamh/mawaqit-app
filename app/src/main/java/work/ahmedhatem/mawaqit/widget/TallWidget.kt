@@ -104,7 +104,7 @@ private fun TallContent(model: WidgetModel, fontScale: Float, hijri: String?) {
 }
 
 @Composable
-private fun EntryLine(entry: WidgetEntry, current: Boolean, dimmed: Boolean, sp: Float, compact: Boolean = false) {
+internal fun EntryLine(entry: WidgetEntry, current: Boolean, dimmed: Boolean, sp: Float, compact: Boolean = false) {
     val color = if (dimmed) GlanceTheme.colors.onSurfaceVariant else GlanceTheme.colors.onSurface
     val style = TextStyle(color = color, fontSize = sp.sp, fontWeight = if (current) FontWeight.Bold else FontWeight.Normal)
     val rowModifier = GlanceModifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
