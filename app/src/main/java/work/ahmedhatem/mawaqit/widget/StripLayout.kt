@@ -13,8 +13,8 @@ const val STRIP_MAKRUH_NAME = "النهي"
 
 private const val STRIP_MIN_CELLS = 3
 private const val STRIP_MAX_CELLS = 1 + WidgetModel.FOLLOWING
-/** The smallest text of the last resort, below [MIN_ENTRY_SP]. */
-private const val STRIP_FLOOR_SP = 7f
+/** How far the one coming moment's text may shrink in the last resort: below any size a real screen and font scale need. */
+private const val STRIP_FLOOR_SP = 1f
 private const val STRIP_SIZE_STEP_SP = 0.25f
 /** Widget padding on each side, and each cell's padding on each side. */
 internal const val STRIP_PADDING_DP = 4f

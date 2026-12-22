@@ -42,9 +42,6 @@ class StripWidget : GlanceAppWidget() {
         // Set the alarm of the next moment now: the system asks for a first drawing when the widget is added.
         WidgetUpdater.scheduleNext(context)
         val store = settingsStore(context)
-        // Read when the drawing starts: a change of the font size starts the drawing again.
-        val fontScale = context.resources.configuration.fontScale
-        val rightToLeft = context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
         val first = store.settings.first()
         provideContent {
             // A running session is not started again by an update: the saved settings arrive as a flow, and the clock
@@ -54,7 +51,10 @@ class StripWidget : GlanceAppWidget() {
             val model = remember(settings, tick) {
                 WidgetModel.build(Instant.now(), settings.place.latitude, settings.place.longitude, settings.makruhMinutes)
             }
-            GlanceTheme { StripContent(model, fontScale, rightToLeft) }
+            // Read at each redraw: a running session outlives a change of the font size or of the language.
+            val configuration = context.resources.configuration
+            val rightToLeft = configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+            GlanceTheme { StripContent(model, configuration.fontScale, rightToLeft) }
         }
     }
 

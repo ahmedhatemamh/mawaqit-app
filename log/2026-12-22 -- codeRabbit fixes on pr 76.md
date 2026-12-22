@@ -1,0 +1,4 @@
+- Did: fixed three CodeRabbit Minor comments on PR 76 (configuration read at each redraw, last-resort text keeps shrinking instead of clipping, DEC-142 marks) and added a lesson.
+- Why: all three were checked against the code and were valid.
+- Decided by Ahmed: nothing new.
+- Still open: new CodeRabbit review (next slot 23:32 Cairo), Ahmed's merge order; a separate PR for the same font-size reading in the tall and Hijri widgets.

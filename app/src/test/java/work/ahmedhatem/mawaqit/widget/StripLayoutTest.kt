@@ -10,7 +10,7 @@ class StripLayoutTest {
     private val starts = WidgetSlot.entries.indices.map { first ->
         List(1 + WidgetModel.FOLLOWING) { WidgetSlot.entries[(first + it) % WidgetSlot.entries.size] }
     }
-    private val scales = listOf(0.85f, 1f, 1.15f, 1.3f, 1.5f, 1.8f, 2f)
+    private val scales = listOf(0.85f, 1f, 1.15f, 1.3f, 1.5f, 1.8f, 2f, 2.5f, 3f)
 
     private fun shown(slots: List<WidgetSlot>, cells: Int) = if (cells == 1) slots.drop(1).take(1) else slots.take(cells)
 
@@ -53,6 +53,17 @@ class StripLayoutTest {
         for (slots in starts) assertTrue(stripLayout(180f, 70f, 2f, slots).cells >= 1)
         // Smaller than the launcher allows: the last resort does not fail.
         assertEquals(1, stripLayout(40f, 30f, 2f, starts.first()).cells)
+    }
+
+    @Test
+    fun theProhibitedPeriodComingAtAHugeFontScaleIsNotCut() {
+        val slots = starts.first { it[1] == WidgetSlot.MAKRUH }
+        for (scale in listOf(2.3f, 2.5f, 3f, 4f)) {
+            val layout = stripLayout(180f, 70f, scale, slots)
+            assertEquals(1, layout.cells)
+            val needed = 2 * STRIP_PADDING_DP + 2 * STRIP_CELL_PADDING_DP + 3 * 1.25f * layout.sp * scale
+            assertTrue("scale $scale, $layout", needed <= 70f)
+        }
     }
 
     @Test
