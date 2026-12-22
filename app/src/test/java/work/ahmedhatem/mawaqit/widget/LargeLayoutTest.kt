@@ -50,6 +50,17 @@ class LargeLayoutTest {
     }
 
     @Test
+    fun aListRowIsNeverNarrowerThanItsNameAndTime() {
+        for (width in 290..420 step 5) for (scale in scales) for (slots in starts) {
+            val layout = largeLayout(width.toFloat(), 900f, scale, slots, texts)
+            if (layout.mode != LargeMode.LARGE) continue
+            assertTrue("width $width, scale $scale, $layout", largeRowsFit(slots, layout.sp, scale, width.toFloat()))
+        }
+        // At the narrowest list width and a very large font the list gives way, however high the widget is.
+        assertTrue(largeLayout(290f, 900f, 3f, starts.first(), texts).mode != LargeMode.LARGE)
+    }
+
+    @Test
     fun theSmallestSizeKeepsBothDates() {
         val layout = largeLayout(250f, 110f, 1f, starts.first(), texts)
         assertTrue("$layout", layout.hijri && layout.gregorian && layout.sp >= MIN_ENTRY_SP)

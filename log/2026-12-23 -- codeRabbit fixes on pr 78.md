@@ -1,0 +1,4 @@
+- Did: the large widget's list now requires each name and time to fit on one line; marked the decision-log status lines as inferred.
+- Why: two Minor CodeRabbit findings on PR 78.
+- Decided by Ahmed: nothing new.
+- Still open: second review of PR 78; the tall widget likely has the same width issue (separate PR); no device test.

@@ -57,6 +57,22 @@ internal fun largeGridDp(slots: List<WidgetSlot>, sp: Float, fontScale: Float, w
     return total
 }
 
+/** The longest single time, such as "12:05 ص". */
+private const val TIME_CHARS = 7
+/** The padding of a list row on each side, inside the widget's own. */
+private const val ROW_SIDE_PADDING_DP = 8f
+
+/**
+ * Whether every ordinary row's name and time fit side by side: [tallRowDp] counts one line, so a row that wrapped would
+ * push the lowest ones off. The prohibited-time row is stacked and counts its own lines ([tallMakruhRowDp]).
+ */
+internal fun largeRowsFit(slots: List<WidgetSlot>, sp: Float, fontScale: Float, widthDp: Float): Boolean {
+    val room = widthDp - 2 * LARGE_PADDING_DP - 2 * ROW_SIDE_PADDING_DP
+    return slots.all {
+        it == WidgetSlot.MAKRUH || (it.arabicName.length + 1 + TIME_CHARS) * CHAR_WIDTH_EM * sp * fontScale <= room
+    }
+}
+
 private fun listDp(slots: List<WidgetSlot>, sp: Float, fontScale: Float, widthDp: Float): Float =
     slots.sumOf {
         (if (it == WidgetSlot.MAKRUH) tallMakruhRowDp(sp, fontScale, widthDp) else tallRowDp(sp, fontScale)).toDouble()
@@ -82,8 +98,10 @@ fun largeLayout(widthDp: Float, heightDp: Float, fontScale: Float, slots: List<W
         return null
     }
     if (heightDp >= LARGE_MIN_HEIGHT_DP && widthDp >= LARGE_MIN_WIDTH_DP) {
-        largest(MIN_ENTRY_SP) { blockDp(texts, it, s, widthDp, hijri, gregorian) + listDp(slots, it, s, widthDp) <= available }
-            ?.let { return LargeLayout(LargeMode.LARGE, it, hijri, gregorian) }
+        largest(MIN_ENTRY_SP) {
+            largeRowsFit(slots, it, s, widthDp) &&
+                blockDp(texts, it, s, widthDp, hijri, gregorian) + listDp(slots, it, s, widthDp) <= available
+        }?.let { return LargeLayout(LargeMode.LARGE, it, hijri, gregorian) }
     }
     if (heightDp >= MEDIUM_MIN_HEIGHT_DP && widthDp >= MEDIUM_MIN_WIDTH_DP) {
         largest(MIN_ENTRY_SP) { sp ->
