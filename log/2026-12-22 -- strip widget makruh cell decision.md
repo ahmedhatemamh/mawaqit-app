@@ -1,0 +1,4 @@
+- Did: recorded DEC-142 (the prohibited-time cell of the strip widget) and confirmed the PR 75 branch is deleted.
+- Why: a decision Ahmed states is recorded the same day with his exact words.
+- Decided by Ahmed: "وافقت على شكل النهي" (2026-12-22); read as option A, the one already built.
+- Still open: PR 76 CI, CodeRabbit review and Ahmed's merge order; no real-device test.
