@@ -1,0 +1,4 @@
+- Did: marked DEC-138, DEC-139 and DEC-140 as implemented (PR 72, merge commit 878b761) and added a STATUS entry.
+- Why: PR 72 was merged by Ahmed on 2026-12-21, and the rule says a decision is marked implemented only with a PR number or commit.
+- Decided by Ahmed: nothing new; he merged PR 72 himself.
+- Still open: Ahmed deletes the PR 72 branch (fix/tall-widget-makruh-row); the widget is not tested on a real device; PR 74 waits for its CodeRabbit review and his merge order.
