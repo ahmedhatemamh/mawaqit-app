@@ -1,0 +1,4 @@
+- Did: merged PR 76 (merge commit 5bcbb4b), marked DEC-070 and DEC-142 implemented, merged main into the PR 77 and W3 branches and opened the W3 pull request.
+- Why: Ahmed ordered the merge after CodeRabbit finished with no new comments; W3 waited for PR 76.
+- Decided by Ahmed: "ادمج #76" (2026-12-22).
+- Still open: six versus seven moments for W3; CI, CodeRabbit (PR 77 then W3) and merge orders; Ahmed deletes the PR 76 branch.
