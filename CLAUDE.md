@@ -71,3 +71,13 @@ Read STATUS.md first in every session.
 
 ## Learning
 - Any mistake: record as lesson + rule in the same reply. Deferred items become a PR after the current one.
+
+## Work log (log/)
+- في آخر كل شغلانة، اكتب ملف جديد في فولدر log. اسمه التاريخ وبعده اللي حصل بالإنجليزي، زي
+ 2026-12-21 -- weekly report.md
+- في الملف 4 سطور: عملت إيه، ليه، أنا قررت إيه، وإيه لسه مفتوح
+- متعدّلش ملف قديم في log. لو حاجة اتغيرت، اكتب ملف جديد يقول إنه بيغيّر القديم.
+- قبل ما تبدأ أي شغلانة، اقرا آخر 3 ملفات في log.
+
+## AGENTS.md
+- `AGENTS.md` identical to `CLAUDE.md`, updated together every time (Ahmed's order, 2026-12-21). Any edit to one is made to the other in the same commit.

@@ -1,0 +1,4 @@
+- Did: fixed two CodeRabbit Minor comments on PR 74 in DEC-141 only: marked non-verbatim fields with [استنتاج] and quoted Ahmed's full message, all four lines included.
+- Why: the decisions-log rule requires Ahmed's exact words and a provenance mark on every line that is not his; both comments were valid.
+- Decided by Ahmed: nothing new; he asked for the CodeRabbit review on PR 74 himself (2026-12-21) and merged PR 72 himself.
+- Still open: CodeRabbit must review this fix commit; then decision card and Ahmed's explicit merge order for PR 74; docs PR for DEC-138/139/140 status (PR 72 merged as 878b761); ask Ahmed to delete the PR 72 branch.

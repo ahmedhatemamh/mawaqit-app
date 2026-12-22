@@ -1,0 +1,4 @@
+- Did: fixed three CodeRabbit Minor comments on PR 74 (review of 164e3f0): session id in the DEC-141 quote heading, a blank line before the inference line, and two lessons added to docs/lessons-learned.md.
+- Why: the decisions-log rules need date and session on every verbatim quote and the inference kept outside it; the CodeRabbit rule says new findings go to lessons-learned.
+- Decided by Ahmed: nothing new; I judged all three comments valid after checking them against the file.
+- Still open: CodeRabbit must finish a new review of this fix; then a decision card and Ahmed's explicit merge order for PR 74; docs PR for DEC-138/139/140 status; branch deletion of PR 72 by Ahmed.
