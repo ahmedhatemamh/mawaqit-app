@@ -1,0 +1,4 @@
+- Did: built the strip widget (W2, DEC-070) with its layout tests, settings button and alarm wiring, after PR 75 was merged (merge commit 1890cee).
+- Why: Ahmed ordered the start of W2; W2 is next in the DEC-061 build order.
+- Decided by Ahmed: "ادمج #75" and "ابدأ W2" (2026-12-22).
+- Still open: Ahmed's choice for the prohibited-time cell; CI, CodeRabbit and merge order; no real-device test; Ahmed deletes the PR 75 branch.

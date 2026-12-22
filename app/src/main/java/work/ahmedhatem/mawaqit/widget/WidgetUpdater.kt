@@ -37,6 +37,11 @@ class SmallWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget = SmallWidget()
 }
 
+/** The system asks the strip widget to draw; its alarm is set from its own drawing and deletion (StripWidget). */
+class StripWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget = StripWidget()
+}
+
 /** The system asks the Hijri-date widget to draw; its alarm is set from its own drawing and deletion, like the tall one's. */
 class HijriWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget = HijriWidget()
@@ -79,6 +84,7 @@ object WidgetUpdater {
             redraw(context, TallWidget())
             redraw(context, SmallWidget())
             redraw(context, HijriWidget())
+            redraw(context, StripWidget())
         } finally {
             // The alarm that called this one has fired: the next one is set even when a drawing failed.
             scheduleNext(context)
@@ -117,7 +123,7 @@ object WidgetUpdater {
     }
 
     /**
-     * The moment of the next alarm. The Hijri widget only needs midnight, so with no [model] (no tall or small widget
+     * The moment of the next alarm. The Hijri widget only needs midnight, so with no [model] (no tall, strip or small widget
      * placed) it is Cairo midnight; otherwise it is [nextRefresh].
      */
     fun nextAlarm(model: WidgetModel?, now: Instant, small: Boolean): Instant =
@@ -138,13 +144,14 @@ object WidgetUpdater {
             val hasTall = manager.getGlanceIds(TallWidget::class.java).isNotEmpty()
             val hasSmall = manager.getGlanceIds(SmallWidget::class.java).isNotEmpty()
             val hasHijri = manager.getGlanceIds(HijriWidget::class.java).isNotEmpty()
-            if (!hasTall && !hasSmall && !hasHijri) {
+            val hasStrip = manager.getGlanceIds(StripWidget::class.java).isNotEmpty()
+            if (!hasTall && !hasSmall && !hasHijri && !hasStrip) {
                 alarms.cancel(pending)
                 return@withLock
             }
             val now = Instant.now()
-            // Only the tall and small widgets need the prayer moments; the Hijri one alone needs midnight.
-            val model = if (hasTall || hasSmall) {
+            // Only the tall, strip and small widgets need the prayer moments; the Hijri one alone needs midnight.
+            val model = if (hasTall || hasSmall || hasStrip) {
                 val settings = settingsStore(context).settings.first()
                 WidgetModel.build(now, settings.place.latitude, settings.place.longitude, settings.makruhMinutes)
             } else null
