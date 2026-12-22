@@ -5,6 +5,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -56,6 +58,7 @@ internal fun messageAfterSave(result: SaveResult, current: Int?): Int? = when (r
 }
 
 /** The place and the duration of the forbidden period after sunrise. Every choice is saved at once. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(settings: Settings, store: SettingsStore, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -155,10 +158,11 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, modifier: Modifier 
         HorizontalDivider()
 
         Text(stringResource(R.string.settings_widgets), style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for ((widget, label) in listOf(
                 PinnableWidget.SMALL to R.string.settings_add_small_widget,
                 PinnableWidget.TALL to R.string.settings_add_tall_widget,
+                PinnableWidget.STRIP to R.string.settings_add_strip_widget,
             )) {
                 OutlinedButton(
                     onClick = {
