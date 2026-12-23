@@ -1,0 +1,4 @@
+- Did: budgeted the single prohibited-time row by its name and period, with an explicit test.
+- Why: a Minor CodeRabbit finding on PR 80: the row could overflow.
+- Decided by Ahmed: nothing new.
+- Still open: second review of PR 80, then the merge order; no device test.

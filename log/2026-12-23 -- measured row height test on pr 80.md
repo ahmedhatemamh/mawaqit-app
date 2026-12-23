@@ -1,0 +1,4 @@
+- Did: added an emulator test that measures the stacked row with Android's own text layout.
+- Why: the second CodeRabbit review: the tests reused the estimator they check.
+- Decided by Ahmed: nothing new.
+- Still open: CI result, one more review, the merge order.
