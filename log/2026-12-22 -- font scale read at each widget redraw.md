@@ -1,0 +1,4 @@
+- Did: moved the font-scale read inside the drawing of the tall and Hijri widgets and opened a small PR.
+- Why: a running Glance session kept the old font size; the same defect CodeRabbit found on the strip widget (PR 76).
+- Decided by Ahmed: nothing new; standing order to continue any possible work.
+- Still open: CI, CodeRabbit (after PR 76) and Ahmed's merge order; no automated or device test of the redraw itself.
