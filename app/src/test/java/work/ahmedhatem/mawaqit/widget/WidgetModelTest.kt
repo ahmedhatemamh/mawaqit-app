@@ -315,7 +315,7 @@ class WidgetTextTest {
                             val layout = tallLayout(width, height, scale, chars, flags)
                             val dateRow = layout.dateSp?.let { tallDateRowDp(chars, it, scale, width) } ?: 0f
                             // One line is the coming row in the normal one-line form, whatever kind it is (visibleEntries).
-                            val rows = if (layout.lines == 1) tallEntryRowDp(layout.entrySp, scale, width).toDouble() else flags.take(layout.lines).sumOf {
+                            val rows = if (layout.lines == 1) tallEntryRowDp(layout.entrySp, scale, width, flags[1]).toDouble() else flags.take(layout.lines).sumOf {
                                 (if (it) tallMakruhRowDp(layout.entrySp, scale, width) else tallEntryRowDp(layout.entrySp, scale, width)).toDouble()
                             }
                             val needed = 16f + dateRow + rows.toFloat()

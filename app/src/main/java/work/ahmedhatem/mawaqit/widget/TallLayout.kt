@@ -71,16 +71,26 @@ private const val ROW_TIME_CHARS = 7
 /** The longest name of an ordinary row (the prohibited-time row is stacked by itself). */
 private val ROW_NAME_CHARS = WidgetSlot.entries.filter { it != WidgetSlot.MAKRUH }.maxOf { it.arabicName.length }
 
-/** Whether a name and its time do not fit side by side in a widget [widthDp] wide. */
-fun tallStacked(sp: Float, fontScale: Float, widthDp: Float): Boolean =
-    (ROW_NAME_CHARS + 1 + ROW_TIME_CHARS) * CHAR_WIDTH_EM * sp * fontScale.coerceAtLeast(1f) > widthDp - DATE_SIDE_PADDING_DP
+/** A period, such as "12:05 ص - 12:25 م": what the one-line form shows for the prohibited time. */
+private const val ROW_PERIOD_CHARS = 17
 
-/** A row that is not the stacked prohibited-time row: one line, or the name over the time when narrow. */
-fun tallEntryRowDp(sp: Float, fontScale: Float, widthDp: Float): Float {
-    if (!tallStacked(sp, fontScale, widthDp)) return tallRowDp(sp, fontScale)
+private fun rowNameChars(period: Boolean) = if (period) WidgetSlot.MAKRUH.arabicName.length else ROW_NAME_CHARS
+private fun rowTimeChars(period: Boolean) = if (period) ROW_PERIOD_CHARS else ROW_TIME_CHARS
+
+/**
+ * Whether a name and its time do not fit side by side in a widget [widthDp] wide. [period] is for the prohibited time
+ * drawn in the one-line form, the only row that shows a period beside its name.
+ */
+fun tallStacked(sp: Float, fontScale: Float, widthDp: Float, period: Boolean = false): Boolean =
+    (rowNameChars(period) + 1 + rowTimeChars(period)) * CHAR_WIDTH_EM * sp * fontScale.coerceAtLeast(1f) >
+        widthDp - DATE_SIDE_PADDING_DP
+
+/** A row in the one-line form, or the name over the time when narrow; [period] as in [tallStacked]. */
+fun tallEntryRowDp(sp: Float, fontScale: Float, widthDp: Float, period: Boolean = false): Float {
+    if (!tallStacked(sp, fontScale, widthDp, period)) return tallRowDp(sp, fontScale)
     val s = fontScale.coerceAtLeast(1f)
     val room = widthDp - DATE_SIDE_PADDING_DP
-    val lines = segmentLines(ROW_NAME_CHARS, sp, s, room) + segmentLines(ROW_TIME_CHARS, sp, s, room)
+    val lines = segmentLines(rowNameChars(period), sp, s, room) + segmentLines(rowTimeChars(period), sp, s, room)
     return 10f + 1.25f * sp * s * lines
 }
 
@@ -114,7 +124,11 @@ fun tallLayout(widthDp: Float, heightDp: Float, fontScale: Float, dateChars: Int
     // one-line form, even for the prohibited period (see [visibleEntries]), so it is as tall as any normal row.
     // Stacked rows (a narrow widget) are taller too, so the same applies to them.
     fun floor(sp: Float) = if (rows.take(MIN_LINES).any { it } || tallStacked(sp, s, widthDp)) 1 else MIN_LINES
-    fun heightOf(count: Int, sp: Float) = if (count == 1) tallEntryRowDp(sp, s, widthDp) else rowsHeight(count, sp)
+    // The one row is the coming one (the second of [isMakruh]), in the one-line form even for the prohibited period.
+    val singlePeriod = rows[1]
+    fun heightOf(count: Int, sp: Float) =
+        if (count == 1) tallEntryRowDp(sp, s, widthDp, singlePeriod) else rowsHeight(count, sp)
+    fun stackedAt(count: Int, sp: Float) = tallStacked(sp, s, widthDp, count == 1 && singlePeriod)
     /** The most rows ([floor] to 8) that fit in [room] at [sp]; [floor] even when they do not. */
     fun fitting(room: Float, sp: Float): Int =
         (MAX_LINES downTo floor(sp)).firstOrNull { heightOf(it, sp) <= room } ?: floor(sp)
@@ -125,7 +139,8 @@ fun tallLayout(widthDp: Float, heightDp: Float, fontScale: Float, dateChars: Int
             val date = entry * DATE_SP / ENTRY_SP
             val dateRow = tallDateRowDp(dateChars, date, s, widthDp)
             if (dateRow + rowsHeight(MIN_LINES, entry) <= available) {
-                return TallLayout(entry, date, fitting(available - dateRow, entry), tallStacked(entry, s, widthDp))
+                val lines = fitting(available - dateRow, entry)
+                return TallLayout(entry, date, lines, stackedAt(lines, entry))
             }
             entry -= SIZE_STEP_SP
         }
@@ -135,6 +150,7 @@ fun tallLayout(widthDp: Float, heightDp: Float, fontScale: Float, dateChars: Int
     while (entry > MIN_ENTRY_SP && rowsHeight(MIN_LINES, entry) > available) entry -= SIZE_STEP_SP
     entry = entry.coerceAtLeast(MIN_ENTRY_SP)
     // A very narrow widget at a very large font: even the one stacked row is too high, so the text shrinks further.
-    while (entry > SINGLE_FLOOR_SP && tallStacked(entry, s, widthDp) && heightOf(1, entry) > available) entry -= SIZE_STEP_SP
-    return TallLayout(entry, null, fitting(available, entry), tallStacked(entry, s, widthDp))
+    while (entry > SINGLE_FLOOR_SP && stackedAt(1, entry) && heightOf(1, entry) > available) entry -= SIZE_STEP_SP
+    val lines = fitting(available, entry)
+    return TallLayout(entry, null, lines, stackedAt(lines, entry))
 }
