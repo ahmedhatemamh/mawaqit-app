@@ -33,6 +33,7 @@ class TallRowHeightTest {
         val date = LocalDate.of(2026, 6, 1)
         val prayer = WidgetEntry(WidgetSlot.MAGHRIB, date, 12 * 60 + 58)
         val makruh = WidgetEntry(WidgetSlot.MAKRUH, date, 12 * 60 + 5, untilMinute = 12 * 60 + 25)
+        val tooHigh = mutableListOf<String>()
         for (width in listOf(110f, 130f, 160f)) {
             for (scale in listOf(1f, 1.3f, 1.75f, 2f)) {
                 for (sp in listOf(8f, 12f, 16f)) {
@@ -41,10 +42,11 @@ class TallRowHeightTest {
                         if (!tallStacked(sp, scale, width, period)) continue
                         val budget = tallEntryRowDp(sp, scale, width, period)
                         val measured = measuredRowDp(entry, sp, scale, width)
-                        assertTrue("${entry.slot} $width dp x$scale ${sp}sp: $measured > $budget", measured <= budget + 0.5f)
+                        if (measured > budget + 0.5f) tooHigh += "${entry.slot} $width x$scale ${sp}sp: $measured > $budget"
                     }
                 }
             }
         }
+        assertTrue(tooHigh.joinToString("; "), tooHigh.isEmpty())
     }
 }

@@ -91,7 +91,9 @@ fun tallEntryRowDp(sp: Float, fontScale: Float, widthDp: Float, period: Boolean 
     val s = fontScale.coerceAtLeast(1f)
     val room = widthDp - DATE_SIDE_PADDING_DP
     val lines = segmentLines(rowNameChars(period), sp, s, room) + segmentLines(rowTimeChars(period), sp, s, room)
-    return 10f + 1.25f * sp * s * lines
+    // Two texts, each with its own font padding: a line is higher here than the shared slack of tallRowDp covers
+    // (measured on a device in TallRowHeightTest).
+    return 8f + lines * (1.35f * sp * s + 2f)
 }
 
 private fun rowDp(makruh: Boolean, sp: Float, fontScale: Float, widthDp: Float): Float =
