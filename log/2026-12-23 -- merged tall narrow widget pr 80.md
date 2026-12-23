@@ -1,0 +1,4 @@
+- Did: merged PR 80 (merge commit 0abcfbe) and recorded DEC-144 as done.
+- Why: Ahmed's order after the decision card.
+- Decided by Ahmed: merge the fix.
+- Still open: branch deletion, device test, month gradient, data scope.
