@@ -43,7 +43,6 @@ class HijriWidget : GlanceAppWidget() {
         WidgetUpdater.scheduleNext(context)
         val estimated = context.getString(R.string.uncertain_hijri)
         val hijriStore = HijriSyncWorker.store(context)
-        val fontScale = context.resources.configuration.fontScale
         provideContent {
             val tick = currentState<Preferences>()[WidgetUpdater.TICK]
             val texts = remember(tick) {
@@ -53,6 +52,8 @@ class HijriWidget : GlanceAppWidget() {
                     .getOrNull()
                 hijri to WidgetModel.gregorianText(now)
             }
+            // Read at each redraw: a running session outlives a change of the font size.
+            val fontScale = context.resources.configuration.fontScale
             GlanceTheme { HijriContent(context, texts.first, texts.second, fontScale) }
         }
     }

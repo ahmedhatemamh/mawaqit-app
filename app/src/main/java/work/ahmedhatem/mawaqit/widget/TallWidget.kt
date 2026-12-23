@@ -49,8 +49,6 @@ class TallWidget : GlanceAppWidget() {
         // Set the alarm of the next moment now: the system asks for a first drawing when the widget is added.
         WidgetUpdater.scheduleNext(context)
         val store = settingsStore(context)
-        // Read when the drawing starts: a change of the font size starts the drawing again.
-        val fontScale = context.resources.configuration.fontScale
         val first = store.settings.first()
         val estimated = context.getString(R.string.uncertain_hijri)
         val hijriStore = HijriSyncWorker.store(context)
@@ -68,6 +66,8 @@ class TallWidget : GlanceAppWidget() {
                     .onFailure { android.util.Log.e("TallWidget", "Could not build the Hijri date line", it) }
                     .getOrNull()
             }
+            // Read at each redraw: a running session outlives a change of the font size.
+            val fontScale = context.resources.configuration.fontScale
             GlanceTheme { TallContent(model, fontScale, hijri) }
         }
     }
