@@ -6,9 +6,10 @@ import kotlin.math.ceil
  * How the tall widget's text is sized to the room it has (decisions 134 and 135): the date line (which wraps in a narrow
  * widget) and at least three prayer lines are kept, and the text shrinks (down to [MIN_ENTRY_SP]) before anything is cut off.
  * The date line is the first to go, only when even the smallest text cannot hold it with three lines at the user's font size.
- * [dateSp] is null when it is not shown.
+ * [dateSp] is null when it is not shown. [stacked] puts each time under its name, in a widget too narrow for both side by
+ * side (decision 144).
  */
-data class TallLayout(val entrySp: Float, val dateSp: Float?, val lines: Int)
+data class TallLayout(val entrySp: Float, val dateSp: Float?, val lines: Int, val stacked: Boolean = false)
 
 const val ENTRY_SP = 16f
 const val DATE_SP = 14f
@@ -21,6 +22,7 @@ internal const val CHAR_WIDTH_EM = 0.52f
 private const val MIN_LINES = 3
 private const val MAX_LINES = 1 + WidgetModel.FOLLOWING
 private const val SIZE_STEP_SP = 0.25f
+private const val SINGLE_FLOOR_SP = 1f
 
 /** One line's height: its text (about 1.25 times the size, growing with the font scale) plus its padding. */
 fun tallRowDp(sp: Float, fontScale: Float): Float = 10f + 1.25f * sp * fontScale.coerceAtLeast(1f)
@@ -64,8 +66,26 @@ fun tallMakruhRowDp(sp: Float, fontScale: Float, widthDp: Float): Float {
         )
 }
 
+/** The longest single time, such as "12:05 ص". */
+private const val ROW_TIME_CHARS = 7
+/** The longest name of an ordinary row (the prohibited-time row is stacked by itself). */
+private val ROW_NAME_CHARS = WidgetSlot.entries.filter { it != WidgetSlot.MAKRUH }.maxOf { it.arabicName.length }
+
+/** Whether a name and its time do not fit side by side in a widget [widthDp] wide. */
+fun tallStacked(sp: Float, fontScale: Float, widthDp: Float): Boolean =
+    (ROW_NAME_CHARS + 1 + ROW_TIME_CHARS) * CHAR_WIDTH_EM * sp * fontScale.coerceAtLeast(1f) > widthDp - DATE_SIDE_PADDING_DP
+
+/** A row that is not the stacked prohibited-time row: one line, or the name over the time when narrow. */
+fun tallEntryRowDp(sp: Float, fontScale: Float, widthDp: Float): Float {
+    if (!tallStacked(sp, fontScale, widthDp)) return tallRowDp(sp, fontScale)
+    val s = fontScale.coerceAtLeast(1f)
+    val room = widthDp - DATE_SIDE_PADDING_DP
+    val lines = segmentLines(ROW_NAME_CHARS, sp, s, room) + segmentLines(ROW_TIME_CHARS, sp, s, room)
+    return 10f + 1.25f * sp * s * lines
+}
+
 private fun rowDp(makruh: Boolean, sp: Float, fontScale: Float, widthDp: Float): Float =
-    if (makruh) tallMakruhRowDp(sp, fontScale, widthDp) else tallRowDp(sp, fontScale)
+    if (makruh) tallMakruhRowDp(sp, fontScale, widthDp) else tallEntryRowDp(sp, fontScale, widthDp)
 
 /** The height of the first [count] rows of [isMakruh] (the passed row, then the coming ones). */
 private fun rowsDp(isMakruh: List<Boolean>, count: Int, sp: Float, fontScale: Float, widthDp: Float): Float =
@@ -92,11 +112,12 @@ fun tallLayout(widthDp: Float, heightDp: Float, fontScale: Float, dateChars: Int
     // Three rows are always kept, except at the very smallest sizes when the tall prohibited-time row is one of them:
     // there fewer rows are shown rather than a row cut off (decision 138). One row is the coming one in the normal
     // one-line form, even for the prohibited period (see [visibleEntries]), so it is as tall as any normal row.
-    val floor = if (rows.take(MIN_LINES).any { it }) 1 else MIN_LINES
-    fun heightOf(count: Int, sp: Float) = if (count == 1) tallRowDp(sp, s) else rowsHeight(count, sp)
+    // Stacked rows (a narrow widget) are taller too, so the same applies to them.
+    fun floor(sp: Float) = if (rows.take(MIN_LINES).any { it } || tallStacked(sp, s, widthDp)) 1 else MIN_LINES
+    fun heightOf(count: Int, sp: Float) = if (count == 1) tallEntryRowDp(sp, s, widthDp) else rowsHeight(count, sp)
     /** The most rows ([floor] to 8) that fit in [room] at [sp]; [floor] even when they do not. */
     fun fitting(room: Float, sp: Float): Int =
-        (MAX_LINES downTo floor).firstOrNull { heightOf(it, sp) <= room } ?: floor
+        (MAX_LINES downTo floor(sp)).firstOrNull { heightOf(it, sp) <= room } ?: floor(sp)
     if (dateChars > 0) {
         // The largest entry size (date at 14/16 of it) that holds the wrapped date and three lines.
         var entry = ENTRY_SP
@@ -104,7 +125,7 @@ fun tallLayout(widthDp: Float, heightDp: Float, fontScale: Float, dateChars: Int
             val date = entry * DATE_SP / ENTRY_SP
             val dateRow = tallDateRowDp(dateChars, date, s, widthDp)
             if (dateRow + rowsHeight(MIN_LINES, entry) <= available) {
-                return TallLayout(entry, date, fitting(available - dateRow, entry))
+                return TallLayout(entry, date, fitting(available - dateRow, entry), tallStacked(entry, s, widthDp))
             }
             entry -= SIZE_STEP_SP
         }
@@ -113,5 +134,7 @@ fun tallLayout(widthDp: Float, heightDp: Float, fontScale: Float, dateChars: Int
     var entry = ENTRY_SP
     while (entry > MIN_ENTRY_SP && rowsHeight(MIN_LINES, entry) > available) entry -= SIZE_STEP_SP
     entry = entry.coerceAtLeast(MIN_ENTRY_SP)
-    return TallLayout(entry, null, fitting(available, entry))
+    // A very narrow widget at a very large font: even the one stacked row is too high, so the text shrinks further.
+    while (entry > SINGLE_FLOOR_SP && tallStacked(entry, s, widthDp) && heightOf(1, entry) > available) entry -= SIZE_STEP_SP
+    return TallLayout(entry, null, fitting(available, entry), tallStacked(entry, s, widthDp))
 }

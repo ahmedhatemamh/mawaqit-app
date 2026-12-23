@@ -280,9 +280,10 @@ class WidgetTextTest {
                     while (scale <= 2f) {
                         val layout = tallLayout(width, height, scale, chars)
                         val dateRow = layout.dateSp?.let { tallDateRowDp(chars, it, scale, width) } ?: 0f
-                        val needed = 16f + dateRow + layout.lines * tallRowDp(layout.entrySp, scale)
+                        val needed = 16f + dateRow + layout.lines * tallEntryRowDp(layout.entrySp, scale, width)
                         assertTrue("width $width height $height scale $scale chars $chars needs $needed", needed <= height + 0.01f)
-                        assertTrue(layout.lines in 3..8)
+                        // A narrow widget stacks the rows (decision 144) and may hold fewer than three.
+                        assertTrue(layout.lines in (if (layout.stacked) 1 else 3)..8)
                         scale += 0.1f
                     }
                     height += 6f
@@ -314,8 +315,8 @@ class WidgetTextTest {
                             val layout = tallLayout(width, height, scale, chars, flags)
                             val dateRow = layout.dateSp?.let { tallDateRowDp(chars, it, scale, width) } ?: 0f
                             // One line is the coming row in the normal one-line form, whatever kind it is (visibleEntries).
-                            val rows = if (layout.lines == 1) tallRowDp(layout.entrySp, scale).toDouble() else flags.take(layout.lines).sumOf {
-                                (if (it) tallMakruhRowDp(layout.entrySp, scale, width) else tallRowDp(layout.entrySp, scale)).toDouble()
+                            val rows = if (layout.lines == 1) tallEntryRowDp(layout.entrySp, scale, width).toDouble() else flags.take(layout.lines).sumOf {
+                                (if (it) tallMakruhRowDp(layout.entrySp, scale, width) else tallEntryRowDp(layout.entrySp, scale, width)).toDouble()
                             }
                             val needed = 16f + dateRow + rows.toFloat()
                             assertTrue(
@@ -324,7 +325,7 @@ class WidgetTextTest {
                             )
                             assertTrue(layout.lines in 1..8)
                             // Three rows are kept from 200 x 240 dp up with a font up to 150%; below that the tall row may leave fewer.
-                            if (scale <= 1.5f && width >= 200f && height >= 240f) assertTrue("only ${layout.lines} rows at $width x $height scale $scale", layout.lines >= 3)
+                            if (!layout.stacked && scale <= 1.5f && width >= 200f && height >= 240f) assertTrue("only ${layout.lines} rows at $width x $height scale $scale", layout.lines >= 3)
                             scale += 0.25f
                         }
                         height += 12f

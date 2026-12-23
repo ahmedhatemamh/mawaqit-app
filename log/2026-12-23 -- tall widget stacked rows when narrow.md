@@ -1,0 +1,4 @@
+- Did: the tall widget puts each time under its name when both do not fit side by side; added tests; adjusted two old assertions that assumed one-line rows.
+- Why: rows wrapped or were cut in a narrow widget.
+- Decided by Ahmed: "تم المسح / ب" (2026-12-23).
+- Still open: CI, CodeRabbit, merge order, no device test.
