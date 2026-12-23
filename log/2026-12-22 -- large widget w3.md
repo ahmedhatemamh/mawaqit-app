@@ -1,0 +1,4 @@
+- Did: built the large widget (W3, DEC-136) with its layout tests on branch feat/large-widget, stacked on the strip widget branch.
+- Why: Ahmed ordered the start of W3; it is next in the DEC-061 build order.
+- Decided by Ahmed: "ابدأ W3" (2026-12-22).
+- Still open: six versus seven moments (built as seven, following DEC-140); PR after PR 76 merges; no device test.

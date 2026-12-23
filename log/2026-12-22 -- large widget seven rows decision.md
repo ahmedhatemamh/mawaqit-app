@@ -1,0 +1,4 @@
+- Did: recorded DEC-143 (seven rows in the large widget), confirmed the strip widget branch was deleted; no code change.
+- Why: the question left open by the W3 log was answered.
+- Decided by Ahmed: "تم المسح / 7 صفوف" (2026-12-22).
+- Still open: CodeRabbit on PR 77 then PR 78, merge orders, no device test.

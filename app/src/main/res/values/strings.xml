@@ -40,6 +40,7 @@
     <string name="settings_add_small_widget">أضف الويدجت الصغير</string>
     <string name="settings_add_tall_widget">أضف الويدجت الطولي</string>
     <string name="settings_add_strip_widget">أضف الويدجت الشريط</string>
+    <string name="settings_add_large_widget">أضف الويدجت الكبير</string>
     <string name="settings_widget_unsupported">الشاشة الرئيسية عندك مابتقبلش إضافة ويدجت من التطبيق. اضغط مطولًا على الشاشة الرئيسية واختر الويدجتات.</string>
     <string name="settings_widget_refused">النظام رفض الطلب. اضغط مطولًا على الشاشة الرئيسية واختر الويدجتات.</string>
     <string name="settings_about">عن التطبيق</string>
@@ -86,6 +87,7 @@
     <string name="search_error_range">السنة خارج المدى المدعوم (من 1950 إلى 2100 ميلادي).</string>
     <string name="widget_hijri_description">التاريخ الهجري والميلادي</string>
     <string name="widget_tall_description">المواعيد: السابقة والستة التالية</string>
+    <string name="widget_large_description">التاريخ والصلاة الجاية ومواعيد اليوم</string>
     <string name="widget_strip_description">المواعيد في صف واحد</string>
     <string name="widget_small_description">الصلاة الجاية والوقت الباقي</string>
 </resources>

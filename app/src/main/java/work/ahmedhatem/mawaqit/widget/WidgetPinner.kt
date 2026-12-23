@@ -9,6 +9,7 @@ enum class PinnableWidget(val receiver: Class<*>) {
     SMALL(SmallWidgetReceiver::class.java),
     TALL(TallWidgetReceiver::class.java),
     STRIP(StripWidgetReceiver::class.java),
+    LARGE(LargeWidgetReceiver::class.java),
 }
 
 object WidgetPinner {

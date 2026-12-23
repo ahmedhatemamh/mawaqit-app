@@ -163,6 +163,7 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, modifier: Modifier 
                 PinnableWidget.SMALL to R.string.settings_add_small_widget,
                 PinnableWidget.TALL to R.string.settings_add_tall_widget,
                 PinnableWidget.STRIP to R.string.settings_add_strip_widget,
+                PinnableWidget.LARGE to R.string.settings_add_large_widget,
             )) {
                 OutlinedButton(
                     onClick = {

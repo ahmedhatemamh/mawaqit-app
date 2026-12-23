@@ -1,0 +1,4 @@
+- Did: merged PR 77 (merge commit 9a3fcae), merged main into PR 78 and resolved the STATUS conflict keeping both sides.
+- Why: Ahmed approved merging PR 77 and PR 78; PR 77 first.
+- Decided by Ahmed: "موافق" (2026-12-23), answering the question about merging both.
+- Still open: CI and CodeRabbit on the new PR 78 commit, then its merge; Ahmed deletes the PR 77 branch.
