@@ -15,11 +15,18 @@ object WindowAlertCodec {
     fun encode(settings: WindowAlertSettings): String = JSONObject()
         .put("after", side(settings.after))
         .put("before", side(settings.before))
+        .put("adhan", JSONArray(settings.adhan.map { it.name }))
         .toString()
 
     fun decode(text: String?): WindowAlertSettings {
         val o = parse(text) ?: return WindowAlertSettings()
-        return WindowAlertSettings(readSide(o.optJSONObject("after")), readSide(o.optJSONObject("before")))
+        val adhan = o.optJSONArray("adhan")
+        val names = if (adhan == null) emptyList() else (0 until adhan.length()).map { adhan.opt(it) }
+        return WindowAlertSettings(
+            readSide(o.optJSONObject("after")),
+            readSide(o.optJSONObject("before")),
+            AlertPrayer.entries.filterTo(HashSet()) { it.name in names },
+        )
     }
 
     fun encodePrayed(prayed: Set<Pair<LocalDate, AlertPrayer>>): Set<String> =
