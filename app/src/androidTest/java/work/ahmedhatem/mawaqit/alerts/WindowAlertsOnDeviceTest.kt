@@ -64,6 +64,33 @@ class WindowAlertsOnDeviceTest {
         assertEquals(listOf("صليت", "لم أصلِّ", "إلغاء"), notification.actions.map { it.title.toString() })
     }
 
+    private fun post(ring: FiredWindowAlert) {
+        assertTrue(WindowNotifications.show(context, ring, Instant.ofEpochMilli(now)))
+        assertTrue("not shown", waitFor { shown().map { it.id } == listOf(ring.notificationId) })
+    }
+
+    private fun assertStays() {
+        Thread.sleep(1_000)
+        assertEquals(1, shown().size)
+    }
+
+    @Test
+    fun notYetRemovesTheTappedRing() {
+        post(alert)
+        WindowNotifications.cancelAnswered(context, alert, WindowButton.NOT_YET, series = true)
+        assertTrue("still shown", waitFor { shown().isEmpty() })
+    }
+
+    @Test
+    fun stoppingASeriesAlsoRemovesANewerRingOfTheSameSideOnly() {
+        post(alert.copy(atMillis = now + 1))
+        WindowNotifications.cancelAnswered(context, alert, WindowButton.CANCEL, series = true)
+        assertTrue("still shown", waitFor { shown().isEmpty() })
+        post(alert.copy(side = AlertSide.AFTER, atMillis = now + 2))
+        WindowNotifications.cancelAnswered(context, alert, WindowButton.CANCEL, series = true)
+        assertStays()
+    }
+
     @Test
     fun aLateAnswerLeavesTheNewerRingAndPrayedRemovesAll() {
         val newer = alert.copy(atMillis = now + 1)

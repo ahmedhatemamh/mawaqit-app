@@ -21,11 +21,9 @@ class WindowAlarmReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                WindowPlanning.run(context, alert)
+                WindowPlanning.run(context, alert, attempt = intent.getIntExtra(EXTRA_ATTEMPT, 0))
             } catch (e: IOException) {
-                val attempt = intent.getIntExtra(EXTRA_ATTEMPT, 0)
-                val again = alert != null && WindowPlanning.retry(context, alert, attempt)
-                Log.e(TAG, "The alert settings could not be read; ${if (again) "trying again later" else "giving up"}", e)
+                Log.e(TAG, "The alert settings could not be read", e)
             } finally {
                 pending.finish()
             }

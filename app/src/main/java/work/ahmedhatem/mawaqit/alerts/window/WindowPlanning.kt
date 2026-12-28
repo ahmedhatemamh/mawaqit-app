@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import java.time.Duration
+import java.io.IOException
 import java.time.Instant
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -56,9 +57,24 @@ object WindowPlanning {
      * Shows the alert that is due (if its window is still open), then sets the next alarm. [fired] is the alarm that went
      * off; null means the app is catching up (restart, update, clock change) or the settings or answers changed.
      * [catchUp] false never shows anything late.
+     *
+     * When the saved data cannot be read, the [fired] alarm is set again for later (try number [attempt] + 1) and the
+     * error is passed on. This is done under the lock, so it can never replace the alarm of a later, successful plan.
      */
-    suspend fun run(context: Context, fired: FiredWindowAlert? = null, catchUp: Boolean = false, now: Instant = Instant.now()): FiredWindowAlert? =
-        lock.withLock { plan(context, fired, catchUp, now) }
+    suspend fun run(
+        context: Context,
+        fired: FiredWindowAlert? = null,
+        catchUp: Boolean = false,
+        now: Instant = Instant.now(),
+        attempt: Int = 0,
+    ): FiredWindowAlert? = lock.withLock {
+        try {
+            plan(context, fired, catchUp, now)
+        } catch (e: IOException) {
+            if (fired != null && retry(context, fired, attempt, now)) Log.w(TAG, "Planning failed; trying again later")
+            throw e
+        }
+    }
 
     /**
      * Saves what [button] means, takes down what it answers and plans again, all under the same lock as [run]: a ring
@@ -77,7 +93,7 @@ object WindowPlanning {
     }
 
     /** The alarm that fired could not be planned from: rings the same alert again later, a few times (see [retryDelay]). */
-    fun retry(context: Context, alert: FiredWindowAlert, attempt: Int, now: Instant = Instant.now()): Boolean {
+    private fun retry(context: Context, alert: FiredWindowAlert, attempt: Int, now: Instant): Boolean {
         val delay = retryDelay(attempt) ?: return false
         SystemWindowAlarmBackend(context.applicationContext).schedule(alert, now.plus(delay), attempt + 1)
         return true
