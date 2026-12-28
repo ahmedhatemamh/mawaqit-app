@@ -38,7 +38,7 @@ object WindowNotifications {
         for ((id, name) in names) {
             manager.createNotificationChannel(
                 NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH).apply {
-                    // A notification sound, so a silent phone only vibrates.
+                    // A notification sound, so the ringer mode decides: on vibrate it only vibrates, on silent it does neither.
                     if (id == ADHAN_CHANNEL) {
                         setSound(
                             adhanSound(context),
