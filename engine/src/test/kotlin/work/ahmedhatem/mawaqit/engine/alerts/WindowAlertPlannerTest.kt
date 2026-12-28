@@ -31,6 +31,30 @@ class WindowAlertPlannerTest {
         beforeCancelled: Boolean = false,
     ) = WindowAlertPlanner.plan(w, after, before, prayed, afterCancelled, beforeCancelled)
 
+    // ---- the adhan (DEC-150)
+
+    @Test
+    fun theAdhanRingsOnceAtTheStartAndLivesUntilTheNextAlert() {
+        val alone = WindowAlertPlanner.plan(dhuhr, AlertGroup(), AlertGroup(), atAdhan = true).single()
+        assertEquals(AlertSide.ADHAN, alone.side)
+        assertEquals(dhuhr.start, alone.at)
+        assertEquals(dhuhr.end, alone.expiresAt)
+        val two = WindowAlertPlanner.plan(dhuhr, AlertGroup(listOf(15)), AlertGroup(), atAdhan = true)
+        assertEquals(listOf(AlertSide.ADHAN, AlertSide.AFTER), two.map { it.side })
+        assertEquals(two[1].at, two[0].expiresAt)
+    }
+
+    @Test
+    fun aPrayedPrayerHasNoAdhanAndOnlyChosenPrayersHaveOne() {
+        assertTrue(WindowAlertPlanner.plan(dhuhr, AlertGroup(), AlertGroup(), prayed = true, atAdhan = true).isEmpty())
+        val next = WindowAlertPlanner.upcoming(
+            dhuhr.start.minusSeconds(3600), 2, WindowAlertSettings(adhan = setOf(AlertPrayer.ASR)),
+            WindowAlertState(), cairo.latitude, cairo.longitude,
+        )
+        assertEquals(listOf(AlertPrayer.ASR, AlertPrayer.ASR), next.map { it.prayer })
+        assertEquals(window(AlertPrayer.ASR).start, next.first().at)
+    }
+
     // ---- the windows
 
     @Test
