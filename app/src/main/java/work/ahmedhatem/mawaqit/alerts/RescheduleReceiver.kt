@@ -20,9 +20,9 @@ class RescheduleReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 try {
-                    WindowPlanning.run(context, catchUp = true)
+                    WindowPlanning.run(context, catchUp = true, lost = true)
                 } catch (e: IOException) {
-                    Log.e("RescheduleReceiver", "Planning failed; it is tried again when the app next starts", e)
+                    Log.e("RescheduleReceiver", "Planning failed; it is tried again by alarm and when the app next starts", e)
                 } finally {
                     // The widgets' alarm is lost the same way: set it again even when the alert recovery fails.
                     WidgetUpdater.refresh(context)

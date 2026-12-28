@@ -112,19 +112,29 @@ class WindowAlertsOnDeviceTest {
         ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).bufferedReader().readText()
 
     /**
-     * Whether `dumpsys alarm` shows a pending alarm of ours. A cancelled one stays in the dump under "Removal history", so a
-     * line only counts when no heading above it (by indentation) mentions "history" (seen on CI, API 34).
+     * Whether an alarm dump lists a pending alarm of ours. The action also shows up in statistics and removal history, so
+     * a line only counts under a "pending alarms" heading (headings are found by indentation).
      */
-    private fun ourAlarmPending(): Boolean {
+    private fun listsPendingAlarm(dump: String): Boolean {
         val chain = mutableListOf<Pair<Int, String>>()
-        for (line in shell("dumpsys alarm").lines()) {
+        for (line in dump.lines()) {
             if (line.isBlank()) continue
             val indent = line.length - line.trimStart().length
             while (chain.isNotEmpty() && chain.last().first >= indent) chain.removeAt(chain.size - 1)
-            if (line.contains(WindowAlarmReceiver.ACTION) && chain.none { it.second.contains("history", ignoreCase = true) }) return true
-            chain += indent to line.trim().take(60)
+            if (line.contains(WindowAlarmReceiver.ACTION) && chain.any { PENDING_HEADING.containsMatchIn(it.second) }) return true
+            chain += indent to line.trim()
         }
         return false
+    }
+
+    private fun ourAlarmPending() = listsPendingAlarm(shell("dumpsys alarm"))
+
+    @Test
+    fun onlyThePendingSectionOfTheDumpCounts() {
+        val ours = WindowAlarmReceiver.ACTION
+        assertTrue(listsPendingAlarm("  3 pending alarms: \n    RTC_WAKEUP #0: Alarm{1}\n      tag=*walarm*:$ours"))
+        assertFalse(listsPendingAlarm("  0 pending alarms: \n  Alarm Stats:\n    u0a1:app\n      1 wakes: *walarm*:$ours"))
+        assertFalse(listsPendingAlarm("  Removal history:\n    u0a1:\n      #1 [Reason=alarm_cancelled] $ours"))
     }
 
     @Test
@@ -138,5 +148,18 @@ class WindowAlertsOnDeviceTest {
         assertTrue("the alarm is pending", ourAlarmPending())
         backend.cancel()
         assertFalse("the alarm is gone after cancel", ourAlarmPending())
+    }
+
+    @Test
+    fun aPlanAgainAlarmWithoutAnAlertIsPending() {
+        val backend = SystemWindowAlarmBackend(context)
+        backend.schedule(null, Instant.now().plus(Duration.ofHours(2)), 1)
+        assertTrue("the alarm is pending", ourAlarmPending())
+        backend.cancel()
+        assertFalse("the alarm is gone after cancel", ourAlarmPending())
+    }
+
+    private companion object {
+        val PENDING_HEADING = Regex("[0-9]+ pending alarms|Pending alarm batches", RegexOption.IGNORE_CASE)
     }
 }
