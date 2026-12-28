@@ -2,6 +2,10 @@
 
 Newest entry first. Add new entries at the top using Edit only.
 
+## 2026-12-28 (Cairo) - شاشة التنبيهات الجديدة (PR #84، مستني CI وCodeRabbit)
+- التطبيق على الفرع بيستخدم النظام الجديد والقديم اتمسح. 304 اختبار JVM نجحوا محليًا.
+- الباقي: CI، مراجعة CodeRabbit، تجربة على موبايل، وتحديث حالة DEC-096 بعد الدمج.
+
 ## 2026-12-28 13:36 (Cairo) - مراقب الفروع (DEC-147) وبدء شاشة التنبيهات (DEC-148)
 - `scripts/branches-to-delete.sh` بيطلع الفروع المدموجة اللي لسه موجودة.
 - الشاشة: أحمد اختار 1أ 2أ 3أ؛ التنفيذ بيبدأ على `feat/alerts-settings-screen`.
