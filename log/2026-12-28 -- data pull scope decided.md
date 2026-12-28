@@ -1,0 +1,4 @@
+- Did: recorded DEC-145 (no reply from the two authorities also covers pulling their data).
+- Why: the 30-day windows ended with no reply and Ahmed confirmed the scope.
+- Decided by Ahmed: yes, the actual data pull is included.
+- Still open: pull start card (method, publishing); three alert choices.
