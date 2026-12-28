@@ -10,7 +10,7 @@ import java.io.IOException
 import java.time.Instant
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import work.ahmedhatem.mawaqit.alerts.SystemAlarmBackend
+import work.ahmedhatem.mawaqit.alerts.ExactAlarms
 import work.ahmedhatem.mawaqit.settings.SaveResult
 import work.ahmedhatem.mawaqit.settings.settingsStore
 
@@ -23,7 +23,7 @@ class SystemWindowAlarmBackend(private val context: Context) : WindowAlarmBacken
         val intent = baseIntent().putExtra(WindowAlarmReceiver.EXTRA_ATTEMPT, attempt)
         alert.toMap().forEach { (key, value) -> intent.putExtra(key, value) }
         val pending = PendingIntent.getBroadcast(context, REQUEST_CODE, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        if (SystemAlarmBackend.canScheduleExact(context)) {
+        if (ExactAlarms.allowed(context)) {
             try {
                 alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), pending)
                 return true

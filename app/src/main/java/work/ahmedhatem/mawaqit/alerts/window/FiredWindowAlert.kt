@@ -6,10 +6,7 @@ import work.ahmedhatem.mawaqit.engine.alerts.AlertPrayer
 import work.ahmedhatem.mawaqit.engine.alerts.AlertSide
 import work.ahmedhatem.mawaqit.engine.alerts.WindowAlert
 
-/*
- * The delivery of the window alerts (DEC-096..DEC-113). It sits beside the old rule alerts and nothing in the running app
- * plans it yet: the settings screen switches the app over and removes the old code (DEC-146).
- */
+/* The delivery of the window alerts (DEC-096..DEC-113). */
 
 /** What the alarm clock and the notification buttons carry: enough to show the alert without planning it again. */
 data class FiredWindowAlert(

@@ -52,16 +52,23 @@ object WindowNotifications {
             .setTimeoutAfter((expires - now.toEpochMilli()).coerceAtLeast(1))
             .apply { for (button in WindowButton.entries) addAction(0, button.label, buttonIntent(context, alert, button)) }
             .build()
-        // Only the latest ring of a window stays.
-        cancel(context, alert.tag)
+        // Only the latest ring of a window stays. The same ring shown twice (app start and its own alarm) is left in place,
+        // so it updates quietly instead of ringing again.
+        cancel(context, alert.tag, keep = alert.notificationId)
         @Suppress("MissingPermission") // checked above with areNotificationsEnabled()
         manager.notify(alert.tag, alert.notificationId, notification)
         return true
     }
 
-    fun cancel(context: Context, tag: String) {
+    fun cancel(context: Context, tag: String, keep: Int? = null) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        for (shown in manager.activeNotifications) if (shown.tag == tag) manager.cancel(tag, shown.id)
+        for (shown in manager.activeNotifications) if (shown.tag == tag && shown.id != keep) manager.cancel(tag, shown.id)
+    }
+
+    /** The channels of the alerts this model replaced (DEC-105): taken off the phone's settings page. */
+    fun deleteOldChannels(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        for (id in listOf("reminders", "alarms")) manager.deleteNotificationChannel(id)
     }
 
     /**

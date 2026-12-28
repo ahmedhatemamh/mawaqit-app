@@ -9,6 +9,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -155,5 +159,27 @@ class WindowDeliveryTest {
         assertEquals(setOf(Triple(day, AlertPrayer.DHUHR, AlertSide.AFTER)), store.read().state.cancelledSeries)
         answer(store, settings, after, WindowButton.PRAYED)
         assertEquals(setOf(day to AlertPrayer.DHUHR), store.read().state.prayed)
+    }
+
+    @Test
+    fun minutesAreWordedInArabic() {
+        assertEquals(
+            listOf("0 دقيقة", "دقيقة", "دقيقتين", "3 دقائق", "10 دقائق", "11 دقيقة"),
+            listOf(0, 1, 2, 3, 10, 11).map(WindowTexts::minutes),
+        )
+    }
+
+    @Test
+    fun twoQuickChangesAreBothKeptAndPlanningDoesNotLookLikeAChange() = runBlocking {
+        store.updateSettings { it.copy(after = SideSettings(all = repeating)) }
+        store.updateSettings { it.copy(before = SideSettings(all = AlertGroup(listOf(30)))) }
+        assertEquals(settings, store.read().settings)
+        val seen = mutableListOf<WindowAlertSettings>()
+        val watching = launch { store.settingsChanges.take(2).toList(seen) }
+        while (seen.isEmpty()) delay(10)
+        store.markHandled(dhuhr.start)
+        store.updateSettings { WindowAlertSettings() }
+        watching.join()
+        assertEquals(listOf(settings, WindowAlertSettings()), seen)
     }
 }

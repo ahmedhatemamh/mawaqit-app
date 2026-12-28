@@ -11,7 +11,10 @@ import androidx.datastore.preferences.preferencesDataStore
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import work.ahmedhatem.mawaqit.engine.alerts.AlertPrayer
@@ -32,10 +35,22 @@ class WindowAlertStore(private val store: DataStore<Preferences>) {
         )
     }
 
+    /**
+     * The settings, each time they change. Planning writes the handled moment to the same file, so equal values are dropped
+     * here or every plan would start the next one. A read that fails is tried again, never replaced by empty settings.
+     */
+    val settingsChanges: Flow<WindowAlertSettings> = saved.map { it.settings }
+        .retryWhen { e, _ -> (e is IOException).also { if (it) delay(READ_RETRY_MILLIS) } }
+        .distinctUntilChanged()
+
     /** A file that cannot be read is an error for the caller: planning from an empty one would silently cancel the alarm. */
     suspend fun read(): Saved = saved.first()
 
     suspend fun saveSettings(settings: WindowAlertSettings): SaveResult = write { it[SETTINGS] = WindowAlertCodec.encode(settings) }
+
+    /** Changes what is saved now, in one step, so two quick taps never lose the first one. */
+    suspend fun updateSettings(change: (WindowAlertSettings) -> WindowAlertSettings): SaveResult =
+        write { it[SETTINGS] = WindowAlertCodec.encode(change(WindowAlertCodec.decode(it[SETTINGS]))) }
 
     suspend fun markPrayed(date: LocalDate, prayer: AlertPrayer): SaveResult = write {
         it[PRAYED] = it[PRAYED].orEmpty() + WindowAlertCodec.encodePrayed(setOf(date to prayer))
@@ -62,6 +77,7 @@ class WindowAlertStore(private val store: DataStore<Preferences>) {
         }
 
     private companion object {
+        const val READ_RETRY_MILLIS = 5_000L
         val SETTINGS = stringPreferencesKey("settings")
         val PRAYED = stringSetPreferencesKey("prayed")
         val CANCELLED = stringSetPreferencesKey("cancelled")

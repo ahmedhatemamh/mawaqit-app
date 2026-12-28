@@ -3,18 +3,23 @@ package work.ahmedhatem.mawaqit.alerts
 import android.Manifest
 import android.app.NotificationManager
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import work.ahmedhatem.mawaqit.UI_WAIT_MS
 import work.ahmedhatem.mawaqit.alerts.window.FiredWindowAlert
+import work.ahmedhatem.mawaqit.alerts.window.SystemWindowAlarmBackend
+import work.ahmedhatem.mawaqit.alerts.window.WindowAlarmReceiver
 import work.ahmedhatem.mawaqit.alerts.window.WindowButton
 import work.ahmedhatem.mawaqit.alerts.window.WindowNotifications
 import work.ahmedhatem.mawaqit.engine.alerts.AlertPrayer
@@ -101,5 +106,37 @@ class WindowAlertsOnDeviceTest {
         assertEquals(1, shown().size)
         WindowNotifications.cancelAnswered(context, alert, WindowButton.PRAYED, series = false)
         assertTrue("still shown", waitFor { shown().isEmpty() })
+    }
+
+    private fun shell(command: String): String =
+        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).bufferedReader().readText()
+
+    /**
+     * Whether `dumpsys alarm` shows a pending alarm of ours. A cancelled one stays in the dump under "Removal history", so a
+     * line only counts when no heading above it (by indentation) mentions "history" (seen on CI, API 34).
+     */
+    private fun ourAlarmPending(): Boolean {
+        val chain = mutableListOf<Pair<Int, String>>()
+        for (line in shell("dumpsys alarm").lines()) {
+            if (line.isBlank()) continue
+            val indent = line.length - line.trimStart().length
+            while (chain.isNotEmpty() && chain.last().first >= indent) chain.removeAt(chain.size - 1)
+            if (line.contains(WindowAlarmReceiver.ACTION) && chain.none { it.second.contains("history", ignoreCase = true) }) return true
+            chain += indent to line.trim().take(60)
+        }
+        return false
+    }
+
+    @Test
+    fun theAlarmClockHoldsOneAlarmUntilItIsCancelled() {
+        val backend = SystemWindowAlarmBackend(context)
+        backend.cancel()
+        assertFalse("no alarm of ours before the test", ourAlarmPending())
+        val exact = backend.schedule(alert, Instant.now().plus(Duration.ofHours(2)))
+        // Android 12 and later: exact only when the user allowed it. Either way an alarm is pending.
+        assertEquals(ExactAlarms.allowed(context), exact)
+        assertTrue("the alarm is pending", ourAlarmPending())
+        backend.cancel()
+        assertFalse("the alarm is gone after cancel", ourAlarmPending())
     }
 }
