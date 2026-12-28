@@ -154,6 +154,7 @@ fun MawaqitRoot(store: SettingsStore, hijriStore: HijriStore) {
                     otherHijri = if (chosen == null) otherAt(nowBySecond) else null,
                     onBackToToday = if (chosen == null) null else ({ chosenDay = null }),
                     modifier = scroll,
+                    monthStyle = current.monthStyle,
                 )
             }
             // The year table scrolls by itself (a list), so it must not sit inside the scrolling column of the other tabs.

@@ -2,6 +2,12 @@ package work.ahmedhatem.mawaqit.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import work.ahmedhatem.mawaqit.today.NextSlot
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,6 +45,8 @@ fun TodayScreen(
     /** Set when a chosen day (not the live one) is shown: the button that goes back to today. */
     onBackToToday: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    /** Whether the next-prayer card takes the Hijri month's look (DEC-025). */
+    monthStyle: Boolean = true,
 ) {
     Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -52,7 +60,7 @@ fun TodayScreen(
         DateBlock(model, otherHijri)
         model.fastingLine(otherHijri)?.let { FastingLine(R.string.fasting_today, it, "fasting") }
         model.tomorrowFastingLine(otherHijri)?.let { FastingLine(R.string.fasting_tomorrow, it, "fasting_tomorrow") }
-        model.next?.let { NextBlock(model, it) }
+        model.next?.let { NextBlock(it, if (monthStyle) MonthStyle.of(model.hijri, otherHijri) else MonthStyle.NORMAL) }
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))) {
             Column(Modifier.padding(vertical = 4.dp)) {
                 for (row in model.rows) {
@@ -143,23 +151,35 @@ private fun DateBlock(model: TodayModel, otherHijri: HijriDate?) {
 }
 
 @Composable
-private fun NextBlock(model: TodayModel, next: work.ahmedhatem.mawaqit.today.NextSlot) {
+private fun NextBlock(next: NextSlot, style: MonthStyle) {
+    val colors = style.colors()
+    val shape = CardDefaults.shape
+    val background = if (colors == null) Modifier else Modifier.background(Brush.verticalGradient(colors), shape)
+    val border = if (style == MonthStyle.SACRED) Modifier.border(2.dp, SacredBorder, shape) else Modifier
+    val onCard = if (colors == null) MaterialTheme.colorScheme.onPrimary else Color.White
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
-        modifier = Modifier.fillMaxWidth().testTag("next"),
+        colors = CardDefaults.cardColors(containerColor = if (colors == null) MaterialTheme.colorScheme.primary else Color.Transparent),
+        modifier = Modifier.fillMaxWidth().then(background).then(border).testTag("next"),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = "${stringResource(R.string.next_label)}: ${next.slot.arabicName}  ${ArabicFormat.time(next.minute)}",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onPrimary,
-            )
-            Text(
-                text = stringResource(R.string.in_time, ArabicFormat.countdown(next.minutesUntil)),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.testTag("countdown"),
-            )
+        Box(Modifier.fillMaxWidth()) {
+            // The text starts on the right, so the drawing keeps to the left.
+            MonthOrnament(style, Modifier.align(AbsoluteAlignment.TopLeft).padding(horizontal = 14.dp))
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                style.label?.let {
+                    Text(text = it, style = MaterialTheme.typography.bodySmall, color = onCard, modifier = Modifier.testTag("month_style"))
+                }
+                Text(
+                    text = "${stringResource(R.string.next_label)}: ${next.slot.arabicName}  ${ArabicFormat.time(next.minute)}",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = onCard,
+                )
+                Text(
+                    text = stringResource(R.string.in_time, ArabicFormat.countdown(next.minutesUntil)),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = onCard,
+                    modifier = Modifier.testTag("countdown"),
+                )
+            }
         }
     }
 }

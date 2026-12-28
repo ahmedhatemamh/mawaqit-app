@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -153,6 +155,24 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, modifier: Modifier 
                 RadioButton(selected = settings.makruhMinutes == minutes, onClick = null)
                 Text(stringResource(R.string.settings_makruh_choice, minutes), modifier = Modifier.padding(horizontal = 8.dp))
             }
+        }
+
+        HorizontalDivider()
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = settings.monthStyle,
+                    role = Role.Switch,
+                    onValueChange = { on -> scope.launch { message = messageAfterSave(store.chooseMonthStyle(on), message) } },
+                )
+                .testTag("month_style_switch"),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.settings_month_style), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Switch(checked = settings.monthStyle, onCheckedChange = null)
         }
 
         HorizontalDivider()

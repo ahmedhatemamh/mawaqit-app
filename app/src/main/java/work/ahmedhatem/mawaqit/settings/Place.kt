@@ -24,7 +24,12 @@ data class Place(val label: String, val latitude: Double, val longitude: Double,
 }
 
 /** What the user chose; every field has a safe default. */
-data class Settings(val place: Place = Place.DEFAULT, val makruhMinutes: Int = DEFAULT_MAKRUH_MINUTES) {
+data class Settings(
+    val place: Place = Place.DEFAULT,
+    val makruhMinutes: Int = DEFAULT_MAKRUH_MINUTES,
+    /** The Hijri month's look on the next-prayer card (DEC-025); on until the user turns it off. */
+    val monthStyle: Boolean = true,
+) {
     companion object {
         val MAKRUH_CHOICES = listOf(10, 15, 20, 25)
         const val DEFAULT_MAKRUH_MINUTES = 25

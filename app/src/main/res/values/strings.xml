@@ -29,6 +29,7 @@
     <string name="uncertain_hijri">(تقديري)</string>
     <string name="fasting_today">صيام مستحب اليوم: %1$s</string>
     <string name="fasting_tomorrow">غدًا مستحب الصيام: %1$s</string>
+    <string name="settings_month_style">لمسة الشهر الهجري</string>
     <string name="hijri_either">%1$s أو %2$s</string>
     <string name="hijri_pending">بانتظار إعلان دار الإفتاء</string>
     <string name="next_label">القادم</string>
