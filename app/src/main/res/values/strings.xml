@@ -9,6 +9,8 @@
     <string name="tab_settings">الإعدادات</string>
     <string name="alerts_title">التنبيهات</string>
     <string name="alerts_explain">كل التنبيهات مقفولة لحد ما تشغّلها. لكل تنبيه أزرار «صليت» و«لم أصلِّ» و«إلغاء». الاختيار بيتحفظ لوحده.</string>
+    <string name="alerts_adhan_title">وقت الأذان</string>
+    <string name="alerts_adhan_explain">بيشغّل الأذان في ميعاد الصلاة. لو الموبايل صامت هيهز بس.</string>
     <string name="alerts_after_title">بعد الأذان</string>
     <string name="alerts_before_title">قبل نهاية الوقت</string>
     <string name="alerts_same_for_all">نفس الإعداد لكل الصلوات</string>
