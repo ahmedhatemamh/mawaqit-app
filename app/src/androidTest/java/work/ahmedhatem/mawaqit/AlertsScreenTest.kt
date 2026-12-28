@@ -2,15 +2,15 @@ package work.ahmedhatem.mawaqit
 
 import android.Manifest
 import android.os.Build
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -18,9 +18,12 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import work.ahmedhatem.mawaqit.alerts.alertStore
+import work.ahmedhatem.mawaqit.alerts.window.windowAlertStore
+import work.ahmedhatem.mawaqit.engine.alerts.AlertGroup
+import work.ahmedhatem.mawaqit.engine.alerts.AlertPrayer
+import work.ahmedhatem.mawaqit.engine.alerts.WindowAlertSettings
 
-/** The alerts tab (DEC-071, DEC-072): everything starts off, a switch makes the rules, the minutes change them. */
+/** The alerts tab (DEC-148): everything starts off, a switch and the chips are saved at once. */
 @RunWith(AndroidJUnit4::class)
 class AlertsScreenTest {
     @get:Rule
@@ -28,7 +31,7 @@ class AlertsScreenTest {
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
-    private val store = alertStore(context)
+    private val store = windowAlertStore(context)
 
     @Before
     fun allowAndClear() {
@@ -40,40 +43,47 @@ class AlertsScreenTest {
         android.os.ParcelFileDescriptor.AutoCloseInputStream(
             instrumentation.uiAutomation.executeShellCommand("appops set ${context.packageName} SCHEDULE_EXACT_ALARM allow"),
         ).bufferedReader().readText()
-        runBlocking { store.save(emptyList()) }
+        runBlocking { store.saveSettings(WindowAlertSettings()) }
     }
 
     @After
     fun clear() = runBlocking {
-        store.save(emptyList())
+        store.saveSettings(WindowAlertSettings())
         Unit
     }
 
-    private fun savedRules() = runBlocking { store.rules.first().rules }
+    private fun saved() = runBlocking { store.read().settings }
+
+    private fun tap(tag: String) = rule.eventually { rule.onNodeWithTag(tag).performScrollTo().performClick() }
 
     @Test
-    fun everythingStartsOffThenASwitchSavesRulesAndMinutesChangeThem() {
+    fun everythingStartsOffThenSwitchChipsNumberAndRepeatAreSaved() {
         rule.onNodeWithTag("tab_ALERTS").performClick()
-        rule.eventually { rule.onNodeWithTag("alert_switch_ASR").performScrollTo().assertIsOff() }
-        assertEquals(emptyList<String>(), savedRules().map { it.id })
+        rule.eventually { rule.onNodeWithTag("switch_AFTER_ALL").performScrollTo().assertIsOff() }
+        assertEquals(WindowAlertSettings(), saved())
 
-        rule.onNodeWithTag("alert_switch_ASR").performClick()
-        rule.eventually { rule.onNodeWithTag("alert_switch_ASR").assertIsOn() }
-        rule.eventually { assertEquals(listOf("prayer-ASR-before", "prayer-ASR-at"), savedRules().map { it.id }) }
-        assertEquals(listOf(-15, 0), savedRules().map { it.offsetMinutes })
+        tap("switch_AFTER_ALL")
+        rule.eventually { rule.onNodeWithTag("switch_AFTER_ALL").assertIsOn() }
+        rule.eventually { assertEquals(listOf(15), saved().after.all.values) }
 
-        rule.eventually { rule.onNodeWithTag("alert_minutes_ASR_30").performScrollTo().performClick() }
-        rule.eventually { assertEquals(listOf(-30, 0), savedRules().map { it.offsetMinutes }) }
+        tap("repeat_AFTER_ALL")
+        tap("interval_AFTER_ALL_10")
+        rule.eventually { assertEquals(AlertGroup(listOf(15), repeat = true, intervalMinutes = 10), saved().after.all) }
 
-        rule.onNodeWithTag("alert_switch_ASR").performClick()
-        rule.eventually { assertEquals(emptyList<String>(), savedRules().map { it.id }) }
+        rule.eventually { rule.onNodeWithTag("custom_AFTER_ALL").performScrollTo().performTextInput("7") }
+        tap("custom_AFTER_ALL_add")
+        rule.eventually { assertEquals(AlertGroup(listOf(7, 15), intervalMinutes = 10), saved().after.all) }
+
+        tap("switch_AFTER_ALL")
+        rule.eventually { assertEquals(AlertGroup(), saved().after.all) }
     }
 
     @Test
-    fun fajrAlsoMakesTheQuestionBeforeSunrise() {
+    fun oneSettingEachShowsEveryPrayer() {
         rule.onNodeWithTag("tab_ALERTS").performClick()
-        rule.eventually { rule.onNodeWithTag("alert_switch_FAJR").performScrollTo().performClick() }
-        rule.eventually { assertEquals(3, savedRules().size) }
-        assertEquals(true, savedRules().any { it.id == "prayer-FAJR-sunrise" })
+        tap("same_BEFORE")
+        tap("switch_BEFORE_ASR")
+        rule.eventually { assertEquals(listOf(30), saved().before.byPrayer[AlertPrayer.ASR]?.values) }
+        assertEquals(AlertGroup(), saved().before.byPrayer[AlertPrayer.FAJR])
     }
 }

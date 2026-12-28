@@ -37,7 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import work.ahmedhatem.mawaqit.R
-import work.ahmedhatem.mawaqit.alerts.alertStore
+import work.ahmedhatem.mawaqit.alerts.window.windowAlertStore
 import work.ahmedhatem.mawaqit.engine.EgyptClock
 import work.ahmedhatem.mawaqit.engine.HijriCalendar
 import work.ahmedhatem.mawaqit.engine.HijriDate
@@ -163,7 +163,7 @@ fun MawaqitRoot(store: SettingsStore, hijriStore: HijriStore) {
                 modifier = Modifier.padding(padding),
                 todayOtherHijri = otherAt(now),
             )
-            Tab.ALERTS -> AlertsScreen(remember { alertStore(context) }, scroll)
+            Tab.ALERTS -> AlertsScreen(remember { windowAlertStore(context) }, current.place, scroll)
             Tab.SETTINGS -> SettingsScreen(current, store, scroll)
         }
         if (searching) {

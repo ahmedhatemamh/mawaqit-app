@@ -10,7 +10,7 @@ import java.io.IOException
 import java.time.Instant
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import work.ahmedhatem.mawaqit.alerts.SystemAlarmBackend
+import work.ahmedhatem.mawaqit.alerts.ExactAlarms
 import work.ahmedhatem.mawaqit.settings.SaveResult
 import work.ahmedhatem.mawaqit.settings.settingsStore
 
@@ -19,11 +19,13 @@ class SystemWindowAlarmBackend(private val context: Context) : WindowAlarmBacken
 
     override fun schedule(alert: FiredWindowAlert, at: Instant): Boolean = schedule(alert, at, 0)
 
-    fun schedule(alert: FiredWindowAlert, at: Instant, attempt: Int): Boolean {
+    /** With no [alert] the alarm only asks for planning again, after the pending one was lost. */
+    fun schedule(alert: FiredWindowAlert?, at: Instant, attempt: Int): Boolean {
         val intent = baseIntent().putExtra(WindowAlarmReceiver.EXTRA_ATTEMPT, attempt)
-        alert.toMap().forEach { (key, value) -> intent.putExtra(key, value) }
+        alert?.toMap()?.forEach { (key, value) -> intent.putExtra(key, value) }
+        if (alert == null) intent.putExtra(WindowAlarmReceiver.EXTRA_LOST, true)
         val pending = PendingIntent.getBroadcast(context, REQUEST_CODE, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        if (SystemAlarmBackend.canScheduleExact(context)) {
+        if (ExactAlarms.allowed(context)) {
             try {
                 alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), pending)
                 return true
@@ -58,7 +60,8 @@ object WindowPlanning {
      * off; null means the app is catching up (restart, update, clock change) or the settings or answers changed.
      * [catchUp] false never shows anything late.
      *
-     * When the saved data cannot be read, the [fired] alarm is set again for later (try number [attempt] + 1) and the
+     * [lost] means the pending alarm is gone or wrong (restart, clock change). When the saved data cannot be read, the
+     * [fired] alarm, or for a lost one a plain "plan again" alarm, is set for later (try number [attempt] + 1) and the
      * error is passed on. This is done under the lock, so it can never replace the alarm of a later, successful plan.
      */
     suspend fun run(
@@ -67,13 +70,14 @@ object WindowPlanning {
         catchUp: Boolean = false,
         now: Instant? = null,
         attempt: Int = 0,
+        lost: Boolean = false,
     ): FiredWindowAlert? = lock.withLock {
         // Read after the lock is held: a run that waited must not show a window that ended meanwhile.
         val at = now ?: Instant.now()
         try {
             plan(context, fired, catchUp, at)
         } catch (e: IOException) {
-            if (fired != null && retry(context, fired, attempt, at)) Log.w(TAG, "Planning failed; trying again later")
+            if ((fired != null || lost) && retry(context, fired, attempt, at)) Log.w(TAG, "Planning failed; trying again later")
             throw e
         }
     }
@@ -94,8 +98,8 @@ object WindowPlanning {
         result
     }
 
-    /** The alarm that fired could not be planned from: rings the same alert again later, a few times (see [retryDelay]). */
-    private fun retry(context: Context, alert: FiredWindowAlert, attempt: Int, now: Instant): Boolean {
+    /** Planning failed: rings the same alert (or asks to plan) again later, a few times (see [retryDelay]). */
+    private fun retry(context: Context, alert: FiredWindowAlert?, attempt: Int, now: Instant): Boolean {
         val delay = retryDelay(attempt) ?: return false
         SystemWindowAlarmBackend(context.applicationContext).schedule(alert, now.plus(delay), attempt + 1)
         return true

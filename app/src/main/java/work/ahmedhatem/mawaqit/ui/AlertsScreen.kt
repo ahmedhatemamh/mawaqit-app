@@ -1,7 +1,6 @@
 package work.ahmedhatem.mawaqit.ui
 
 import android.Manifest
-import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -11,15 +10,21 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -27,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,18 +40,25 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import java.time.Instant
 import kotlinx.coroutines.launch
 import work.ahmedhatem.mawaqit.R
-import work.ahmedhatem.mawaqit.alerts.AlertStore
-import work.ahmedhatem.mawaqit.alerts.DecodedRules
+import work.ahmedhatem.mawaqit.alerts.ExactAlarms
+import work.ahmedhatem.mawaqit.alerts.window.WindowAlertStore
+import work.ahmedhatem.mawaqit.alerts.window.WindowScheduler
+import work.ahmedhatem.mawaqit.engine.alerts.AlertGroup
 import work.ahmedhatem.mawaqit.engine.alerts.AlertPrayer
-import work.ahmedhatem.mawaqit.engine.alerts.PrayerAlert
-import work.ahmedhatem.mawaqit.engine.alerts.PrayerAlertSettings
+import work.ahmedhatem.mawaqit.engine.alerts.AlertSide
+import work.ahmedhatem.mawaqit.engine.alerts.PrayerWindow
+import work.ahmedhatem.mawaqit.engine.alerts.WindowAlertPlanner
+import work.ahmedhatem.mawaqit.engine.alerts.WindowAlertSettings
+import work.ahmedhatem.mawaqit.settings.Place
 import work.ahmedhatem.mawaqit.settings.SaveResult
 
 /**
@@ -69,23 +82,21 @@ private fun notificationsAllowed(context: Context): Boolean =
     Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
-private fun exactAlarmAllowed(context: Context): Boolean =
-    Build.VERSION.SDK_INT < Build.VERSION_CODES.S || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
-
 /**
- * The alerts tab (DEC-071, DEC-072): one switch per prayer and the minutes before it. Everything starts off; the first
- * time a switch is turned on, the notification and exact-alarm permissions are asked for in plain words.
+ * The alerts tab (DEC-096..DEC-113, DEC-148): one page, "after the adhan" above and "before the end of the time" below,
+ * each for all prayers or one by one. Everything starts off and every change is saved at once; turning a group on asks for
+ * the notification and exact-alarm permissions in plain words.
  */
 @Composable
-fun AlertsScreen(store: AlertStore, modifier: Modifier = Modifier) {
+fun AlertsScreen(store: WindowAlertStore, place: Place, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val decoded by store.rules.collectAsState(initial = null)
+    val saved by remember(store) { store.settingsChanges }.collectAsState(initial = null)
     var message by remember { mutableStateOf<Int?>(null) }
 
     /** Explain the exact-alarm need and open the system page where it is granted (only when it is not granted yet). */
     fun askForExactAlarmIfNeeded() {
-        if (exactAlarmAllowed(context)) return
+        if (ExactAlarms.allowed(context)) return
         message = R.string.alerts_exact_needed
         context.startActivity(
             Intent(AndroidSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
@@ -97,7 +108,7 @@ fun AlertsScreen(store: AlertStore, modifier: Modifier = Modifier) {
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) message = alertsMessageOnResume(message, exactAlarmAllowed(context))
+            if (event == Lifecycle.Event.ON_RESUME) message = alertsMessageOnResume(message, ExactAlarms.allowed(context))
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -109,18 +120,18 @@ fun AlertsScreen(store: AlertStore, modifier: Modifier = Modifier) {
         if (granted) askForExactAlarmIfNeeded()
     }
 
-    val current: DecodedRules = decoded ?: return
-    val settings = PrayerAlertSettings.fromRules(current.rules)
+    val settings: WindowAlertSettings = saved ?: return
+    val today = WindowScheduler.today(Instant.now())
+    val windows = remember(today, place) { WindowAlertPlanner.windowsOf(today, place.latitude, place.longitude) }
 
-    fun save(change: PrayerAlertSettings) {
+    fun save(change: (WindowAlertSettings) -> WindowAlertSettings) {
         scope.launch {
-            val result = store.save(change.mergeInto(current.rules))
+            val result = store.updateSettings(change)
             message = alertsMessageAfterSave(result, message)
         }
     }
 
-    fun turnOn(prayer: AlertPrayer, alert: PrayerAlert) {
-        save(settings.with(prayer, alert.copy(enabled = true)))
+    fun askForPermissions() {
         if (!notificationsAllowed(context)) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
@@ -132,38 +143,152 @@ fun AlertsScreen(store: AlertStore, modifier: Modifier = Modifier) {
         Text(stringResource(R.string.alerts_title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
         Text(stringResource(R.string.alerts_explain), style = MaterialTheme.typography.bodyMedium)
         message?.let { Text(stringResource(it), modifier = Modifier.testTag("alerts_message"), color = MaterialTheme.colorScheme.secondary) }
-        for (prayer in AlertPrayer.entries) {
-            val alert = settings.of(prayer)
+        for (side in AlertSide.entries) {
             HorizontalDivider()
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(prayer.target.arabicName, style = MaterialTheme.typography.titleMedium)
-                Switch(
-                    checked = alert.enabled,
-                    onCheckedChange = { on -> if (on) turnOn(prayer, alert) else save(settings.with(prayer, alert.copy(enabled = false))) },
-                    modifier = Modifier.testTag("alert_switch_${prayer.name}"),
-                )
-            }
-            if (alert.enabled) {
-                Text(stringResource(R.string.alerts_minutes_before), style = MaterialTheme.typography.bodySmall)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (minutes in PrayerAlert.CHOICES) {
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .selectable(
-                                    selected = alert.minutesBefore == minutes,
-                                    role = Role.RadioButton,
-                                    onClick = { save(settings.with(prayer, alert.copy(minutesBefore = minutes))) },
-                                )
-                                .testTag("alert_minutes_${prayer.name}_$minutes"),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            RadioButton(selected = alert.minutesBefore == minutes, onClick = null)
-                            Text(minutes.toString(), style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-            }
+            SideSection(settings, side, windows, ::save, ::askForPermissions)
         }
+    }
+}
+
+@Composable
+private fun SideSection(
+    settings: WindowAlertSettings,
+    side: AlertSide,
+    windows: List<PrayerWindow>,
+    save: ((WindowAlertSettings) -> WindowAlertSettings) -> Unit,
+    askForPermissions: () -> Unit,
+) {
+    val values = AlertEdits.side(settings, side)
+    Text(
+        stringResource(if (side == AlertSide.AFTER) R.string.alerts_after_title else R.string.alerts_before_title),
+        style = MaterialTheme.typography.titleLarge,
+    )
+    SwitchRow(stringResource(R.string.alerts_same_for_all), values.sameForAll, "same_${side.name}") { same ->
+        save { AlertEdits.sameForAll(it, side, same) }
+    }
+    val prayers: List<AlertPrayer?> = if (values.sameForAll) listOf(null) else AlertPrayer.entries
+    for (prayer in prayers) {
+        val group = if (prayer == null) values.all else values.byPrayer[prayer] ?: AlertGroup()
+        GroupEditor(
+            label = prayer?.arabicName ?: stringResource(R.string.alerts_all_prayers),
+            key = "${side.name}_${prayer?.name ?: "ALL"}",
+            side = side,
+            group = group,
+            windows = if (prayer == null) windows else windows.filter { it.prayer == prayer },
+            change = { edit -> save { AlertEdits.change(it, side, prayer, edit) } },
+            askForPermissions = askForPermissions,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GroupEditor(
+    label: String,
+    key: String,
+    side: AlertSide,
+    group: AlertGroup,
+    windows: List<PrayerWindow>,
+    change: ((AlertGroup) -> AlertGroup) -> Unit,
+    askForPermissions: () -> Unit,
+) {
+    SwitchRow(label, group.enabled, "switch_$key") { on ->
+        change { AlertEdits.switch(it, side, on) }
+        if (on) askForPermissions()
+    }
+    if (!group.enabled) return
+
+    Text(
+        stringResource(if (side == AlertSide.AFTER) R.string.alerts_minutes_after else R.string.alerts_minutes_before),
+        style = MaterialTheme.typography.bodySmall,
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (value in (AlertEdits.PRESETS + group.values).distinct().sorted()) {
+            val on = value in group.values
+            FilterChip(
+                selected = on,
+                enabled = on || group.values.size < AlertGroup.MAX_VALUES,
+                onClick = { change { if (on) AlertEdits.remove(it, value) else AlertEdits.add(it, value) ?: it } },
+                label = { Text(value.toString()) },
+                modifier = Modifier.testTag("value_${key}_$value"),
+            )
+        }
+    }
+    if (group.values.size < AlertGroup.MAX_VALUES) {
+        NumberField("custom_$key") { value -> change { AlertEdits.add(it, value) ?: it } }
+    } else {
+        Text(stringResource(R.string.alerts_max_values), style = MaterialTheme.typography.bodySmall)
+    }
+    val tooShort = AlertEdits.tooShort(group, side, windows)
+    if (tooShort.isNotEmpty()) {
+        Text(
+            stringResource(R.string.alerts_too_long, tooShort.joinToString("، ") { it.arabicName }),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.testTag("too_long_$key"),
+        )
+    }
+    if (group.values.size != 1) return
+
+    SwitchRow(stringResource(R.string.alerts_repeat), group.repeat, "repeat_$key") { on -> change { AlertEdits.repeat(it, on) } }
+    if (!group.repeat) return
+    Text(stringResource(R.string.alerts_interval), style = MaterialTheme.typography.bodySmall)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (value in (AlertEdits.PRESETS + group.intervalMinutes).distinct().sorted()) {
+            FilterChip(
+                selected = value == group.intervalMinutes,
+                onClick = { change { AlertEdits.interval(it, value) ?: it } },
+                label = { Text(value.toString()) },
+                modifier = Modifier.testTag("interval_${key}_$value"),
+            )
+        }
+    }
+    NumberField("custom_interval_$key") { value -> change { AlertEdits.interval(it, value) ?: it } }
+    val once = AlertEdits.noRoomToRepeat(group, side, windows)
+    if (once.isNotEmpty()) {
+        Text(
+            stringResource(R.string.alerts_no_repeat_room, once.joinToString("، ") { it.arabicName }),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.testTag("no_repeat_$key"),
+        )
+    }
+}
+
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, tag: String, onChange: (Boolean) -> Unit) {
+    // The whole row is the control, so a screen reader says the name together with the switch's state.
+    Row(
+        Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Switch, onValueChange = onChange).testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(label, style = MaterialTheme.typography.titleMedium)
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+/** "Another number": the add button works only for a whole number of minutes in range. */
+@Composable
+private fun NumberField(tag: String, onAdd: (Int) -> Unit) {
+    var text by rememberSaveable(tag) { mutableStateOf("") }
+    val value = text.toIntOrNull()?.takeIf { it in 1..AlertEdits.MAX_MINUTES }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { new -> if (new.length <= 4 && new.all { it.isDigit() }) text = new },
+            label = { Text(stringResource(R.string.alerts_other_number)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.width(160.dp).testTag(tag),
+        )
+        TextButton(
+            enabled = value != null,
+            onClick = {
+                value?.let(onAdd)
+                text = ""
+            },
+            modifier = Modifier.testTag("${tag}_add"),
+        ) { Text(stringResource(R.string.alerts_add)) }
     }
 }

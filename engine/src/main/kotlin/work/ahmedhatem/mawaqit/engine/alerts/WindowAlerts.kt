@@ -14,6 +14,15 @@ import work.ahmedhatem.mawaqit.engine.PrayerCalculator
  * moments and the texts; ringing, notifications and the alarm clock are the phone's job (PR 2).
  */
 
+/** The five prayers that have alerts. */
+enum class AlertPrayer(val arabicName: String) {
+    FAJR("الفجر"),
+    DHUHR("الظهر"),
+    ASR("العصر"),
+    MAGHRIB("المغرب"),
+    ISHA("العشاء"),
+}
+
 /** Which group an alert belongs to. */
 enum class AlertSide { AFTER, BEFORE }
 

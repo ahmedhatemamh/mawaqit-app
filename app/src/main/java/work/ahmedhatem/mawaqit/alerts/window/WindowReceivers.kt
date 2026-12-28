@@ -17,11 +17,12 @@ class WindowAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION) return
         val alert = intent.windowAlert()
-        if (alert == null) Log.w(TAG, "Alarm fired with a damaged alert; planning again")
+        val lost = intent.getBooleanExtra(EXTRA_LOST, false)
+        if (alert == null && !lost) Log.w(TAG, "Alarm fired with a damaged alert; planning again")
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                WindowPlanning.run(context, alert, attempt = intent.getIntExtra(EXTRA_ATTEMPT, 0))
+                WindowPlanning.run(context, alert, catchUp = lost, attempt = intent.getIntExtra(EXTRA_ATTEMPT, 0), lost = lost)
             } catch (e: IOException) {
                 Log.e(TAG, "The alert settings could not be read", e)
             } finally {
@@ -33,6 +34,7 @@ class WindowAlarmReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION = "work.ahmedhatem.mawaqit.WINDOW_ALERT_FIRE"
         const val EXTRA_ATTEMPT = "attempt"
+        const val EXTRA_LOST = "lost"
         private const val TAG = "WindowAlarmReceiver"
     }
 }
