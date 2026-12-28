@@ -4,6 +4,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import work.ahmedhatem.mawaqit.engine.EgyptClock
+import work.ahmedhatem.mawaqit.engine.FastingDays
+import work.ahmedhatem.mawaqit.engine.FastingInfo
 import work.ahmedhatem.mawaqit.engine.HijriCalendar
 import work.ahmedhatem.mawaqit.engine.HijriDate
 import work.ahmedhatem.mawaqit.engine.Prayer
@@ -38,14 +40,37 @@ data class TodayModel(
     val dstConfirmed: Boolean,
     /** The label of the place the times are for. */
     val placeLabel: String,
+    /** Whether this day is a recommended fasting day, and why (DEC-042, DEC-074). */
+    val fasting: FastingInfo,
+    /** Tomorrow's fasting information; set only on the live day, from Maghrib, and only when tomorrow is recommended. */
+    val tomorrowFasting: FastingInfo?,
 ) {
+    /**
+     * This day's fasting line, or null. [other] is the second Hijri date the day may have (decision 122): then only the
+     * reasons both dates give are said, and as an estimate.
+     */
+    fun fastingLine(other: HijriDate?): FastingInfo? {
+        val info = if (other == null) fasting else {
+            val otherReasons = FastingDays.of(date, other).reasons
+            FastingInfo(fasting.reasons.filter { it in otherReasons }, certain = false)
+        }
+        return info.takeIf { it.recommended }
+    }
+
+    /** Tomorrow's line, or null. While today has two possible dates, tomorrow is an estimate too. */
+    fun tomorrowFastingLine(other: HijriDate?): FastingInfo? =
+        if (other == null) tomorrowFasting else tomorrowFasting?.copy(certain = false)
+
     companion object {
         /** The live day: the date of [instant] in Egypt, with the countdown measured from the instant itself. */
         fun build(instant: Instant, settings: Settings, calendar: HijriCalendar): TodayModel {
             val place = settings.place
             val next = TodayGradient.nextPrayerSlot(instant, place.latitude, place.longitude, settings.makruhMinutes)
             val gradient = TodayGradient.at(instant, place.latitude, place.longitude, settings.makruhMinutes)
-            return assemble(EgyptClock.localDateTime(instant).toLocalDate(), settings, calendar, next, gradient)
+            val local = EgyptClock.localDateTime(instant)
+            val maghrib = PrayerCalculator.timesFor(local.toLocalDate(), place.latitude, place.longitude)[Prayer.MAGHRIB]
+            val afterMaghrib = local.hour * 60 + local.minute >= maghrib
+            return assemble(local.toLocalDate(), settings, calendar, next, gradient, remindTomorrow = afterMaghrib)
         }
 
         /** [build] for a local time (read with the rule of its date). */
@@ -56,7 +81,14 @@ data class TodayModel(
         fun forDate(date: LocalDate, settings: Settings, calendar: HijriCalendar): TodayModel =
             assemble(date, settings, calendar, next = null, gradient = Gradient.NONE)
 
-        private fun assemble(date: LocalDate, settings: Settings, calendar: HijriCalendar, next: NextSlot?, gradient: Gradient): TodayModel {
+        private fun assemble(
+            date: LocalDate,
+            settings: Settings,
+            calendar: HijriCalendar,
+            next: NextSlot?,
+            gradient: Gradient,
+            remindTomorrow: Boolean = false,
+        ): TodayModel {
             val place = settings.place
             val times = PrayerCalculator.timesFor(date, place.latitude, place.longitude)
             // The highlighted row is the next time of this day; after the last time of the day it is tomorrow's first,
@@ -66,15 +98,21 @@ data class TodayModel(
                 val minute = slot.minuteIn(times, settings.makruhMinutes)
                 TimeRow(slot, minute, slot == nextToday, isCurrent = slot == gradient.current, intensity = gradient.intensityOf(slot))
             }
+            val hijri = calendar.dateOf(date)
+            val tomorrow = date.plusDays(1)
             return TodayModel(
                 date = date,
-                hijri = calendar.dateOf(date),
+                hijri = hijri,
                 rows = rows,
                 next = next,
                 remaining = next?.takeIf { gradient.current != null }?.let { it.slot to it.minutesUntil },
                 makruhEndsAt = times[Prayer.SUNRISE] + settings.makruhMinutes,
                 dstConfirmed = times.dstConfirmed,
                 placeLabel = place.label,
+                fasting = FastingDays.of(date, hijri),
+                tomorrowFasting = if (remindTomorrow) {
+                    FastingDays.of(tomorrow, calendar.dateOf(tomorrow)).takeIf { it.recommended }
+                } else null,
             )
         }
     }

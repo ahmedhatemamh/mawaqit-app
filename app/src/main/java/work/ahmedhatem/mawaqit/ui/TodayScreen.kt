@@ -1,5 +1,6 @@
 package work.ahmedhatem.mawaqit.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import work.ahmedhatem.mawaqit.R
+import work.ahmedhatem.mawaqit.engine.FastingInfo
 import work.ahmedhatem.mawaqit.engine.HijriDate
 import work.ahmedhatem.mawaqit.today.DaySlot
 import work.ahmedhatem.mawaqit.today.TodayModel
@@ -48,6 +50,8 @@ fun TodayScreen(
             Button(onClick = onBackToToday, modifier = Modifier.testTag("back_to_today")) { Text(stringResource(R.string.search_today)) }
         }
         DateBlock(model, otherHijri)
+        model.fastingLine(otherHijri)?.let { FastingLine(R.string.fasting_today, it, "fasting") }
+        model.tomorrowFastingLine(otherHijri)?.let { FastingLine(R.string.fasting_tomorrow, it, "fasting_tomorrow") }
         model.next?.let { NextBlock(model, it) }
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))) {
             Column(Modifier.padding(vertical = 4.dp)) {
@@ -85,6 +89,19 @@ fun TodayScreen(
             )
         }
     }
+}
+
+/** One fasting line (DEC-074): the reasons, and «تقديري» when the Hijri date it rests on is not certain. */
+@Composable
+private fun FastingLine(@StringRes label: Int, info: FastingInfo, tag: String) {
+    val reasons = info.reasons.joinToString("، ") { it.arabicName }
+    val uncertain = if (info.certain) "" else " " + stringResource(R.string.uncertain_hijri)
+    Text(
+        text = stringResource(label, reasons) + uncertain,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.testTag(tag),
+    )
 }
 
 @Composable
