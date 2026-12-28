@@ -10,6 +10,7 @@ import java.io.IOException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
@@ -42,6 +43,9 @@ class SettingsStore(
             delay(minOf(retryPauseMillis * (attempt + 1), MAX_RETRY_PAUSE_MILLIS))
             true
         }
+
+    /** The saved settings, or the read error itself: for work that must not go on with the defaults. */
+    suspend fun readNow(): Settings = store.data.map { read(it) }.first()
 
     suspend fun chooseCity(name: String): SaveResult {
         Place.ofCity(name) ?: return SaveResult.INVALID

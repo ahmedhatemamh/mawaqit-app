@@ -23,7 +23,9 @@ class WindowAlarmReceiver : BroadcastReceiver() {
             try {
                 WindowPlanning.run(context, alert)
             } catch (e: IOException) {
-                Log.e(TAG, "The alert settings could not be read; nothing was planned", e)
+                val attempt = intent.getIntExtra(EXTRA_ATTEMPT, 0)
+                val again = alert != null && WindowPlanning.retry(context, alert, attempt)
+                Log.e(TAG, "The alert settings could not be read; ${if (again) "trying again later" else "giving up"}", e)
             } finally {
                 pending.finish()
             }
@@ -32,6 +34,7 @@ class WindowAlarmReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION = "work.ahmedhatem.mawaqit.WINDOW_ALERT_FIRE"
+        const val EXTRA_ATTEMPT = "attempt"
         private const val TAG = "WindowAlarmReceiver"
     }
 }
@@ -45,14 +48,10 @@ class WindowActionReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                val store = windowAlertStore(context)
-                // Saved first: if saving fails the notification stays, so the button can be pressed again.
-                if (answer(store, store.read().settings, alert, button) != SaveResult.SAVED) {
+                // If saving fails the notification stays, so the button can be pressed again.
+                if (WindowPlanning.answerAndPlan(context, alert, button) != SaveResult.SAVED) {
                     Log.e(TAG, "Could not save the answer; the notification stays")
-                    return@launch
                 }
-                WindowNotifications.cancel(context, alert.tag)
-                if (button != WindowButton.NOT_YET) WindowPlanning.run(context)
             } catch (e: IOException) {
                 Log.e(TAG, "The alert settings could not be read", e)
             } finally {

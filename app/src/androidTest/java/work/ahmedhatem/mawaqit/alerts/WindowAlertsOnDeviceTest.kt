@@ -15,6 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import work.ahmedhatem.mawaqit.UI_WAIT_MS
 import work.ahmedhatem.mawaqit.alerts.window.FiredWindowAlert
+import work.ahmedhatem.mawaqit.alerts.window.WindowButton
 import work.ahmedhatem.mawaqit.alerts.window.WindowNotifications
 import work.ahmedhatem.mawaqit.engine.alerts.AlertPrayer
 import work.ahmedhatem.mawaqit.engine.alerts.AlertSide
@@ -61,5 +62,17 @@ class WindowAlertsOnDeviceTest {
         val notification = shown().single().notification
         assertEquals(WindowNotifications.BEFORE_CHANNEL, notification.channelId)
         assertEquals(listOf("صليت", "لم أصلِّ", "إلغاء"), notification.actions.map { it.title.toString() })
+    }
+
+    @Test
+    fun aLateAnswerLeavesTheNewerRingAndPrayedRemovesAll() {
+        val newer = alert.copy(atMillis = now + 1)
+        assertTrue(WindowNotifications.show(context, newer, Instant.ofEpochMilli(now)))
+        assertTrue("not shown", waitFor { shown().size == 1 })
+        WindowNotifications.cancelAnswered(context, alert, WindowButton.NOT_YET, series = true)
+        Thread.sleep(1_000)
+        assertEquals(1, shown().size)
+        WindowNotifications.cancelAnswered(context, alert, WindowButton.PRAYED, series = false)
+        assertTrue("still shown", waitFor { shown().isEmpty() })
     }
 }

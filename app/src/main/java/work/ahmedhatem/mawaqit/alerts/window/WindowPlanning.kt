@@ -5,8 +5,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import java.time.Duration
 import java.time.Instant
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import work.ahmedhatem.mawaqit.alerts.SystemAlarmBackend
@@ -16,8 +16,10 @@ import work.ahmedhatem.mawaqit.settings.settingsStore
 class SystemWindowAlarmBackend(private val context: Context) : WindowAlarmBackend {
     private val alarms = context.getSystemService(AlarmManager::class.java)
 
-    override fun schedule(alert: FiredWindowAlert, at: Instant): Boolean {
-        val intent = baseIntent()
+    override fun schedule(alert: FiredWindowAlert, at: Instant): Boolean = schedule(alert, at, 0)
+
+    fun schedule(alert: FiredWindowAlert, at: Instant, attempt: Int): Boolean {
+        val intent = baseIntent().putExtra(WindowAlarmReceiver.EXTRA_ATTEMPT, attempt)
         alert.toMap().forEach { (key, value) -> intent.putExtra(key, value) }
         val pending = PendingIntent.getBroadcast(context, REQUEST_CODE, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         if (SystemAlarmBackend.canScheduleExact(context)) {
@@ -55,11 +57,42 @@ object WindowPlanning {
      * off; null means the app is catching up (restart, update, clock change) or the settings or answers changed.
      * [catchUp] false never shows anything late.
      */
-    suspend fun run(context: Context, fired: FiredWindowAlert? = null, catchUp: Boolean = false, now: Instant = Instant.now()): FiredWindowAlert? = lock.withLock {
+    suspend fun run(context: Context, fired: FiredWindowAlert? = null, catchUp: Boolean = false, now: Instant = Instant.now()): FiredWindowAlert? =
+        lock.withLock { plan(context, fired, catchUp, now) }
+
+    /**
+     * Saves what [button] means, takes down what it answers and plans again, all under the same lock as [run]: a ring
+     * being planned at the same moment cannot come back after the answer. Nothing is taken down when saving fails.
+     */
+    suspend fun answerAndPlan(context: Context, alert: FiredWindowAlert, button: WindowButton): SaveResult = lock.withLock {
+        val app = context.applicationContext
+        val store = windowAlertStore(app)
+        val settings = store.read().settings
+        val result = answer(store, settings, alert, button)
+        if (result == SaveResult.SAVED) {
+            WindowNotifications.cancelAnswered(app, alert, button, settings.isSeries(alert))
+            if (button != WindowButton.NOT_YET) plan(app, null, false, Instant.now())
+        }
+        result
+    }
+
+    /** The alarm that fired could not be planned from: rings the same alert again later, a few times (see [retryDelay]). */
+    fun retry(context: Context, alert: FiredWindowAlert, attempt: Int, now: Instant = Instant.now()): Boolean {
+        val delay = retryDelay(attempt) ?: return false
+        SystemWindowAlarmBackend(context.applicationContext).schedule(alert, now.plus(delay), attempt + 1)
+        return true
+    }
+
+    /** How long to wait before try number [attempt] + 1; null when enough were made. */
+    fun retryDelay(attempt: Int): Duration? = if (attempt in 0 until MAX_RETRIES) Duration.ofMinutes(1L shl attempt) else null
+
+    private const val MAX_RETRIES = 4
+
+    private suspend fun plan(context: Context, fired: FiredWindowAlert?, catchUp: Boolean, now: Instant): FiredWindowAlert? {
         val app = context.applicationContext
         val store = windowAlertStore(app)
         val saved = store.read()
-        val place = settingsStore(app).settings.first().place
+        val place = settingsStore(app).readNow().place
         // An alarm may be delivered a little before its time: its own moment counts as reached.
         val reached = maxOf(now, fired?.at ?: now)
         val since = when {
@@ -74,6 +107,6 @@ object WindowPlanning {
         val next = WindowScheduler(SystemWindowAlarmBackend(app)).reschedule(saved.settings, saved.state, place, reached)
         val marked = store.markHandled(reached)
         if (marked != SaveResult.SAVED || store.forgetBefore(WindowScheduler.today(now)) != SaveResult.SAVED) Log.w(TAG, "Could not save after planning")
-        next
+        return next
     }
 }

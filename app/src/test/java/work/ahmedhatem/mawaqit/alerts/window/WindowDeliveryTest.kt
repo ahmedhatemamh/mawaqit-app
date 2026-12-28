@@ -137,6 +137,13 @@ class WindowDeliveryTest {
     }
 
     @Test
+    fun aFailedReadIsRetriedAFewTimesWithGrowingPauses() {
+        assertEquals(listOf(1L, 2L, 4L, 8L), (0..3).map { WindowPlanning.retryDelay(it)!!.toMinutes() })
+        assertNull(WindowPlanning.retryDelay(4))
+        assertNull(WindowPlanning.retryDelay(-1))
+    }
+
+    @Test
     fun theButtonsSaveOnlyWhatTheyMean() = runBlocking {
         val after = WindowScheduler.due(settings, none, place, dhuhr.start, at(20))!!
         val before = WindowScheduler.due(settings, none, place, dhuhr.start, dhuhr.end.minusSeconds(60))!!

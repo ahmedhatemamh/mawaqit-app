@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import java.time.Instant
@@ -47,6 +48,7 @@ object WindowNotifications {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(false)
             .setOnlyAlertOnce(true)
+            .addExtras(Bundle().apply { putString(EXTRA_SIDE, alert.side.name) })
             .setTimeoutAfter((expires - now.toEpochMilli()).coerceAtLeast(1))
             .apply { for (button in WindowButton.entries) addAction(0, button.label, buttonIntent(context, alert, button)) }
             .build()
@@ -61,6 +63,22 @@ object WindowNotifications {
         val manager = context.getSystemService(NotificationManager::class.java)
         for (shown in manager.activeNotifications) if (shown.tag == tag) manager.cancel(tag, shown.id)
     }
+
+    /**
+     * What [button] answered: "I prayed" takes down everything of the window; stopping a [series] also takes down a newer
+     * ring of the same side; anything else only the ring that was tapped, so a newer one stays.
+     */
+    fun cancelAnswered(context: Context, alert: FiredWindowAlert, button: WindowButton, series: Boolean) {
+        if (button == WindowButton.PRAYED) return cancel(context, alert.tag)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.cancel(alert.tag, alert.notificationId)
+        if (button != WindowButton.CANCEL || !series) return
+        for (shown in manager.activeNotifications) {
+            if (shown.tag == alert.tag && shown.notification.extras.getString(EXTRA_SIDE) == alert.side.name) manager.cancel(shown.tag, shown.id)
+        }
+    }
+
+    private const val EXTRA_SIDE = "window_side"
 
     private fun buttonIntent(context: Context, alert: FiredWindowAlert, button: WindowButton): PendingIntent {
         val intent = Intent(context, WindowActionReceiver::class.java).setAction(WindowActionReceiver.ACTION)
