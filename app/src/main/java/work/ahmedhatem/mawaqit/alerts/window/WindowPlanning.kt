@@ -65,13 +65,15 @@ object WindowPlanning {
         context: Context,
         fired: FiredWindowAlert? = null,
         catchUp: Boolean = false,
-        now: Instant = Instant.now(),
+        now: Instant? = null,
         attempt: Int = 0,
     ): FiredWindowAlert? = lock.withLock {
+        // Read after the lock is held: a run that waited must not show a window that ended meanwhile.
+        val at = now ?: Instant.now()
         try {
-            plan(context, fired, catchUp, now)
+            plan(context, fired, catchUp, at)
         } catch (e: IOException) {
-            if (fired != null && retry(context, fired, attempt, now)) Log.w(TAG, "Planning failed; trying again later")
+            if (fired != null && retry(context, fired, attempt, at)) Log.w(TAG, "Planning failed; trying again later")
             throw e
         }
     }
