@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Design "A" (DEC-030): gold crescent over a dome. The paths are the design's own 108x108 drawing; the group shrinks
+  and re-centres them so that a round launcher mask does not cut the base of the dome.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="57"
+        android:scaleX="0.72"
+        android:scaleY="0.72"
+        android:translateY="-3">
+        <path
+            android:fillColor="#FFE2BE6A"
+            android:pathData="M63,26 A22,22 0 1,0 63,66 A17,17 0 1,1 63,26 Z" />
+        <path
+            android:fillColor="#FFF6F3EA"
+            android:pathData="M30,86 A24,24 0 0,1 78,86 Z" />
+        <path
+            android:fillColor="#FFF6F3EA"
+            android:pathData="M29,86 H79 A3,3 0 0,1 79,92 H29 A3,3 0 0,1 29,86 Z" />
+        <path
+            android:fillColor="#FFE2BE6A"
+            android:pathData="M51.6,58 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0 Z" />
+    </group>
+</vector>
