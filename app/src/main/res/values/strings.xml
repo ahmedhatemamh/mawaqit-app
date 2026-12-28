@@ -27,6 +27,7 @@
     <string name="alerts_save_failed">ما قدرتش أحفظ الاختيار. جرّب تاني.</string>
 
     <string name="uncertain_hijri">(تقديري)</string>
+    <string name="settings_month_style">لمسة الشهر الهجري</string>
     <string name="hijri_either">%1$s أو %2$s</string>
     <string name="hijri_pending">بانتظار إعلان دار الإفتاء</string>
     <string name="next_label">القادم</string>

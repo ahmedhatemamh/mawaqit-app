@@ -71,6 +71,15 @@ class SettingsTest {
     }
 
     @Test
+    fun theMonthLookIsOnUntilTurnedOffAndStaysOff() = runBlocking {
+        val first = SettingsStore(dataStore())
+        assertTrue(first.settings.first().monthStyle)
+        assertEquals(SaveResult.SAVED, first.chooseMonthStyle(false))
+        closeAll()
+        assertFalse(SettingsStore(dataStore()).settings.first().monthStyle)
+    }
+
+    @Test
     fun aPointKeepsItsCoordinatesAndNamesTheNearestCity() = runBlocking {
         val store = SettingsStore(dataStore())
         assertEquals(SaveResult.SAVED, store.choosePoint(30.46, 31.18))    // near Benha

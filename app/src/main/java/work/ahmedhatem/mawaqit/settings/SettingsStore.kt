@@ -1,6 +1,7 @@
 package work.ahmedhatem.mawaqit.settings
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -71,6 +72,9 @@ class SettingsStore(
         return write { it[MAKRUH] = minutes }
     }
 
+    /** The Hijri month's look on the next-prayer card (DEC-025). */
+    suspend fun chooseMonthStyle(on: Boolean): SaveResult = write { it[MONTH_STYLE] = on }
+
     private suspend fun write(change: (androidx.datastore.preferences.core.MutablePreferences) -> Unit): SaveResult =
         try {
             store.edit(change)
@@ -86,7 +90,7 @@ class SettingsStore(
             ?: p[CITY]?.let { Place.ofCity(it) }
             ?: Place.DEFAULT
         val makruh = p[MAKRUH]?.takeIf { it in Settings.MAKRUH_CHOICES } ?: Settings.DEFAULT_MAKRUH_MINUTES
-        return Settings(place, makruh)
+        return Settings(place, makruh, monthStyle = p[MONTH_STYLE] ?: true)
     }
 
     private companion object {
@@ -95,5 +99,6 @@ class SettingsStore(
         val POINT_LAT = doublePreferencesKey("point_lat")
         val POINT_LON = doublePreferencesKey("point_lon")
         val MAKRUH = intPreferencesKey("makruh_minutes")
+        val MONTH_STYLE = booleanPreferencesKey("month_style")
     }
 }
