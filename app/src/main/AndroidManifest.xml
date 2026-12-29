@@ -13,6 +13,9 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- An alert's sound and flash (DEC-155): a short foreground service that keeps the processor awake while it plays. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:icon="@mipmap/ic_launcher"
@@ -50,6 +53,15 @@
 
         <receiver
             android:name=".alerts.window.WindowActionReceiver"
+            android:exported="false" />
+
+        <service
+            android:name=".alerts.window.AlertPlayer"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
+
+        <receiver
+            android:name=".alerts.window.AlertStopReceiver"
             android:exported="false" />
 
         <!-- Only protected system broadcasts: restart, app update, clock or time zone change, exact-alarm permission granted. Plans the next alert again. -->

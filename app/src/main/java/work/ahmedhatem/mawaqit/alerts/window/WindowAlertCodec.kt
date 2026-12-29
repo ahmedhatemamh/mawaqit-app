@@ -16,16 +16,23 @@ object WindowAlertCodec {
         .put("after", side(settings.after))
         .put("before", side(settings.before))
         .put("adhan", JSONArray(settings.adhan.map { it.name }))
+        .put("flash", JSONArray(settings.flash.map { it.name }))
+        .put("sounds", JSONObject().apply { settings.sounds.forEach { (side, sound) -> put(side.name, sound) } })
         .toString()
 
     fun decode(text: String?): WindowAlertSettings {
         val o = parse(text) ?: return WindowAlertSettings()
-        val adhan = o.optJSONArray("adhan")
-        val names = if (adhan == null) emptyList() else (0 until adhan.length()).map { adhan.opt(it) }
+        val names = list(o, "adhan")
+        val flash = list(o, "flash")
+        val sounds = o.optJSONObject("sounds")
         return WindowAlertSettings(
             readSide(o.optJSONObject("after")),
             readSide(o.optJSONObject("before")),
             AlertPrayer.entries.filterTo(HashSet()) { it.name in names },
+            AlertSide.entries.filterTo(HashSet()) { it.name in flash },
+            AlertSide.entries.mapNotNull { side ->
+                (sounds?.opt(side.name) as? String)?.takeIf { it.isNotBlank() }?.let { side to it }
+            }.toMap(),
         )
     }
 
@@ -50,6 +57,11 @@ object WindowAlertCodec {
         val prayer = AlertPrayer.entries.firstOrNull { it.name == parts[1] } ?: return@mapNotNullTo null
         val side = AlertSide.entries.firstOrNull { it.name == parts[2] } ?: return@mapNotNullTo null
         Triple(date, prayer, side)
+    }
+
+    private fun list(o: JSONObject, key: String): List<Any?> {
+        val array = o.optJSONArray(key) ?: return emptyList()
+        return (0 until array.length()).map { array.opt(it) }
     }
 
     private fun date(text: String) = runCatching { LocalDate.parse(text) }.getOrNull()

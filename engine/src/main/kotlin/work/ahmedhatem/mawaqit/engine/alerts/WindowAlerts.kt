@@ -100,6 +100,10 @@ data class WindowAlertSettings(
     val before: SideSettings = SideSettings(),
     /** The prayers whose time plays the adhan. */
     val adhan: Set<AlertPrayer> = emptySet(),
+    /** The kinds of alert the camera flash blinks with (DEC-154). */
+    val flash: Set<AlertSide> = emptySet(),
+    /** The sound chosen in the app for a kind of alert, as its address (DEC-155). Absent: the phone's alarm sound. */
+    val sounds: Map<AlertSide, String> = emptyMap(),
 ) {
     /** The minutes-based group of [side]; the adhan has none, so nothing there repeats. */
     fun group(side: AlertSide, prayer: AlertPrayer): AlertGroup = when (side) {

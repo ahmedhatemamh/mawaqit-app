@@ -45,6 +45,7 @@ class WindowActionReceiver : BroadcastReceiver() {
         if (intent.action != ACTION) return
         val button = WindowButton.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_BUTTON) } ?: return
         val alert = intent.windowAlert() ?: return
+        AlertPlayer.stop(context, alert.tag)
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {

@@ -124,7 +124,7 @@ object WindowPlanning {
         }
         if (since != null) {
             val due = WindowScheduler.due(saved.settings, saved.state, place, since, reached)
-            if (due != null && !WindowNotifications.show(app, due, now)) Log.w(TAG, "Notifications are not allowed; ${due.tag} not shown")
+            if (due != null && !WindowNotifications.show(app, due, now, flash = due.side in saved.settings.flash, sound = saved.settings.sounds[due.side])) Log.w(TAG, "Notifications are not allowed; ${due.tag} not shown")
         }
         val next = WindowScheduler(SystemWindowAlarmBackend(app)).reschedule(saved.settings, saved.state, place, reached)
         val marked = store.markHandled(reached)

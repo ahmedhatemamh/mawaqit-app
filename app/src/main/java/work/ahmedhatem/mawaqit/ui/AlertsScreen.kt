@@ -1,11 +1,15 @@
 package work.ahmedhatem.mawaqit.ui
 
 import android.Manifest
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
-import android.provider.Settings as AndroidSettings
+import android.provider.Settings
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -99,7 +103,7 @@ fun AlertsScreen(store: WindowAlertStore, place: Place, modifier: Modifier = Mod
         if (ExactAlarms.allowed(context)) return
         message = R.string.alerts_exact_needed
         context.startActivity(
-            Intent(AndroidSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
+            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
     }
@@ -167,6 +171,15 @@ private fun AdhanSection(
             if (on) askForPermissions()
         }
     }
+    FlashSwitch(settings, AlertSide.ADHAN, save)
+}
+
+/** The camera flash blinking with one kind of alert (DEC-154). */
+@Composable
+private fun FlashSwitch(settings: WindowAlertSettings, side: AlertSide, save: ((WindowAlertSettings) -> WindowAlertSettings) -> Unit) {
+    SwitchRow(stringResource(R.string.alerts_flash), side in settings.flash, "flash_${side.name}") { on ->
+        save { it.copy(flash = if (on) it.flash + side else it.flash - side) }
+    }
 }
 
 @Composable
@@ -198,6 +211,52 @@ private fun SideSection(
             askForPermissions = askForPermissions,
         )
     }
+    SoundChoice(settings, side, save)
+    FlashSwitch(settings, side, save)
+}
+
+/** The sound of one kind of alert, chosen from the phone's sounds (DEC-155). */
+@Composable
+private fun SoundChoice(settings: WindowAlertSettings, side: AlertSide, save: ((WindowAlertSettings) -> WindowAlertSettings) -> Unit) {
+    val context = LocalContext.current
+    var noPicker by remember { mutableStateOf(false) }
+    val chosen = settings.sounds[side]
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
+        @Suppress("DEPRECATION") // the typed form needs Android 13
+        val picked: Uri? = result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+        // "Default" in the list is kept as no choice, so it follows the phone's alarm sound.
+        val kept = picked?.takeIf { it != Settings.System.DEFAULT_ALARM_ALERT_URI }?.toString()
+        save { it.copy(sounds = if (kept == null) it.sounds - side else it.sounds + (side to kept)) }
+    }
+    val name = remember(chosen) {
+        chosen?.let { runCatching { RingtoneManager.getRingtone(context, Uri.parse(it))?.getTitle(context) }.getOrNull() }
+    }
+    TextButton(
+        onClick = {
+            val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                .putExtra(
+                    RingtoneManager.EXTRA_RINGTONE_TYPE,
+                    RingtoneManager.TYPE_ALARM or RingtoneManager.TYPE_NOTIFICATION or RingtoneManager.TYPE_RINGTONE,
+                )
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, Settings.System.DEFAULT_ALARM_ALERT_URI)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                .putExtra(
+                    RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
+                    chosen?.let(Uri::parse) ?: Settings.System.DEFAULT_ALARM_ALERT_URI,
+                )
+            try {
+                picker.launch(intent)
+                noPicker = false
+            } catch (e: ActivityNotFoundException) {
+                Log.w("AlertsScreen", "No sound picker on this phone", e)
+                noPicker = true
+            }
+        },
+        modifier = Modifier.testTag("sound_${side.name}"),
+    ) { Text(stringResource(R.string.alerts_sound, name ?: stringResource(R.string.alerts_sound_default))) }
+    if (noPicker) Text(stringResource(R.string.alerts_no_picker), color = MaterialTheme.colorScheme.error)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
