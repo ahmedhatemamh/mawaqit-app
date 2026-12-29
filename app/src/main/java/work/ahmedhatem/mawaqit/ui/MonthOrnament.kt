@@ -15,15 +15,6 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
-/** The two ends of the card's background for a month with its own look; null for the usual card. */
-internal fun MonthStyle.colors(): List<Color>? = when (this) {
-    MonthStyle.NORMAL -> null
-    MonthStyle.MUHARRAM -> listOf(Color(0xFF25596B), Color(0xFF143845))
-    MonthStyle.SACRED -> listOf(Color(0xFF1F6B4F), Color(0xFF14513B))
-    MonthStyle.RAMADAN -> listOf(Color(0xFF2F3377), Color(0xFF1B1E4A))
-    MonthStyle.DHUL_HIJJAH -> listOf(Color(0xFF7A6234), Color(0xFF4C3B1C))
-}
-
 internal val SacredBorder = Color(0xFFD9B56A)
 private val OrnamentGold = Color(0xFFE2BE6A)
 
