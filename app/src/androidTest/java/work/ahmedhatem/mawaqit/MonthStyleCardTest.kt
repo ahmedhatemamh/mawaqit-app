@@ -14,6 +14,8 @@ import work.ahmedhatem.mawaqit.engine.HijriCalendar
 import work.ahmedhatem.mawaqit.engine.HijriDate
 import work.ahmedhatem.mawaqit.settings.Settings
 import work.ahmedhatem.mawaqit.today.TodayModel
+import work.ahmedhatem.mawaqit.ui.MonthBackground
+import work.ahmedhatem.mawaqit.ui.MonthStyle
 import work.ahmedhatem.mawaqit.ui.TodayScreen
 
 @RunWith(AndroidJUnit4::class)
@@ -26,13 +28,17 @@ class MonthStyleCardTest {
         val base = TodayModel.build(LocalDateTime.of(2026, 11, 25, 12, 0), Settings(), HijriCalendar.bundled())
         var month by androidx.compose.runtime.mutableIntStateOf(1)
         compose.setContent {
-            TodayScreen(model = base.copy(hijri = HijriDate(1448, month, 10, true), lookMonth = month), dataAgeDays = null, onBackToToday = null)
+            MonthBackground(MonthStyle.of(month)) {
+                TodayScreen(model = base.copy(hijri = HijriDate(1448, month, 10, true), lookMonth = month), dataAgeDays = null, onBackToToday = null)
+            }
         }
         for (special in listOf(1, 7, 9, 12)) {
             month = special
             compose.onNodeWithTag("month_style", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithTag("month_background", useUnmergedTree = true).assertIsDisplayed()
         }
         month = 2
         compose.onNodeWithTag("month_style", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("month_background", useUnmergedTree = true).assertDoesNotExist()
     }
 }
