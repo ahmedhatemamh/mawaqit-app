@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Design "A" (DEC-030): the green gradient behind the crescent and dome. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="315"
+        android:endColor="#FF14513B"
+        android:startColor="#FF2A7E5E" />
+</shape>

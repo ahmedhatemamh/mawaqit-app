@@ -2,6 +2,7 @@ package work.ahmedhatem.mawaqit.alerts
 
 import android.Manifest
 import android.app.NotificationManager
+import android.media.AudioAttributes
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -67,6 +68,15 @@ class WindowAlertsOnDeviceTest {
         val notification = shown().single().notification
         assertEquals(WindowNotifications.BEFORE_CHANNEL, notification.channelId)
         assertEquals(listOf("صليت", "لم أصلِّ", "إلغاء"), notification.actions.map { it.title.toString() })
+    }
+
+    @Test
+    fun theAdhanChannelPlaysTheRecordingAsANotificationSound() {
+        WindowNotifications.createChannels(context)
+        val channel = notifications.getNotificationChannel(WindowNotifications.ADHAN_CHANNEL)
+        assertEquals(WindowNotifications.adhanSound(context), channel.sound)
+        assertEquals(AudioAttributes.USAGE_NOTIFICATION, channel.audioAttributes.usage)
+        context.contentResolver.openAssetFileDescriptor(channel.sound, "r")!!.use { assertTrue(it.length > 1_000_000) }
     }
 
     private fun post(ring: FiredWindowAlert) {

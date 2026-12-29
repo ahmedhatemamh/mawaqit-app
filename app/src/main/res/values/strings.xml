@@ -9,6 +9,8 @@
     <string name="tab_settings">الإعدادات</string>
     <string name="alerts_title">التنبيهات</string>
     <string name="alerts_explain">كل التنبيهات مقفولة لحد ما تشغّلها. لكل تنبيه أزرار «صليت» و«لم أصلِّ» و«إلغاء». الاختيار بيتحفظ لوحده.</string>
+    <string name="alerts_adhan_title">وقت الأذان</string>
+    <string name="alerts_adhan_explain">بيشغّل الأذان في ميعاد الصلاة. لو الموبايل على الهزاز هيهز بس، وعلى الصامت مش هيرن ولا هيهز.</string>
     <string name="alerts_after_title">بعد الأذان</string>
     <string name="alerts_before_title">قبل نهاية الوقت</string>
     <string name="alerts_same_for_all">نفس الإعداد لكل الصلوات</string>
@@ -27,6 +29,9 @@
     <string name="alerts_save_failed">ما قدرتش أحفظ الاختيار. جرّب تاني.</string>
 
     <string name="uncertain_hijri">(تقديري)</string>
+    <string name="fasting_today">صيام مستحب اليوم: %1$s</string>
+    <string name="fasting_tomorrow">غدًا مستحب الصيام: %1$s</string>
+    <string name="settings_month_style">لمسة الشهر الهجري</string>
     <string name="hijri_either">%1$s أو %2$s</string>
     <string name="hijri_pending">بانتظار إعلان دار الإفتاء</string>
     <string name="next_label">القادم</string>

@@ -23,8 +23,8 @@ enum class AlertPrayer(val arabicName: String) {
     ISHA("العشاء"),
 }
 
-/** Which group an alert belongs to. */
-enum class AlertSide { AFTER, BEFORE }
+/** Which group an alert belongs to. [ADHAN] is the single ring at the prayer's own time (DEC-150). */
+enum class AlertSide { ADHAN, AFTER, BEFORE }
 
 /** What is wrong with one [AlertGroup] for a window of a given length (shown next to the field on the settings screen). */
 enum class GroupProblem {
@@ -98,9 +98,15 @@ data class SideSettings(
 data class WindowAlertSettings(
     val after: SideSettings = SideSettings(),
     val before: SideSettings = SideSettings(),
+    /** The prayers whose time plays the adhan. */
+    val adhan: Set<AlertPrayer> = emptySet(),
 ) {
-    fun group(side: AlertSide, prayer: AlertPrayer): AlertGroup =
-        (if (side == AlertSide.AFTER) after else before).groupFor(prayer)
+    /** The minutes-based group of [side]; the adhan has none, so nothing there repeats. */
+    fun group(side: AlertSide, prayer: AlertPrayer): AlertGroup = when (side) {
+        AlertSide.ADHAN -> AlertGroup()
+        AlertSide.AFTER -> after.groupFor(prayer)
+        AlertSide.BEFORE -> before.groupFor(prayer)
+    }
 }
 
 /**
@@ -157,6 +163,7 @@ object WindowAlertPlanner {
         prayed: Boolean = false,
         afterCancelled: Boolean = false,
         beforeCancelled: Boolean = false,
+        atAdhan: Boolean = false,
     ): List<WindowAlert> {
         if (prayed) return emptyList()
         val beforeTimes = if (beforeCancelled) emptyList() else beforeInstants(window, before)
@@ -164,6 +171,8 @@ object WindowAlertPlanner {
         val cut = beforeTimes.firstOrNull()
         val afterTimes = if (afterCancelled) emptyList() else afterInstants(window, after, cut)
         val byInstant = LinkedHashMap<Instant, AlertSide>()
+        // The groups never reach the start of the window (their values are at least one minute inside it).
+        if (atAdhan) byInstant[window.start] = AlertSide.ADHAN
         afterTimes.forEach { byInstant[it] = AlertSide.AFTER }
         beforeTimes.forEach { byInstant[it] = AlertSide.BEFORE } // a tie goes to the "minutes left" text
         val sorted = byInstant.entries.sortedBy { it.key }
@@ -207,6 +216,7 @@ object WindowAlertPlanner {
                     prayed = key in state.prayed,
                     afterCancelled = Triple(date, window.prayer, AlertSide.AFTER) in state.cancelledSeries,
                     beforeCancelled = Triple(date, window.prayer, AlertSide.BEFORE) in state.cancelledSeries,
+                    atAdhan = window.prayer in settings.adhan,
                 ).filter { it.at > from }
             }
         }

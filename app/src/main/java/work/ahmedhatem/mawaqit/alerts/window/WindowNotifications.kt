@@ -6,6 +6,8 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.net.Uri
 import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -13,19 +15,39 @@ import java.time.Instant
 import work.ahmedhatem.mawaqit.R
 import work.ahmedhatem.mawaqit.engine.alerts.AlertSide
 
-/** Two channels, so the sound of each side is set apart in the phone's settings (DEC-146, 2ب). */
+/** A channel each, so the sound of each side is set apart in the phone's settings (DEC-146, 2ب). */
 object WindowNotifications {
     const val AFTER_CHANNEL = "after_adhan"
     const val BEFORE_CHANNEL = "before_end"
 
-    fun channelOf(side: AlertSide) = if (side == AlertSide.AFTER) AFTER_CHANNEL else BEFORE_CHANNEL
+    const val ADHAN_CHANNEL = "adhan"
+
+    fun channelOf(side: AlertSide) = when (side) {
+        AlertSide.ADHAN -> ADHAN_CHANNEL
+        AlertSide.AFTER -> AFTER_CHANNEL
+        AlertSide.BEFORE -> BEFORE_CHANNEL
+    }
+
+    /** By name, not by number: a channel keeps its address, and resource numbers change between versions. */
+    fun adhanSound(context: Context): Uri = Uri.parse("android.resource://${context.packageName}/raw/adhan")
 
     /** Created at the first use, so the phone's settings show no empty channels before the switch. */
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        for ((id, name) in listOf(AFTER_CHANNEL to "بعد الأذان", BEFORE_CHANNEL to "قبل نهاية الوقت")) {
+        val names = listOf(ADHAN_CHANNEL to "الأذان", AFTER_CHANNEL to "بعد الأذان", BEFORE_CHANNEL to "قبل نهاية الوقت")
+        for ((id, name) in names) {
             manager.createNotificationChannel(
                 NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH).apply {
+                    // A notification sound, so the ringer mode decides: on vibrate it only vibrates, on silent it does neither.
+                    if (id == ADHAN_CHANNEL) {
+                        setSound(
+                            adhanSound(context),
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                .build(),
+                        )
+                    }
                     enableVibration(true)
                     vibrationPattern = longArrayOf(0, 500, 250, 500, 250, 500)
                 },

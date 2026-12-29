@@ -6,14 +6,15 @@ import work.ahmedhatem.mawaqit.engine.alerts.AlertSide
 
 /** The words of a window alert's notification (DEC-096, DEC-105). Minutes are counted from the moment of showing. */
 object WindowTexts {
-    fun title(a: FiredWindowAlert): String = "قم لصلاة ${a.prayer.arabicName}"
+    fun title(a: FiredWindowAlert): String =
+        if (a.side == AlertSide.ADHAN) "أذان ${a.prayer.arabicName}" else "قم لصلاة ${a.prayer.arabicName}"
 
     fun body(a: FiredWindowAlert, now: Instant): String = when (a.side) {
         AlertSide.BEFORE -> {
             val left = ((a.windowEndMillis - now.toEpochMilli() + 59_999) / 60_000).coerceAtLeast(0).toInt()
             "باقي ${minutes(left)} على ${endName(a.prayer)}"
         }
-        AlertSide.AFTER -> "حان وقت صلاة ${a.prayer.arabicName}"
+        AlertSide.ADHAN, AlertSide.AFTER -> "حان وقت صلاة ${a.prayer.arabicName}"
     }
 
     /** "دقيقة"، "دقيقتين"، "3 دقائق" ... "11 دقيقة" (Arabic number agreement). */

@@ -119,6 +119,26 @@ class WindowDeliveryTest {
     }
 
     @Test
+    fun theAdhanIsShownOnTimeAndDroppedWhenLate() {
+        val adhan = WindowAlertSettings(adhan = setOf(AlertPrayer.DHUHR))
+        val due = WindowScheduler.due(adhan, none, place, dhuhr.start.minusSeconds(60), at(1))!!
+        assertEquals(AlertSide.ADHAN, due.side)
+        assertEquals("أذان الظهر", WindowTexts.title(due))
+        assertEquals("حان وقت صلاة الظهر", WindowTexts.body(due, due.at))
+        assertEquals(due, FiredWindowAlert.fromMap(due.toMap()))
+        assertNull(WindowScheduler.due(adhan, none, place, dhuhr.start.minusSeconds(60), at(11)))
+    }
+
+    @Test
+    fun theAdhanChoiceIsSavedAndUnknownNamesAreSkipped() = runBlocking {
+        val chosen = WindowAlertSettings(adhan = setOf(AlertPrayer.FAJR, AlertPrayer.ISHA))
+        store.saveSettings(chosen)
+        assertEquals(chosen, store.read().settings)
+        assertEquals(setOf(AlertPrayer.ASR), WindowAlertCodec.decode("""{"adhan":["ASR","NOPE",3]}""").adhan)
+        assertTrue(WindowAlertCodec.decode("""{"after":{}}""").adhan.isEmpty())
+    }
+
+    @Test
     fun settingsAndAnswersAreSavedAndReadBack() = runBlocking {
         val custom = settings.copy(before = SideSettings(sameForAll = false, byPrayer = mapOf(AlertPrayer.ASR to AlertGroup(listOf(10, 20)))))
         store.saveSettings(custom)

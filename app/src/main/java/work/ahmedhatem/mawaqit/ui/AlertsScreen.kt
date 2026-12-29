@@ -143,9 +143,28 @@ fun AlertsScreen(store: WindowAlertStore, place: Place, modifier: Modifier = Mod
         Text(stringResource(R.string.alerts_title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
         Text(stringResource(R.string.alerts_explain), style = MaterialTheme.typography.bodyMedium)
         message?.let { Text(stringResource(it), modifier = Modifier.testTag("alerts_message"), color = MaterialTheme.colorScheme.secondary) }
-        for (side in AlertSide.entries) {
+        HorizontalDivider()
+        AdhanSection(settings, ::save, ::askForPermissions)
+        for (side in listOf(AlertSide.AFTER, AlertSide.BEFORE)) {
             HorizontalDivider()
             SideSection(settings, side, windows, ::save, ::askForPermissions)
+        }
+    }
+}
+
+/** The adhan at the prayer's own time, one switch for each prayer (DEC-150). */
+@Composable
+private fun AdhanSection(
+    settings: WindowAlertSettings,
+    save: ((WindowAlertSettings) -> WindowAlertSettings) -> Unit,
+    askForPermissions: () -> Unit,
+) {
+    Text(stringResource(R.string.alerts_adhan_title), style = MaterialTheme.typography.titleLarge)
+    Text(stringResource(R.string.alerts_adhan_explain), style = MaterialTheme.typography.bodySmall)
+    for (prayer in AlertPrayer.entries) {
+        SwitchRow(prayer.arabicName, prayer in settings.adhan, "adhan_${prayer.name}") { on ->
+            save { it.copy(adhan = if (on) it.adhan + prayer else it.adhan - prayer) }
+            if (on) askForPermissions()
         }
     }
 }
