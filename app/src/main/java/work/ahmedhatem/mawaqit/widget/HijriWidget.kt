@@ -1,6 +1,7 @@
 package work.ahmedhatem.mawaqit.widget
 
 import android.content.Context
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
@@ -14,23 +15,22 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
-import androidx.glance.background
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
-import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import java.time.Instant
+import kotlinx.coroutines.flow.first
 import work.ahmedhatem.mawaqit.MainActivity
 import work.ahmedhatem.mawaqit.R
 import work.ahmedhatem.mawaqit.engine.HijriCalendar
 import work.ahmedhatem.mawaqit.hijri.HijriSyncWorker
+import work.ahmedhatem.mawaqit.settings.settingsStore
 
 /**
  * The Hijri-date widget (decision 132): the Hijri date large, the Gregorian date small under it, a tap opens the app.
@@ -43,7 +43,10 @@ class HijriWidget : GlanceAppWidget() {
         WidgetUpdater.scheduleNext(context)
         val estimated = context.getString(R.string.uncertain_hijri)
         val hijriStore = HijriSyncWorker.store(context)
+        val store = settingsStore(context)
+        val first = store.settings.first()
         provideContent {
+            val settings by store.settings.collectAsState(first)
             val tick = currentState<Preferences>()[WidgetUpdater.TICK]
             val texts = remember(tick) {
                 val now = Instant.now()
@@ -54,7 +57,15 @@ class HijriWidget : GlanceAppWidget() {
             }
             // Read at each redraw: a running session outlives a change of the font size.
             val fontScale = context.resources.configuration.fontScale
-            GlanceTheme { HijriContent(context, texts.first, texts.second, fontScale) }
+            val style = remember(settings, tick) {
+                widgetMonthStyle(Instant.now(), settings) { HijriCalendar(hijriStore.loadMonths()) }
+            }
+            // The sizes follow the room the widget has (decision 137): shrink before anything is cut off.
+            val size = LocalSize.current
+            val hijriChars = texts.first?.length ?: 0
+            val layout = hijriLayout(size.width.value, size.height.value, fontScale, hijriChars, texts.second.length)
+            val top = hijriTopLine(layout, hijriChars, texts.second.length)
+            GlanceTheme { MonthSurface(style, top, fontScale) { HijriContent(it, context, texts.first, texts.second, layout) } }
         }
     }
 
@@ -64,12 +75,9 @@ class HijriWidget : GlanceAppWidget() {
 }
 
 @androidx.compose.runtime.Composable
-private fun HijriContent(context: Context, hijri: String?, gregorian: String, fontScale: Float) {
-    // The sizes follow the room the widget has (decision 137): shrink before anything is cut off.
-    val size = LocalSize.current
-    val layout = hijriLayout(size.width.value, size.height.value, fontScale, hijri?.length ?: 0, gregorian.length)
+private fun HijriContent(surface: GlanceModifier, context: Context, hijri: String?, gregorian: String, layout: HijriLayout) {
     Column(
-        modifier = GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(16.dp)
+        modifier = surface
             .padding(8.dp).clickable(actionStartActivity(android.content.Intent(context, MainActivity::class.java))),
         verticalAlignment = Alignment.Vertical.CenterVertically,
         horizontalAlignment = Alignment.Horizontal.CenterHorizontally,

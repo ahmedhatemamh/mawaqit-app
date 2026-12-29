@@ -60,7 +60,7 @@ fun TodayScreen(
         DateBlock(model, otherHijri)
         model.fastingLine(otherHijri)?.let { FastingLine(R.string.fasting_today, it, "fasting") }
         model.tomorrowFastingLine(otherHijri)?.let { FastingLine(R.string.fasting_tomorrow, it, "fasting_tomorrow") }
-        model.next?.let { NextBlock(it, if (monthStyle) MonthStyle.of(model.hijri, otherHijri) else MonthStyle.NORMAL) }
+        model.next?.let { NextBlock(it, if (monthStyle) MonthStyle.of(model.lookMonth) else MonthStyle.NORMAL) }
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))) {
             Column(Modifier.padding(vertical = 4.dp)) {
                 for (row in model.rows) {

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The month's drawing, copied from the approved design (DEC-150). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="84dp" android:height="84dp" android:viewportWidth="84" android:viewportHeight="84">
+    <path android:pathData="M14,14 h56 v56 h-56 Z" android:strokeColor="#8CF6F3EA" android:strokeWidth="3" />
+    <path android:pathData="M42,2.4 L81.6,42 L42,81.6 L2.4,42 Z" android:strokeColor="#8CF6F3EA" android:strokeWidth="3" />
+    <path android:pathData="M34,42 a8,8 0,1 0,16 0 a8,8 0,1 0,-16 0 Z" android:fillColor="#8CF6F3EA" />
+</vector>

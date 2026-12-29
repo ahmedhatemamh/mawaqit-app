@@ -81,6 +81,25 @@ class TodayModelTest {
     }
 
     @Test
+    fun theLookOfAConfirmedMonthStartsAtMaghribOfTheEveningBefore() {
+        // 2025-03-01 is the official 1 Ramadan 1446.
+        val eve = LocalDate.of(2025, 2, 28)
+        val maghrib = PrayerCalculator.timesFor(eve, CityFinder.DEFAULT)[Prayer.MAGHRIB]
+        assertEquals(8, build(eve.atTime((maghrib - 1) / 60, (maghrib - 1) % 60)).lookMonth)
+        assertEquals(9, build(eve.atTime(maghrib / 60, maghrib % 60)).lookMonth)
+        assertEquals(8, TodayModel.forDate(eve, settings, calendar).lookMonth)
+    }
+
+    @Test
+    fun anEstimatedMonthDoesNotTakeOverOnItsFirstDay() {
+        val first = generateSequence(LocalDate.of(2030, 3, 1)) { it.plusDays(1) }.first { calendar.dateOf(it).day == 1 }
+        val old = calendar.dateOf(first.minusDays(1)).month
+        assertEquals(old, build(first.minusDays(1).atTime(23, 0)).lookMonth)
+        assertEquals(old, build(first.atTime(12, 0)).lookMonth)
+        assertEquals(calendar.dateOf(first).month, build(first.plusDays(1).atTime(12, 0)).lookMonth)
+    }
+
+    @Test
     fun noFastingLineWhenTheDayAndTomorrowAreNotRecommended() {
         // 2026-11-27 is Friday 17 Jumada I and tomorrow is Saturday 18: neither is recommended.
         val m = build(LocalDateTime.of(2026, 11, 27, 21, 0))

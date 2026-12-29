@@ -14,14 +14,11 @@ import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
-import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
-import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
 import androidx.glance.LocalSize
@@ -66,7 +63,20 @@ class LargeWidget : GlanceAppWidget() {
             // Read at each redraw: a running session outlives a change of the font size or of the language.
             val configuration = context.resources.configuration
             val rightToLeft = configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
-            GlanceTheme { LargeContent(view, configuration.fontScale, rightToLeft) }
+            val style = remember(settings, tick) {
+                widgetMonthStyle(Instant.now(), settings) { HijriCalendar(hijriStore.loadMonths()) }
+            }
+            val size = LocalSize.current
+            val next = view.model.following.first()
+            val entries = visibleEntries(view.model, LARGE_ENTRIES)
+            val nextText = "${next.slot.arabicName} ${next.timeText()}"
+            val texts = LargeTexts(view.hijri?.length ?: 0, view.gregorian.length, nextText.length, view.countdown.length, view.fasting?.length ?: 0)
+            val layout = largeLayout(size.width.value, size.height.value, configuration.fontScale, entries.map { it.slot }, texts)
+            GlanceTheme {
+                MonthSurface(style, largeTopLine(layout, texts), configuration.fontScale) {
+                    LargeContent(it, view, layout, entries, nextText, rightToLeft)
+                }
+            }
         }
     }
 
@@ -80,18 +90,15 @@ private data class LargeView(
 )
 
 @Composable
-private fun LargeContent(view: LargeView, fontScale: Float, rightToLeft: Boolean) {
-    val size = LocalSize.current
-    val next = view.model.following.first()
-    val entries = visibleEntries(view.model, LARGE_ENTRIES)
-    val nextText = "${next.slot.arabicName} ${next.timeText()}"
-    val texts = LargeTexts(view.hijri?.length ?: 0, view.gregorian.length, nextText.length, view.countdown.length, view.fasting?.length ?: 0)
-    val layout = largeLayout(size.width.value, size.height.value, fontScale, entries.map { it.slot }, texts)
+private fun LargeContent(
+    surface: GlanceModifier, view: LargeView, layout: LargeLayout, entries: List<WidgetEntry>, nextText: String,
+    rightToLeft: Boolean,
+) {
     val date = TextStyle(
         color = GlanceTheme.colors.onSurfaceVariant, fontSize = (layout.sp * LARGE_DATE_SCALE).sp, textAlign = TextAlign.Center,
     )
     Column(
-        modifier = GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(16.dp)
+        modifier = surface
             .padding(LARGE_PADDING_DP.dp),
         verticalAlignment = Alignment.Vertical.CenterVertically,
         horizontalAlignment = Alignment.Horizontal.CenterHorizontally,

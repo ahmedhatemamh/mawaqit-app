@@ -44,6 +44,8 @@ data class TodayModel(
     val fasting: FastingInfo,
     /** Tomorrow's fasting information; set only on the live day, from Maghrib, and only when tomorrow is recommended. */
     val tomorrowFasting: FastingInfo?,
+    /** The Hijri month whose look is shown (DEC-025, DEC-124): it turns at Maghrib, not at midnight. */
+    val lookMonth: Int,
 ) {
     /**
      * This day's fasting line, or null. [other] is the second Hijri date the day may have (decision 122): then only the
@@ -81,6 +83,18 @@ data class TodayModel(
         fun forDate(date: LocalDate, settings: Settings, calendar: HijriCalendar): TodayModel =
             assemble(date, settings, calendar, next = null, gradient = Gradient.NONE)
 
+        /**
+         * From Maghrib the next day's month, when that day is certain; a month that is only estimated does not take over
+         * on its first day, so the old look stays until it is confirmed (DEC-124).
+         */
+        private fun lookMonth(date: LocalDate, hijri: HijriDate, calendar: HijriCalendar, afterMaghrib: Boolean): Int {
+            if (afterMaghrib) {
+                val tomorrow = calendar.dateOf(date.plusDays(1))
+                if (tomorrow.certain) return tomorrow.month
+            }
+            return if (!hijri.certain && hijri.day == 1) calendar.dateOf(date.minusDays(1)).month else hijri.month
+        }
+
         private fun assemble(
             date: LocalDate,
             settings: Settings,
@@ -113,6 +127,7 @@ data class TodayModel(
                 tomorrowFasting = if (remindTomorrow) {
                     FastingDays.of(tomorrow, calendar.dateOf(tomorrow)).takeIf { it.recommended }
                 } else null,
+                lookMonth = lookMonth(date, hijri, calendar, afterMaghrib = remindTomorrow),
             )
         }
     }
