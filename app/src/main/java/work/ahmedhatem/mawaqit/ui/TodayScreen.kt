@@ -48,55 +48,53 @@ fun TodayScreen(
     monthStyle: Boolean = true,
 ) {
     val style = if (monthStyle) MonthStyle.of(model.lookMonth) else MonthStyle.NORMAL
-    MonthBackground(style) {
-        Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                text = stringResource(R.string.today_title),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            if (onBackToToday != null) {
-                Button(onClick = onBackToToday, modifier = Modifier.testTag("back_to_today")) { Text(stringResource(R.string.search_today)) }
-            }
-            DateBlock(model, otherHijri)
-            model.fastingLine(otherHijri)?.let { FastingLine(R.string.fasting_today, it, "fasting") }
-            model.tomorrowFastingLine(otherHijri)?.let { FastingLine(R.string.fasting_tomorrow, it, "fasting_tomorrow") }
-            model.next?.let { NextBlock(it, style) }
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))) {
-                Column(Modifier.padding(vertical = 4.dp)) {
-                    for (row in model.rows) {
-                        if (row.slot == DaySlot.MAKRUH) {
-                            MakruhRowView(row.minute, model.makruhEndsAt, row.isCurrent, row.intensity, if (row.isCurrent) model.remaining else null)
-                        } else {
-                            TimeRowView(
-                                row.slot, ArabicFormat.time(row.minute), row.isCurrent, row.intensity,
-                                remaining = if (row.isCurrent) model.remaining else null,
-                            )
-                        }
+    Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            text = stringResource(R.string.today_title),
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        if (onBackToToday != null) {
+            Button(onClick = onBackToToday, modifier = Modifier.testTag("back_to_today")) { Text(stringResource(R.string.search_today)) }
+        }
+        DateBlock(model, otherHijri)
+        model.fastingLine(otherHijri)?.let { FastingLine(R.string.fasting_today, it, "fasting") }
+        model.tomorrowFastingLine(otherHijri)?.let { FastingLine(R.string.fasting_tomorrow, it, "fasting_tomorrow") }
+        model.next?.let { NextBlock(it, style) }
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))) {
+            Column(Modifier.padding(vertical = 4.dp)) {
+                for (row in model.rows) {
+                    if (row.slot == DaySlot.MAKRUH) {
+                        MakruhRowView(row.minute, model.makruhEndsAt, row.isCurrent, row.intensity, if (row.isCurrent) model.remaining else null)
+                    } else {
+                        TimeRowView(
+                            row.slot, ArabicFormat.time(row.minute), row.isCurrent, row.intensity,
+                            remaining = if (row.isCurrent) model.remaining else null,
+                        )
                     }
                 }
             }
+        }
+        Text(
+            text = stringResource(R.string.place_line, model.placeLabel),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.testTag("place"),
+        )
+        if (!model.dstConfirmed) {
             Text(
-                text = stringResource(R.string.place_line, model.placeLabel),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.testTag("place"),
+                text = stringResource(R.string.dst_unconfirmed),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.testTag("dst_unconfirmed"),
             )
-            if (!model.dstConfirmed) {
-                Text(
-                    text = stringResource(R.string.dst_unconfirmed),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.testTag("dst_unconfirmed"),
-                )
-            }
-            if (dataAgeDays != null) {
-                Text(
-                    text = stringResource(R.string.data_age, dataAgeDays),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.testTag("data_age"),
-                )
-            }
+        }
+        if (dataAgeDays != null) {
+            Text(
+                text = stringResource(R.string.data_age, dataAgeDays),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("data_age"),
+            )
         }
     }
 }
