@@ -18,16 +18,21 @@ object SilentBuzz {
     fun needed(ringerMode: Int, channelImportance: Int): Boolean =
         ringerMode == AudioManager.RINGER_MODE_SILENT && channelImportance != NotificationManager.IMPORTANCE_NONE
 
-    fun buzz(context: Context, channelId: String) {
-        val ringer = context.getSystemService(AudioManager::class.java).ringerMode
-        val channel = context.getSystemService(NotificationManager::class.java).getNotificationChannel(channelId) ?: return
-        if (!needed(ringer, channel.importance)) return
+    /** True when the vibration was asked for. [ringer] is a parameter so a test need not silence the device. */
+    fun buzz(
+        context: Context,
+        channelId: String,
+        ringer: Int = context.getSystemService(AudioManager::class.java).ringerMode,
+    ): Boolean {
+        val channel = context.getSystemService(NotificationManager::class.java).getNotificationChannel(channelId) ?: return false
+        if (!needed(ringer, channel.importance)) return false
         val vibrator = context.getSystemService(Vibrator::class.java)
-        if (!vibrator.hasVibrator()) return
+        if (!vibrator.hasVibrator()) return false
         @Suppress("DEPRECATION") // the replacement for these attributes needs Android 13
         vibrator.vibrate(
             VibrationEffect.createWaveform(PATTERN, -1),
             AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
         )
+        return true
     }
 }

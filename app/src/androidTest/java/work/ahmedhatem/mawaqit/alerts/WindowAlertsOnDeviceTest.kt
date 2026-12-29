@@ -82,10 +82,13 @@ class WindowAlertsOnDeviceTest {
     }
 
     @Test
-    fun aSilentPhoneStillGetsItsAlertPosted() {
-        // Whether the motor really moves can only be felt on a phone; here: the path runs without a crash or a missing permission.
-        SilentBuzz.buzz(context, WindowNotifications.ADHAN_CHANNEL)
-        assertTrue(SilentBuzz.needed(AudioManager.RINGER_MODE_SILENT, NotificationManager.IMPORTANCE_HIGH))
+    fun onSilentTheAppAsksForTheVibrationItself() {
+        // Whether the motor really moves can only be felt on a phone; here: the call is reached without a missing permission.
+        WindowNotifications.createChannels(context)
+        val channel = WindowNotifications.ADHAN_CHANNEL
+        assertTrue(SilentBuzz.buzz(context, channel, AudioManager.RINGER_MODE_SILENT))
+        assertFalse(SilentBuzz.buzz(context, channel, AudioManager.RINGER_MODE_VIBRATE))
+        assertFalse(SilentBuzz.buzz(context, "no_such_channel", AudioManager.RINGER_MODE_SILENT))
     }
 
     private fun post(ring: FiredWindowAlert) {
