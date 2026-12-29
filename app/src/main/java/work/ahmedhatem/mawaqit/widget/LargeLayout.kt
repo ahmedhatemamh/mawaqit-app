@@ -7,10 +7,14 @@ package work.ahmedhatem.mawaqit.widget
 enum class LargeMode { SHORT, MEDIUM, LARGE }
 
 /** [hijri] and [gregorian] say whether each date line is drawn. */
-data class LargeLayout(val mode: LargeMode, val sp: Float, val hijri: Boolean, val gregorian: Boolean)
+data class LargeLayout(
+    val mode: LargeMode, val sp: Float, val hijri: Boolean, val gregorian: Boolean, val fasting: Boolean = false,
+)
 
 /** The lengths of the texts the large widget draws; 0 for a date that is not there. */
-data class LargeTexts(val hijriChars: Int, val gregorianChars: Int, val nextChars: Int, val countdownChars: Int)
+data class LargeTexts(
+    val hijriChars: Int, val gregorianChars: Int, val nextChars: Int, val countdownChars: Int, val fastingChars: Int = 0,
+)
 
 /** The sizes from which the grid and the list are shown (decision 136). */
 const val MEDIUM_MIN_HEIGHT_DP = 175f
@@ -37,6 +41,7 @@ private fun blockDp(texts: LargeTexts, sp: Float, scale: Float, widthDp: Float, 
     var total = height(texts.nextChars, sp * LARGE_NEXT_SCALE) + height(texts.countdownChars, sp)
     if (hijri) total += height(texts.hijriChars, sp * LARGE_DATE_SCALE)
     if (gregorian) total += height(texts.gregorianChars, sp * LARGE_DATE_SCALE)
+    total += height(texts.fastingChars, sp * LARGE_DATE_SCALE)
     return total
 }
 
@@ -85,6 +90,16 @@ private fun listDp(slots: List<WidgetSlot>, sp: Float, fontScale: Float, widthDp
  * then the Hijri line, and only then does the text of the coming moment shrink further: nothing is ever cut off.
  */
 fun largeLayout(widthDp: Float, heightDp: Float, fontScale: Float, slots: List<WidgetSlot>, texts: LargeTexts): LargeLayout {
+    val plain = fitLarge(widthDp, heightDp, fontScale, slots, texts.copy(fastingChars = 0))
+    if (texts.fastingChars == 0) return plain
+    // The fasting line is added only when it costs neither the mode, nor a date, nor readable text.
+    val with = fitLarge(widthDp, heightDp, fontScale, slots, texts)
+    val keeps = with.mode == plain.mode && with.hijri == plain.hijri && with.gregorian == plain.gregorian &&
+        with.sp >= MIN_ENTRY_SP
+    return if (keeps) with.copy(fasting = true) else plain
+}
+
+private fun fitLarge(widthDp: Float, heightDp: Float, fontScale: Float, slots: List<WidgetSlot>, texts: LargeTexts): LargeLayout {
     val s = fontScale.coerceAtLeast(1f)
     val available = heightDp - 2 * LARGE_PADDING_DP
     val hijri = texts.hijriChars > 0

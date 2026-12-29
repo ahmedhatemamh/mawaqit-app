@@ -19,6 +19,7 @@ class LargeLayoutTest {
             height(texts.countdownChars, layout.sp)
         if (layout.hijri) total += height(texts.hijriChars, layout.sp * LARGE_DATE_SCALE)
         if (layout.gregorian) total += height(texts.gregorianChars, layout.sp * LARGE_DATE_SCALE)
+        if (layout.fasting) total += height(texts.fastingChars, layout.sp * LARGE_DATE_SCALE)
         total += when (layout.mode) {
             LargeMode.SHORT -> 0f
             LargeMode.MEDIUM -> checkNotNull(largeGridDp(slots, layout.sp, scale, width)) { "a grid cell is too narrow" }
@@ -35,6 +36,28 @@ class LargeLayoutTest {
             val layout = largeLayout(width.toFloat(), height.toFloat(), scale, slots, texts)
             val needed = needed(layout, width.toFloat(), scale, slots)
             assertTrue("width $width, height $height, scale $scale, $layout needs $needed", needed <= height + 0.01f)
+        }
+    }
+
+    @Test
+    fun theFastingLineNeverOverflowsAndNeverCostsAnythingElse() {
+        val with = texts.copy(fastingChars = 45)
+        for (width in 250..420 step 10) for (height in 110..520 step 5) for (scale in scales) for (slots in starts) {
+            val plain = largeLayout(width.toFloat(), height.toFloat(), scale, slots, texts)
+            val layout = largeLayout(width.toFloat(), height.toFloat(), scale, slots, with)
+            assertEquals(plain.mode, layout.mode)
+            assertEquals(plain.hijri, layout.hijri)
+            assertEquals(plain.gregorian, layout.gregorian)
+            if (!layout.fasting) continue
+            val room = width - 2 * LARGE_PADDING_DP
+            val line = hijriTextLines(45, layout.sp * LARGE_DATE_SCALE, scale, room)
+            val needed = needed(layout.copy(fasting = false), width.toFloat(), scale, slots) +
+                hijriTextHeightDp(line, layout.sp * LARGE_DATE_SCALE, scale)
+            assertTrue("width $width, height $height, scale $scale, $layout needs $needed", needed <= height + 0.01f)
+        }
+        for (slots in starts) {
+            assertTrue(largeLayout(320f, 280f, 1f, slots, with).fasting)
+            assertTrue(largeLayout(320f, 450f, 1f, slots, with).fasting)
         }
     }
 

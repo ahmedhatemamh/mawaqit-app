@@ -60,7 +60,8 @@ class LargeWidget : GlanceAppWidget() {
                     .onFailure { android.util.Log.e("LargeWidget", "Could not build the Hijri date", it) }
                     .getOrNull()
                 val left = ArabicFormat.countdown(minutesUntil(now, model.following.first().instant))
-                LargeView(model, hijri, WidgetModel.gregorianText(now), "باقي $left")
+                val fasting = WidgetFasting.line(context, now, settings) { HijriCalendar(hijriStore.loadMonths()) }
+                LargeView(model, hijri, WidgetModel.gregorianText(now), "باقي $left", fasting)
             }
             // Read at each redraw: a running session outlives a change of the font size or of the language.
             val configuration = context.resources.configuration
@@ -74,7 +75,9 @@ class LargeWidget : GlanceAppWidget() {
     }
 }
 
-private data class LargeView(val model: WidgetModel, val hijri: String?, val gregorian: String, val countdown: String)
+private data class LargeView(
+    val model: WidgetModel, val hijri: String?, val gregorian: String, val countdown: String, val fasting: String?,
+)
 
 @Composable
 private fun LargeContent(view: LargeView, fontScale: Float, rightToLeft: Boolean) {
@@ -82,7 +85,7 @@ private fun LargeContent(view: LargeView, fontScale: Float, rightToLeft: Boolean
     val next = view.model.following.first()
     val entries = visibleEntries(view.model, LARGE_ENTRIES)
     val nextText = "${next.slot.arabicName} ${next.timeText()}"
-    val texts = LargeTexts(view.hijri?.length ?: 0, view.gregorian.length, nextText.length, view.countdown.length)
+    val texts = LargeTexts(view.hijri?.length ?: 0, view.gregorian.length, nextText.length, view.countdown.length, view.fasting?.length ?: 0)
     val layout = largeLayout(size.width.value, size.height.value, fontScale, entries.map { it.slot }, texts)
     val date = TextStyle(
         color = GlanceTheme.colors.onSurfaceVariant, fontSize = (layout.sp * LARGE_DATE_SCALE).sp, textAlign = TextAlign.Center,
@@ -95,6 +98,13 @@ private fun LargeContent(view: LargeView, fontScale: Float, rightToLeft: Boolean
     ) {
         if (layout.hijri && view.hijri != null) Text(text = view.hijri, modifier = GlanceModifier.fillMaxWidth(), style = date)
         if (layout.gregorian) Text(text = view.gregorian, modifier = GlanceModifier.fillMaxWidth(), style = date)
+        if (layout.fasting && view.fasting != null) {
+            Text(
+                text = view.fasting,
+                modifier = GlanceModifier.fillMaxWidth(),
+                style = date.copy(color = GlanceTheme.colors.primary, fontWeight = FontWeight.Medium),
+            )
+        }
         Text(
             text = nextText,
             modifier = GlanceModifier.fillMaxWidth(),
