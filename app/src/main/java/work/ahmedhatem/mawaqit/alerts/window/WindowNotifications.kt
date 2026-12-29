@@ -38,7 +38,7 @@ object WindowNotifications {
         for ((id, name) in names) {
             manager.createNotificationChannel(
                 NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH).apply {
-                    // A notification sound, so the ringer mode decides: on vibrate it only vibrates, on silent it does neither.
+                    // A notification sound, so the ringer mode decides: on vibrate it only vibrates; on silent SilentBuzz vibrates.
                     if (id == ADHAN_CHANNEL) {
                         setSound(
                             adhanSound(context),
@@ -49,7 +49,7 @@ object WindowNotifications {
                         )
                     }
                     enableVibration(true)
-                    vibrationPattern = longArrayOf(0, 500, 250, 500, 250, 500)
+                    vibrationPattern = SilentBuzz.PATTERN
                 },
             )
         }
@@ -77,8 +77,11 @@ object WindowNotifications {
         // Only the latest ring of a window stays. The same ring shown twice (app start and its own alarm) is left in place,
         // so it updates quietly instead of ringing again.
         cancel(context, alert.tag, keep = alert.notificationId)
+        val isNew = context.getSystemService(NotificationManager::class.java).activeNotifications
+            .none { it.tag == alert.tag && it.id == alert.notificationId }
         @Suppress("MissingPermission") // checked above with areNotificationsEnabled()
         manager.notify(alert.tag, alert.notificationId, notification)
+        if (isNew) SilentBuzz.buzz(context, channelOf(alert.side))
         return true
     }
 
