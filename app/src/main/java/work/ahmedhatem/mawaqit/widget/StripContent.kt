@@ -34,37 +34,8 @@ import kotlinx.coroutines.flow.first
 import work.ahmedhatem.mawaqit.settings.settingsStore
 import work.ahmedhatem.mawaqit.ui.ArabicFormat
 
-/** W2 (decision 70): the moments side by side, from the passed one, drawn from the clock at the time the system asks. */
-class StripWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Exact
-
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        // Set the alarm of the next moment now: the system asks for a first drawing when the widget is added.
-        WidgetUpdater.scheduleNext(context)
-        val store = settingsStore(context)
-        val first = store.settings.first()
-        provideContent {
-            // A running session is not started again by an update: the saved settings arrive as a flow, and the clock
-            // moment arrives as a changed state value (see WidgetUpdater.redraw), so each redraw builds its own model.
-            val settings by store.settings.collectAsState(first)
-            val tick = currentState<Preferences>()[WidgetUpdater.TICK]
-            val model = remember(settings, tick) {
-                WidgetModel.build(Instant.now(), settings.place.latitude, settings.place.longitude, settings.makruhMinutes)
-            }
-            // Read at each redraw: a running session outlives a change of the font size or of the language.
-            val configuration = context.resources.configuration
-            val rightToLeft = configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
-            GlanceTheme { StripContent(model, configuration.fontScale, rightToLeft) }
-        }
-    }
-
-    override suspend fun onDelete(context: Context, glanceId: GlanceId) {
-        WidgetUpdater.scheduleNext(context)
-    }
-}
-
 @Composable
-private fun StripContent(model: WidgetModel, fontScale: Float, rightToLeft: Boolean) {
+internal fun StripContent(surface: GlanceModifier, model: WidgetModel, fontScale: Float, rightToLeft: Boolean) {
     val size = LocalSize.current
     val slots = (listOf(model.previous) + model.following).map { it.slot }
     val layout = stripLayout(size.width.value, size.height.value, fontScale, slots)
@@ -73,8 +44,7 @@ private fun StripContent(model: WidgetModel, fontScale: Float, rightToLeft: Bool
         Cell(entry, current = single || index == 1, dimmed = !single && index == 0)
     }
     Row(
-        modifier = GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(16.dp)
-            .padding(STRIP_PADDING_DP.dp),
+        modifier = surface.padding(STRIP_PADDING_DP.dp),
         verticalAlignment = Alignment.Vertical.CenterVertically,
     ) {
         for (cell in stripOrder(cells, rightToLeft)) StripCell(cell, layout.sp, GlanceModifier.defaultWeight())

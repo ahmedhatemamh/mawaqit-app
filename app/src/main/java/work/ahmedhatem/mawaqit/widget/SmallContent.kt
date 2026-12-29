@@ -36,37 +36,10 @@ fun minutesUntil(now: Instant, target: Instant): Int {
     return ((seconds + 59) / 60).toInt().coerceAtLeast(1)
 }
 
-/** W1: the next moment, its time and the minutes left, drawn from the clock at the time the system asks. */
-class SmallWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Exact
-
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        // Set the alarm of the next redraw now: the system asks for a first drawing when the widget is added.
-        WidgetUpdater.scheduleNext(context)
-        val store = settingsStore(context)
-        val first = store.settings.first()
-        provideContent {
-            // See TallWidget: settings arrive as a flow, the clock moment as a changed state value.
-            val settings by store.settings.collectAsState(first)
-            val tick = currentState<Preferences>()[WidgetUpdater.TICK]
-            val (next, left) = remember(settings, tick) {
-                val now = Instant.now()
-                val entry = WidgetModel.build(now, settings.place.latitude, settings.place.longitude, settings.makruhMinutes).following.first()
-                entry to ArabicFormat.countdown(minutesUntil(now, entry.instant))
-            }
-            GlanceTheme { SmallContent(next, left) }
-        }
-    }
-
-    override suspend fun onDelete(context: Context, glanceId: GlanceId) {
-        WidgetUpdater.scheduleNext(context)
-    }
-}
-
 @Composable
-private fun SmallContent(next: WidgetEntry, left: String) {
+internal fun SmallContent(surface: GlanceModifier, next: WidgetEntry, left: String) {
     Column(
-        modifier = GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(16.dp).padding(8.dp),
+        modifier = surface.padding(8.dp),
         verticalAlignment = Alignment.Vertical.CenterVertically,
         horizontalAlignment = Alignment.Horizontal.CenterHorizontally,
     ) {

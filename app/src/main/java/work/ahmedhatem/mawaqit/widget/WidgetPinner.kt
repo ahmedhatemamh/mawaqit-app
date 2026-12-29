@@ -6,10 +6,7 @@ import android.content.Context
 
 /** The widgets the app can ask the system to put on the home screen (Android never adds one by itself). */
 enum class PinnableWidget(val receiver: Class<*>) {
-    SMALL(SmallWidgetReceiver::class.java),
-    TALL(TallWidgetReceiver::class.java),
-    STRIP(StripWidgetReceiver::class.java),
-    LARGE(LargeWidgetReceiver::class.java),
+    PRAYER(LargeWidgetReceiver::class.java),
 }
 
 object WidgetPinner {
