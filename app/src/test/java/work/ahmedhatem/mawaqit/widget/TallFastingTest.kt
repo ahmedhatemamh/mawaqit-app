@@ -24,7 +24,14 @@ class TallFastingTest {
             }
             assertTrue("$width x $height at $scale: $layout", layout.lines >= 3)
             assertEquals(plain.dateSp == null, layout.dateSp == null)
+            val needed = tallNeededDp(width.toFloat(), scale, 30, 45, layout, emptyList())
+            assertTrue("$width x $height at $scale: $layout needs $needed", needed <= height + 0.01f)
         }
+    }
+
+    @Test
+    fun aShortWidgetWithoutADateDoesNotCutARowForTheLine() {
+        assertNull(tallLayoutWithFasting(250f, 110f, 1f, 30, 45).fastingSp)
     }
 
     @Test

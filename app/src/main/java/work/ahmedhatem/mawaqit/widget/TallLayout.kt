@@ -124,8 +124,22 @@ fun tallLayoutWithFasting(
     // The room is kept at the largest size the line can get, so the estimate errs on the long side.
     val room = tallDateRowDp(fastingChars, DATE_SP, fontScale.coerceAtLeast(1f), widthDp)
     val with = tallLayout(widthDp, heightDp - room, fontScale, dateChars, isMakruh)
-    val keeps = with.lines >= MIN_LINES && (with.dateSp != null || plain.dateSp == null)
-    return if (keeps) with.copy(fastingSp = with.entrySp * DATE_SP / ENTRY_SP) else plain
+    if (with.lines < MIN_LINES || (with.dateSp == null && plain.dateSp != null)) return plain
+    val fastingSp = with.entrySp * DATE_SP / ENTRY_SP
+    // [tallLayout] may answer with its least number of rows even when they are higher than the room, so measure.
+    val needed = tallNeededDp(widthDp, fontScale, dateChars, fastingChars, with.copy(fastingSp = fastingSp), isMakruh)
+    return if (needed <= heightDp) with.copy(fastingSp = fastingSp) else plain
+}
+
+/** The height [layout] takes: the padding, the date and fasting lines it shows, and its rows. */
+internal fun tallNeededDp(
+    widthDp: Float, fontScale: Float, dateChars: Int, fastingChars: Int, layout: TallLayout, isMakruh: List<Boolean>,
+): Float {
+    val s = fontScale.coerceAtLeast(1f)
+    val rows = isMakruh + List((MAX_LINES - isMakruh.size).coerceAtLeast(0)) { false }
+    val date = layout.dateSp?.let { tallDateRowDp(dateChars, it, s, widthDp) } ?: 0f
+    val fasting = layout.fastingSp?.let { tallDateRowDp(fastingChars, it, s, widthDp) } ?: 0f
+    return PADDING_DP + date + fasting + rowsDp(rows, layout.lines, layout.entrySp, s, widthDp)
 }
 
 /**
