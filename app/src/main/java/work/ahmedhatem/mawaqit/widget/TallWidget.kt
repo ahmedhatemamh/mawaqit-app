@@ -73,7 +73,7 @@ class TallWidget : GlanceAppWidget() {
             val style = remember(settings, tick) {
                 widgetMonthStyle(Instant.now(), settings) { HijriCalendar(hijriStore.loadMonths()) }
             }
-            GlanceTheme { MonthSurface(style) { TallContent(it, model, fontScale, hijri, fasting) } }
+            GlanceTheme { MonthSurface(style, hijri?.length ?: 0, DATE_SP, fontScale) { TallContent(it, model, fontScale, hijri, fasting) } }
         }
     }
 

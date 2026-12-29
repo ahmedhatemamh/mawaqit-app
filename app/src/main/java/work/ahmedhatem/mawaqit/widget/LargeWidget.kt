@@ -66,7 +66,7 @@ class LargeWidget : GlanceAppWidget() {
             val style = remember(settings, tick) {
                 widgetMonthStyle(Instant.now(), settings) { HijriCalendar(hijriStore.loadMonths()) }
             }
-            GlanceTheme { MonthSurface(style) { LargeContent(it, view, configuration.fontScale, rightToLeft) } }
+            GlanceTheme { MonthSurface(style, (view.hijri ?: view.gregorian).length, ENTRY_SP * LARGE_DATE_SCALE, configuration.fontScale) { LargeContent(it, view, configuration.fontScale, rightToLeft) } }
         }
     }
 

@@ -60,7 +60,7 @@ class HijriWidget : GlanceAppWidget() {
             val style = remember(settings, tick) {
                 widgetMonthStyle(Instant.now(), settings) { HijriCalendar(hijriStore.loadMonths()) }
             }
-            GlanceTheme { MonthSurface(style) { HijriContent(it, context, texts.first, texts.second, fontScale) } }
+            GlanceTheme { MonthSurface(style, (texts.first ?: texts.second).length, HIJRI_SP, fontScale) { HijriContent(it, context, texts.first, texts.second, fontScale) } }
         }
     }
 

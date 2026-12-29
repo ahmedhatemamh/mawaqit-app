@@ -54,13 +54,24 @@ private fun lookOf(style: MonthStyle): Look? = when (style) {
 /** Below this the drawing would sit on the text, so the colour alone says the month. */
 private const val ORNAMENT_MIN_WIDTH_DP = 200f
 private const val ORNAMENT_MIN_HEIGHT_DP = 110f
+private const val ORNAMENT_PADDING_DP = 8f
+
+/**
+ * Whether the drawing has a corner to itself: the widget is big enough and the centred top line ([topChars] long, at
+ * most [topSp]) ends before the drawing starts. A line long enough to reach the corner, or to wrap, hides it.
+ */
+fun ornamentFits(widthDp: Float, heightDp: Float, fontScale: Float, topChars: Int, topSp: Float, ornamentWidthDp: Int): Boolean {
+    if (widthDp < ORNAMENT_MIN_WIDTH_DP || heightDp < ORNAMENT_MIN_HEIGHT_DP) return false
+    val line = topChars * CHAR_WIDTH_EM * topSp * fontScale.coerceAtLeast(1f)
+    return (widthDp - line) / 2 >= ornamentWidthDp + ORNAMENT_PADDING_DP
+}
 
 /**
  * The widget's background: the usual one, or the month's colour with its drawing and light text on it. [content] takes
- * the modifier its root starts with.
+ * the modifier its root starts with. [topChars] and [topSp] describe the top line, which the drawing must not cover.
  */
 @Composable
-fun MonthSurface(style: MonthStyle, content: @Composable (GlanceModifier) -> Unit) {
+fun MonthSurface(style: MonthStyle, topChars: Int, topSp: Float, fontScale: Float, content: @Composable (GlanceModifier) -> Unit) {
     val look = lookOf(style)
     if (look == null) {
         content(GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(16.dp))
@@ -83,8 +94,8 @@ fun MonthSurface(style: MonthStyle, content: @Composable (GlanceModifier) -> Uni
             contentAlignment = Alignment.TopEnd,
         ) {
             content(GlanceModifier.fillMaxSize())
-            if (size.width.value >= ORNAMENT_MIN_WIDTH_DP && size.height.value >= ORNAMENT_MIN_HEIGHT_DP) {
-                Box(modifier = GlanceModifier.padding(8.dp)) {
+            if (ornamentFits(size.width.value, size.height.value, fontScale, topChars, topSp, look.ornamentWidth)) {
+                Box(modifier = GlanceModifier.padding(ORNAMENT_PADDING_DP.dp)) {
                     Image(
                         provider = ImageProvider(look.ornament),
                         contentDescription = null,
