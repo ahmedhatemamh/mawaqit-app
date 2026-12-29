@@ -36,3 +36,7 @@
     python3 -I research/esa-formula/scripts/gen_engine_data.py <fit2_vsop_0.845_eqt_all.json> engine/src/main/kotlin/work/ahmedhatem/mawaqit/engine engine/src/test/resources
 
 الملف الأول ناتج `fit_all2.py vsop 0.845 eqt_all` (إحداثيات المدن بدقة 6 أرقام عشرية). الملف المرجعي `golden_times.csv.gz` فيه قيمنا إحنا بس، مش بيانات المساحة. المقارنة بجداول المساحة محلية: `MAWAQIT_ESA_CSV=<ملف> ./gradlew :engine:test` (بتتخطى لو المتغير مش موجود).
+
+## إحداثيات 2027 (DEC-163)
+
+جداول 2027 نقلت إحداثيات مدن (أوضحها طابا وبلطيم وبرنيس وأسوان). `fitted_cities_2027.json` فيه إحداثيات 34 مدينة، مستنتجة بنفس الطريقة من 2027، والمحرك بيستخدمها من 1 يناير 2027 فقط. التطابق على 2027 (78 مدينة) طلع من 95.93% إلى حوالي 99.2%. حساب 2026 وما قبلها ما اتغيرش.

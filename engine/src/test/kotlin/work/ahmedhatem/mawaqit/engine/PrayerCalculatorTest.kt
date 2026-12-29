@@ -76,4 +76,37 @@ class PrayerCalculatorTest {
             assertTrue(c.name, c.latitude in 21.9..31.9 && c.longitude in 24.9..36.9)
         }
     }
+
+    @Test
+    fun aMovedCityUsesItsNewPointFrom2027Only() {
+        val taba = Cities.all.single { it.name == "طابا" }
+        val moved = Cities.movedPoints.getValue(taba.latitude to taba.longitude)
+        val before = LocalDate.of(2026, 12, 31)
+        val after = LocalDate.of(2027, 1, 1)
+        // Half a degree further east: about two minutes earlier.
+        val old = PrayerCalculator.timesFor(before, taba).exactMinutes[Prayer.DHUHR.ordinal]
+        val new = PrayerCalculator.timesFor(after, taba).exactMinutes[Prayer.DHUHR.ordinal]
+        assertEquals(-1.5, new - old, 0.6)
+        assertEquals(
+            PrayerCalculator.timesFor(after, moved.first, moved.second).exactMinutes,
+            PrayerCalculator.timesFor(after, taba).exactMinutes,
+        )
+    }
+
+    @Test
+    fun aLocatedPointNearAMovedCityIsNotReplaced() {
+        val taba = Cities.all.single { it.name == "طابا" }
+        val near = PrayerCalculator.timesFor(LocalDate.of(2027, 1, 1), taba.latitude + 0.000001, taba.longitude)
+        val city = PrayerCalculator.timesFor(LocalDate.of(2027, 1, 1), taba)
+        assertTrue(near.exactMinutes[Prayer.DHUHR.ordinal] - city.exactMinutes[Prayer.DHUHR.ordinal] > 1.5)
+    }
+
+    @Test
+    fun everyMovedPointBelongsToACityAndStaysInEgypt() {
+        val points = Cities.all.map { it.latitude to it.longitude }.toSet()
+        for ((old, new) in Cities.movedPoints) {
+            assertTrue("$old is no city's point", old in points)
+            assertTrue("$new is outside Egypt", PrayerCalculator.isInsideEgypt(new.first, new.second))
+        }
+    }
 }
