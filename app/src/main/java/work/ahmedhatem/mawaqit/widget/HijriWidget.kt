@@ -60,7 +60,12 @@ class HijriWidget : GlanceAppWidget() {
             val style = remember(settings, tick) {
                 widgetMonthStyle(Instant.now(), settings) { HijriCalendar(hijriStore.loadMonths()) }
             }
-            GlanceTheme { MonthSurface(style, (texts.first ?: texts.second).length, HIJRI_SP, fontScale) { HijriContent(it, context, texts.first, texts.second, fontScale) } }
+            // The sizes follow the room the widget has (decision 137): shrink before anything is cut off.
+            val size = LocalSize.current
+            val hijriChars = texts.first?.length ?: 0
+            val layout = hijriLayout(size.width.value, size.height.value, fontScale, hijriChars, texts.second.length)
+            val top = hijriTopLine(layout, hijriChars, texts.second.length)
+            GlanceTheme { MonthSurface(style, top, fontScale) { HijriContent(it, context, texts.first, texts.second, layout) } }
         }
     }
 
@@ -70,10 +75,7 @@ class HijriWidget : GlanceAppWidget() {
 }
 
 @androidx.compose.runtime.Composable
-private fun HijriContent(surface: GlanceModifier, context: Context, hijri: String?, gregorian: String, fontScale: Float) {
-    // The sizes follow the room the widget has (decision 137): shrink before anything is cut off.
-    val size = LocalSize.current
-    val layout = hijriLayout(size.width.value, size.height.value, fontScale, hijri?.length ?: 0, gregorian.length)
+private fun HijriContent(surface: GlanceModifier, context: Context, hijri: String?, gregorian: String, layout: HijriLayout) {
     Column(
         modifier = surface
             .padding(8.dp).clickable(actionStartActivity(android.content.Intent(context, MainActivity::class.java))),

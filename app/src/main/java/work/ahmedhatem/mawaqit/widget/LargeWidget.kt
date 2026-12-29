@@ -66,7 +66,17 @@ class LargeWidget : GlanceAppWidget() {
             val style = remember(settings, tick) {
                 widgetMonthStyle(Instant.now(), settings) { HijriCalendar(hijriStore.loadMonths()) }
             }
-            GlanceTheme { MonthSurface(style, (view.hijri ?: view.gregorian).length, ENTRY_SP * LARGE_DATE_SCALE, configuration.fontScale) { LargeContent(it, view, configuration.fontScale, rightToLeft) } }
+            val size = LocalSize.current
+            val next = view.model.following.first()
+            val entries = visibleEntries(view.model, LARGE_ENTRIES)
+            val nextText = "${next.slot.arabicName} ${next.timeText()}"
+            val texts = LargeTexts(view.hijri?.length ?: 0, view.gregorian.length, nextText.length, view.countdown.length, view.fasting?.length ?: 0)
+            val layout = largeLayout(size.width.value, size.height.value, configuration.fontScale, entries.map { it.slot }, texts)
+            GlanceTheme {
+                MonthSurface(style, largeTopLine(layout, texts), configuration.fontScale) {
+                    LargeContent(it, view, layout, entries, nextText, rightToLeft)
+                }
+            }
         }
     }
 
@@ -80,13 +90,10 @@ private data class LargeView(
 )
 
 @Composable
-private fun LargeContent(surface: GlanceModifier, view: LargeView, fontScale: Float, rightToLeft: Boolean) {
-    val size = LocalSize.current
-    val next = view.model.following.first()
-    val entries = visibleEntries(view.model, LARGE_ENTRIES)
-    val nextText = "${next.slot.arabicName} ${next.timeText()}"
-    val texts = LargeTexts(view.hijri?.length ?: 0, view.gregorian.length, nextText.length, view.countdown.length, view.fasting?.length ?: 0)
-    val layout = largeLayout(size.width.value, size.height.value, fontScale, entries.map { it.slot }, texts)
+private fun LargeContent(
+    surface: GlanceModifier, view: LargeView, layout: LargeLayout, entries: List<WidgetEntry>, nextText: String,
+    rightToLeft: Boolean,
+) {
     val date = TextStyle(
         color = GlanceTheme.colors.onSurfaceVariant, fontSize = (layout.sp * LARGE_DATE_SCALE).sp, textAlign = TextAlign.Center,
     )

@@ -73,7 +73,15 @@ class TallWidget : GlanceAppWidget() {
             val style = remember(settings, tick) {
                 widgetMonthStyle(Instant.now(), settings) { HijriCalendar(hijriStore.loadMonths()) }
             }
-            GlanceTheme { MonthSurface(style, hijri?.length ?: 0, DATE_SP, fontScale) { TallContent(it, model, fontScale, hijri, fasting) } }
+            // The text is sized to the width and height (decisions 134, 135): shrink before anything is cut off; the date line goes only as a last resort.
+            val size = LocalSize.current
+            val isMakruh = (listOf(model.previous) + model.following).map { it.slot == WidgetSlot.MAKRUH }
+            val layout = tallLayoutWithFasting(
+                size.width.value, size.height.value, fontScale,
+                dateChars = hijri?.length ?: 0, fastingChars = fasting?.length ?: 0, isMakruh = isMakruh,
+            )
+            val top = tallTopLine(layout, hijri?.length ?: 0)
+            GlanceTheme { MonthSurface(style, top, fontScale) { TallContent(it, model, layout, hijri, fasting) } }
         }
     }
 
@@ -83,14 +91,7 @@ class TallWidget : GlanceAppWidget() {
 }
 
 @Composable
-private fun TallContent(surface: GlanceModifier, model: WidgetModel, fontScale: Float, hijri: String?, fasting: String?) {
-    // The text is sized to the width and height (decisions 134, 135): shrink before anything is cut off; the date line goes only as a last resort.
-    val size = LocalSize.current
-    val isMakruh = (listOf(model.previous) + model.following).map { it.slot == WidgetSlot.MAKRUH }
-    val layout = tallLayoutWithFasting(
-        size.width.value, size.height.value, fontScale,
-        dateChars = hijri?.length ?: 0, fastingChars = fasting?.length ?: 0, isMakruh = isMakruh,
-    )
+private fun TallContent(surface: GlanceModifier, model: WidgetModel, layout: TallLayout, hijri: String?, fasting: String?) {
     Column(
         modifier = surface.padding(8.dp),
         verticalAlignment = Alignment.Vertical.CenterVertically,

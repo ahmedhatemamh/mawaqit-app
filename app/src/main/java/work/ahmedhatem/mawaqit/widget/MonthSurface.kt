@@ -66,12 +66,32 @@ fun ornamentFits(widthDp: Float, heightDp: Float, fontScale: Float, topChars: In
     return (widthDp - line) / 2 >= ornamentWidthDp + ORNAMENT_PADDING_DP
 }
 
+/** The date line at the top of a widget: its length and the size it is drawn at. */
+data class TopLine(val chars: Int, val sp: Float)
+
+// The drawing is shown only above a date line: any other line reaches the corner, so without a date there is no drawing.
+
+fun hijriTopLine(layout: HijriLayout, hijriChars: Int, gregorianChars: Int): TopLine? = when {
+    hijriChars > 0 && layout.hijriSp != null -> TopLine(hijriChars, layout.hijriSp)
+    layout.gregorianSp != null -> TopLine(gregorianChars, layout.gregorianSp)
+    else -> null
+}
+
+fun tallTopLine(layout: TallLayout, hijriChars: Int): TopLine? =
+    layout.dateSp?.takeIf { hijriChars > 0 }?.let { TopLine(hijriChars, it) }
+
+fun largeTopLine(layout: LargeLayout, texts: LargeTexts): TopLine? = when {
+    layout.hijri -> TopLine(texts.hijriChars, layout.sp * LARGE_DATE_SCALE)
+    layout.gregorian -> TopLine(texts.gregorianChars, layout.sp * LARGE_DATE_SCALE)
+    else -> null
+}
+
 /**
  * The widget's background: the usual one, or the month's colour with its drawing and light text on it. [content] takes
- * the modifier its root starts with. [topChars] and [topSp] describe the top line, which the drawing must not cover.
+ * the modifier its root starts with. [top] is the date line at the top, which the drawing must not cover.
  */
 @Composable
-fun MonthSurface(style: MonthStyle, topChars: Int, topSp: Float, fontScale: Float, content: @Composable (GlanceModifier) -> Unit) {
+fun MonthSurface(style: MonthStyle, top: TopLine?, fontScale: Float, content: @Composable (GlanceModifier) -> Unit) {
     val look = lookOf(style)
     if (look == null) {
         content(GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(16.dp))
@@ -94,7 +114,7 @@ fun MonthSurface(style: MonthStyle, topChars: Int, topSp: Float, fontScale: Floa
             contentAlignment = Alignment.TopEnd,
         ) {
             content(GlanceModifier.fillMaxSize())
-            if (ornamentFits(size.width.value, size.height.value, fontScale, topChars, topSp, look.ornamentWidth)) {
+            if (top != null && ornamentFits(size.width.value, size.height.value, fontScale, top.chars, top.sp, look.ornamentWidth)) {
                 Box(modifier = GlanceModifier.padding(ORNAMENT_PADDING_DP.dp)) {
                     Image(
                         provider = ImageProvider(look.ornament),
