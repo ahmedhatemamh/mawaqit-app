@@ -9,7 +9,9 @@ import kotlin.math.ceil
  * [dateSp] is null when it is not shown. [stacked] puts each time under its name, in a widget too narrow for both side by
  * side (decision 144).
  */
-data class TallLayout(val entrySp: Float, val dateSp: Float?, val lines: Int, val stacked: Boolean = false)
+data class TallLayout(
+    val entrySp: Float, val dateSp: Float?, val lines: Int, val stacked: Boolean = false, val fastingSp: Float? = null,
+)
 
 const val ENTRY_SP = 16f
 const val DATE_SP = 14f
@@ -109,6 +111,22 @@ private fun rowsDp(isMakruh: List<Boolean>, count: Int, sp: Float, fontScale: Fl
  */
 fun visibleEntries(model: WidgetModel, lines: Int): List<WidgetEntry> =
     if (lines <= 1) model.following.take(1) else (listOf(model.previous) + model.following).take(lines)
+
+/**
+ * [tallLayout] with a fasting line of [fastingChars] characters under the date. The line is added only when at least three
+ * prayer lines and the date still fit with it; otherwise the widget is laid out as without it.
+ */
+fun tallLayoutWithFasting(
+    widthDp: Float, heightDp: Float, fontScale: Float, dateChars: Int, fastingChars: Int, isMakruh: List<Boolean> = emptyList(),
+): TallLayout {
+    val plain = tallLayout(widthDp, heightDp, fontScale, dateChars, isMakruh)
+    if (fastingChars == 0) return plain
+    // The room is kept at the largest size the line can get, so the estimate errs on the long side.
+    val room = tallDateRowDp(fastingChars, DATE_SP, fontScale.coerceAtLeast(1f), widthDp)
+    val with = tallLayout(widthDp, heightDp - room, fontScale, dateChars, isMakruh)
+    val keeps = with.lines >= MIN_LINES && (with.dateSp != null || plain.dateSp == null)
+    return if (keeps) with.copy(fastingSp = with.entrySp * DATE_SP / ENTRY_SP) else plain
+}
 
 /**
  * The text sizes and the number of prayer lines for a widget [widthDp] wide and [heightDp] high at the user's [fontScale].
