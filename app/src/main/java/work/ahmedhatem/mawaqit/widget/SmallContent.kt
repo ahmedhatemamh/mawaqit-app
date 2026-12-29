@@ -30,6 +30,10 @@ import kotlinx.coroutines.flow.first
 import work.ahmedhatem.mawaqit.settings.settingsStore
 import work.ahmedhatem.mawaqit.ui.ArabicFormat
 
+internal const val SMALL_PADDING_DP = 8f
+internal const val SMALL_NAME_SP = 20f
+internal const val SMALL_TEXT_SP = 14f
+
 /** Whole minutes from [now] to [target], rounded up and at least 1, so the text never shows 0 before the time itself. */
 fun minutesUntil(now: Instant, target: Instant): Int {
     val seconds = Duration.between(now, target).seconds
@@ -37,14 +41,14 @@ fun minutesUntil(now: Instant, target: Instant): Int {
 }
 
 @Composable
-internal fun SmallContent(surface: GlanceModifier, next: WidgetEntry, left: String) {
+internal fun SmallContent(surface: GlanceModifier, next: WidgetEntry, left: String, scale: Float) {
     Column(
-        modifier = surface.padding(8.dp),
+        modifier = surface.padding(SMALL_PADDING_DP.dp),
         verticalAlignment = Alignment.Vertical.CenterVertically,
         horizontalAlignment = Alignment.Horizontal.CenterHorizontally,
     ) {
-        Text(text = next.slot.arabicName, style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Bold))
-        Text(text = next.timeText(), style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 14.sp))
-        Text(text = "باقي $left", style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 14.sp))
+        Text(text = next.slot.arabicName, style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = (SMALL_NAME_SP * scale).sp, fontWeight = FontWeight.Bold))
+        Text(text = next.timeText(), style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = (SMALL_TEXT_SP * scale).sp))
+        Text(text = "باقي $left", style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = (SMALL_TEXT_SP * scale).sp))
     }
 }

@@ -38,7 +38,8 @@ import work.ahmedhatem.mawaqit.ui.ArabicFormat
 internal fun StripContent(surface: GlanceModifier, model: WidgetModel, fontScale: Float, rightToLeft: Boolean) {
     val size = LocalSize.current
     val slots = (listOf(model.previous) + model.following).map { it.slot }
-    val layout = stripLayout(size.width.value, size.height.value, fontScale, slots)
+    val fitted = stripLayout(size.width.value, size.height.value, fontScale, slots)
+    val layout = grownStrip(fitted, size.width.value, size.height.value, fontScale, slots)
     val single = layout.cells <= 1
     val cells = visibleEntries(model, layout.cells).mapIndexed { index, entry ->
         Cell(entry, current = single || index == 1, dimmed = !single && index == 0)

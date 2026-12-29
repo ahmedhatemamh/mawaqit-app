@@ -30,6 +30,8 @@ const val LARGE_NEXT_SCALE = 1.25f
 /** The date lines are a little smaller than the rest. */
 const val LARGE_DATE_SCALE = 0.875f
 internal const val LARGE_PADDING_DP = 8f
+/** The padding above and below, inside the card of the coming moment. */
+internal const val LARGE_CARD_PADDING_DP = 4f
 private const val LARGE_FLOOR_SP = 1f
 private const val LARGE_SIZE_STEP_SP = 0.25f
 private const val LINE_EM = 1.25f
@@ -38,7 +40,8 @@ private fun blockDp(texts: LargeTexts, sp: Float, scale: Float, widthDp: Float, 
     val room = widthDp - 2 * LARGE_PADDING_DP
     fun height(chars: Int, size: Float) =
         if (chars == 0) 0f else hijriTextHeightDp(hijriTextLines(chars, size, scale, room), size, scale)
-    var total = height(texts.nextChars, sp * LARGE_NEXT_SCALE) + height(texts.countdownChars, sp)
+    var total = height(texts.nextChars, sp * LARGE_NEXT_SCALE) + height(texts.countdownChars, sp) +
+        2 * LARGE_CARD_PADDING_DP
     if (hijri) total += height(texts.hijriChars, sp * LARGE_DATE_SCALE)
     if (gregorian) total += height(texts.gregorianChars, sp * LARGE_DATE_SCALE)
     total += height(texts.fastingChars, sp * LARGE_DATE_SCALE)
@@ -82,6 +85,23 @@ private fun listDp(slots: List<WidgetSlot>, sp: Float, fontScale: Float, widthDp
     slots.sumOf {
         (if (it == WidgetSlot.MAKRUH) tallMakruhRowDp(sp, fontScale, widthDp) else tallRowDp(sp, fontScale)).toDouble()
     }.toFloat()
+
+/** Whether what [layout] shows still fits with its text at [sp], the coming moment staying on one line. */
+internal fun largeFits(
+    layout: LargeLayout, sp: Float, widthDp: Float, heightDp: Float, fontScale: Float, slots: List<WidgetSlot>,
+    texts: LargeTexts,
+): Boolean {
+    val s = fontScale.coerceAtLeast(1f)
+    if (texts.nextChars * CHAR_WIDTH_EM * sp * LARGE_NEXT_SCALE * s > widthDp - 2 * LARGE_PADDING_DP) return false
+    val shown = if (layout.fasting) texts else texts.copy(fastingChars = 0)
+    val block = blockDp(shown, sp, s, widthDp, layout.hijri, layout.gregorian)
+    val available = heightDp - 2 * LARGE_PADDING_DP
+    return when (layout.mode) {
+        LargeMode.SHORT -> block <= available
+        LargeMode.MEDIUM -> largeGridDp(slots, sp, s, widthDp)?.let { block + it <= available } ?: false
+        LargeMode.LARGE -> largeRowsFit(slots, sp, s, widthDp) && block + listDp(slots, sp, s, widthDp) <= available
+    }
+}
 
 /**
  * The layout for a widget [widthDp] by [heightDp] at the user's [fontScale]; [slots] are the [LARGE_ENTRIES] moments of

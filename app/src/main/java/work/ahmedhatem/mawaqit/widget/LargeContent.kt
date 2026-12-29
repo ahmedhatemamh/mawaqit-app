@@ -12,6 +12,8 @@ import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.background
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
@@ -62,19 +64,26 @@ internal fun LargeContent(
                 style = date.copy(color = GlanceTheme.colors.primary, fontWeight = FontWeight.Medium),
             )
         }
-        Text(
-            text = nextText,
-            modifier = GlanceModifier.fillMaxWidth(),
-            style = TextStyle(
-                color = GlanceTheme.colors.onSurface, fontSize = (layout.sp * LARGE_NEXT_SCALE).sp,
-                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-            ),
-        )
-        Text(
-            text = view.countdown,
-            modifier = GlanceModifier.fillMaxWidth(),
-            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = layout.sp.sp, textAlign = TextAlign.Center),
-        )
+        // The coming moment has a card of its own, as on the app's main screen (DEC-158).
+        Column(
+            modifier = GlanceModifier.fillMaxWidth().background(GlanceTheme.colors.secondaryContainer).cornerRadius(12.dp)
+                .padding(vertical = LARGE_CARD_PADDING_DP.dp),
+            horizontalAlignment = Alignment.Horizontal.CenterHorizontally,
+        ) {
+            Text(
+                text = nextText,
+                modifier = GlanceModifier.fillMaxWidth(),
+                style = TextStyle(
+                    color = GlanceTheme.colors.onSurface, fontSize = (layout.sp * LARGE_NEXT_SCALE).sp,
+                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                ),
+            )
+            Text(
+                text = view.countdown,
+                modifier = GlanceModifier.fillMaxWidth(),
+                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = layout.sp.sp, textAlign = TextAlign.Center),
+            )
+        }
         // The first entry is the passed one, the second the coming one.
         when (layout.mode) {
             LargeMode.SHORT -> Unit

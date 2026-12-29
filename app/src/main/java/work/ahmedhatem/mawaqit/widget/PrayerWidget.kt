@@ -70,16 +70,22 @@ class PrayerWidget : GlanceAppWidget() {
             val next = model.following.first()
             GlanceTheme {
                 when (shape) {
-                    PrayerShape.SMALL -> MonthSurface(style, null, fontScale) { SmallContent(it, next, texts.countdown) }
+                    PrayerShape.SMALL -> {
+                        val scale = smallScale(
+                            width, height, fontScale, next.slot.arabicName.length, next.timeText().length,
+                            view.countdown.length,
+                        )
+                        MonthSurface(style, null, fontScale) { SmallContent(it, next, texts.countdown, scale) }
+                    }
                     PrayerShape.STRIP -> MonthSurface(style, null, fontScale) { StripContent(it, model, fontScale, rightToLeft) }
                     PrayerShape.TALL -> {
                         // The text is sized to the width and height (decisions 134, 135): shrink before anything is cut
                         // off; the date line goes only as a last resort.
                         val isMakruh = (listOf(model.previous) + model.following).map { it.slot == WidgetSlot.MAKRUH }
-                        val layout = tallLayoutWithFasting(
-                            width, height, fontScale,
-                            dateChars = view.hijri?.length ?: 0, fastingChars = view.fasting?.length ?: 0, isMakruh = isMakruh,
-                        )
+                        val dateChars = view.hijri?.length ?: 0
+                        val fastingChars = view.fasting?.length ?: 0
+                        val fitted = tallLayoutWithFasting(width, height, fontScale, dateChars, fastingChars, isMakruh)
+                        val layout = grownTall(fitted, width, height, fontScale, dateChars, fastingChars, isMakruh)
                         MonthSurface(style, tallTopLine(layout, view.hijri?.length ?: 0), fontScale) {
                             TallContent(it, model, layout, view.hijri, view.fasting)
                         }
@@ -91,7 +97,9 @@ class PrayerWidget : GlanceAppWidget() {
                             view.hijri?.length ?: 0, view.gregorian.length, nextText.length, view.countdown.length,
                             view.fasting?.length ?: 0,
                         )
-                        val layout = largeLayout(width, height, fontScale, entries.map { it.slot }, lengths)
+                        val slots = entries.map { it.slot }
+                        val fitted = largeLayout(width, height, fontScale, slots, lengths)
+                        val layout = grownLarge(fitted, width, height, fontScale, slots, lengths)
                         MonthSurface(style, largeTopLine(layout, lengths), fontScale) {
                             LargeContent(it, view, layout, entries, nextText, rightToLeft)
                         }
