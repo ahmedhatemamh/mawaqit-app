@@ -8,7 +8,11 @@
     <string name="tab_alerts">التنبيهات</string>
     <string name="tab_settings">الإعدادات</string>
     <string name="alerts_title">التنبيهات</string>
-    <string name="alerts_explain">كل التنبيهات مقفولة لحد ما تشغّلها. لكل تنبيه أزرار «صليت» و«لم أصلِّ» و«إلغاء». الاختيار بيتحفظ لوحده.</string>
+    <string name="alerts_explain">كل التنبيهات مقفولة لحد ما تشغّلها. لكل تنبيه أزرار «صليت» و«لم أصلِّ» و«إلغاء». تنبيهات «بعد الأذان» و«قبل نهاية الوقت» بترن زي المنبه دقيقة. الاختيار بيتحفظ لوحده.</string>
+    <string name="alerts_sound">صوت التنبيه: %1$s</string>
+    <string name="alerts_sound_default">المنبه العادي</string>
+    <string name="alerts_no_picker">الموبايل مفيهوش قايمة نغمات.</string>
+    <string name="alerts_flash">الفلاش يومض مع الصوت</string>
     <string name="alerts_adhan_title">وقت الأذان</string>
     <string name="alerts_adhan_explain">بيشغّل الأذان في ميعاد الصلاة. لو الموبايل صامت أو على الهزاز هيهز بس.</string>
     <string name="alerts_after_title">بعد الأذان</string>

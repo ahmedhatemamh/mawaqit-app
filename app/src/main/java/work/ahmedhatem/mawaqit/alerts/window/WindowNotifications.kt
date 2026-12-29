@@ -55,14 +55,48 @@ object WindowNotifications {
         }
     }
 
-    /** False when the user has not allowed notifications: the caller reports it. */
-    fun show(context: Context, alert: FiredWindowAlert, now: Instant = Instant.now()): Boolean {
+    /** The channel used while the app plays the sound itself: same vibration, no sound of its own. */
+    fun liveChannelOf(side: AlertSide) = channelOf(side) + "_live"
+
+    private fun createLiveChannel(context: Context, side: AlertSide) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val name = manager.getNotificationChannel(channelOf(side)).name
+        manager.createNotificationChannel(
+            NotificationChannel(liveChannelOf(side), "$name (أثناء التشغيل)", NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(null, null)
+                enableVibration(true)
+                vibrationPattern = SilentBuzz.PATTERN
+            },
+        )
+    }
+
+    /**
+     * False when the user has not allowed notifications: the caller reports it. [play] starts the app's own sound and
+     * flash (DEC-155); when it cannot, the notification rings by its channel as before.
+     */
+    fun show(
+        context: Context,
+        alert: FiredWindowAlert,
+        now: Instant = Instant.now(),
+        flash: Boolean = false,
+        sound: String? = null,
+        play: (Context, FiredWindowAlert, Playback) -> Boolean = AlertPlayer::start,
+    ): Boolean {
         val manager = NotificationManagerCompat.from(context)
         if (!manager.areNotificationsEnabled()) return false
         createChannels(context)
         // A late ring whose next one is already past stays until the window ends.
         val expires = if (alert.expiresAtMillis > now.toEpochMilli()) alert.expiresAtMillis else alert.windowEndMillis
-        val notification = NotificationCompat.Builder(context, channelOf(alert.side))
+        val isNew = context.getSystemService(NotificationManager::class.java).activeNotifications
+            .none { it.tag == alert.tag && it.id == alert.notificationId }
+        val playback = if (isNew) AlertPlayer.plan(context, alert, flash, sound, expires - now.toEpochMilli()) else null
+        val playing = playback != null && play(context, alert, playback)
+        if (playing) createLiveChannel(context, alert.side)
+        // The same ring shown again while it plays stays on the channel it has.
+        val channel = context.getSystemService(NotificationManager::class.java).activeNotifications
+            .firstOrNull { it.tag == alert.tag && it.id == alert.notificationId }?.notification?.channelId
+            ?: if (playing) liveChannelOf(alert.side) else channelOf(alert.side)
+        val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(WindowTexts.title(alert))
             .setContentText(WindowTexts.body(alert, now))
@@ -72,13 +106,12 @@ object WindowNotifications {
             .setOnlyAlertOnce(true)
             .addExtras(Bundle().apply { putString(EXTRA_SIDE, alert.side.name) })
             .setTimeoutAfter((expires - now.toEpochMilli()).coerceAtLeast(1))
+            .setDeleteIntent(AlertPlayer.stopIntent(context, alert.tag))
             .apply { for (button in WindowButton.entries) addAction(0, button.label, buttonIntent(context, alert, button)) }
             .build()
         // Only the latest ring of a window stays. The same ring shown twice (app start and its own alarm) is left in place,
         // so it updates quietly instead of ringing again.
         cancel(context, alert.tag, keep = alert.notificationId)
-        val isNew = context.getSystemService(NotificationManager::class.java).activeNotifications
-            .none { it.tag == alert.tag && it.id == alert.notificationId }
         @Suppress("MissingPermission") // checked above with areNotificationsEnabled()
         manager.notify(alert.tag, alert.notificationId, notification)
         if (isNew) SilentBuzz.buzz(context, channelOf(alert.side))

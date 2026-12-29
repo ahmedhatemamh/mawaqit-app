@@ -24,6 +24,7 @@ import work.ahmedhatem.mawaqit.alerts.window.FiredWindowAlert
 import work.ahmedhatem.mawaqit.alerts.window.SystemWindowAlarmBackend
 import work.ahmedhatem.mawaqit.alerts.window.WindowAlarmReceiver
 import work.ahmedhatem.mawaqit.alerts.window.WindowButton
+import work.ahmedhatem.mawaqit.alerts.window.Playback
 import work.ahmedhatem.mawaqit.alerts.window.WindowNotifications
 import work.ahmedhatem.mawaqit.engine.alerts.AlertPrayer
 import work.ahmedhatem.mawaqit.engine.alerts.AlertSide
@@ -61,8 +62,20 @@ class WindowAlertsOnDeviceTest {
     }
 
     @Test
+    fun whileTheAppPlaysTheNotificationMakesNoSoundOfItsOwn() {
+        var asked: Playback? = null
+        assertTrue(WindowNotifications.show(context, alert, Instant.ofEpochMilli(now), flash = true) { _, _, p -> asked = p; true })
+        assertTrue("nothing to play", asked?.flash == true)
+        assertTrue("not shown", waitFor { shown().size == 1 })
+        val id = WindowNotifications.liveChannelOf(alert.side)
+        assertEquals(id, shown().single().notification.channelId)
+        assertEquals(null, notifications.getNotificationChannel(id).sound)
+    }
+
+    @Test
     fun eachSideHasItsOwnLoudChannelAndTheNotificationHasThreeButtons() {
-        assertTrue(WindowNotifications.show(context, alert, Instant.ofEpochMilli(now)))
+        // The path of a phone that refuses the player: the channel rings by itself.
+        assertTrue(WindowNotifications.show(context, alert, Instant.ofEpochMilli(now), play = { _, _, _ -> false }))
         for (id in listOf(WindowNotifications.AFTER_CHANNEL, WindowNotifications.BEFORE_CHANNEL)) {
             assertEquals(NotificationManager.IMPORTANCE_HIGH, notifications.getNotificationChannel(id).importance)
         }
