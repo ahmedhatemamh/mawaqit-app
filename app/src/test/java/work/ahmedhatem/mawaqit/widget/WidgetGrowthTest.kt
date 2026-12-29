@@ -44,8 +44,14 @@ class WidgetGrowthTest {
         assertTrue(stripFits(grown.cells, grown.sp, 400f, 160f, 1f, slots))
     }
 
-    @Test fun theSmallLookGrowsWithItsRoomAndNeverShrinks() {
-        assertEquals(1f, smallScale(70f, 70f, 1f, 6, 7, 14), 0.001f)
+    @Test fun theSmallLookShrinksWhenItIsTooHighForTheWidget() {
+        val atSmallest = smallScale(70f, 70f, 1f, 6, 7, 14)
+        assertTrue("did not shrink: $atSmallest", atSmallest < 1f)
+        val largeFont = smallScale(70f, 70f, 2f, 6, 7, 14)
+        assertEquals(0.6f, largeFont, 0.001f)
+    }
+
+    @Test fun theSmallLookGrowsWithItsRoom() {
         assertTrue(smallScale(220f, 140f, 1f, 6, 7, 14) > 1.3f)
         assertTrue(smallScale(2000f, 2000f, 1f, 6, 7, 14) <= 2.001f)
     }

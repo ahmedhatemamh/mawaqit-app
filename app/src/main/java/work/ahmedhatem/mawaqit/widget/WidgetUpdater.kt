@@ -10,6 +10,7 @@ import android.content.Intent
 import android.os.Build
 import android.util.Log
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -88,8 +89,8 @@ object WidgetUpdater {
      * again by `updateAll`, so the moment is written into the widget's state, which the drawing reads.
      */
     private suspend fun redraw(context: Context, widget: GlanceAppWidget) {
-        val manager = GlanceAppWidgetManager(context)
-        for (id in manager.getGlanceIds(widget.javaClass)) {
+        val receiver = if (widget is HijriWidget) HijriWidgetReceiver::class.java else LargeWidgetReceiver::class.java
+        for (id in placed(context, receiver)) {
             // One widget that cannot be written (for example, full storage) must not stop the others.
             try {
                 updateAppWidgetState(context, id) { it[TICK] = System.currentTimeMillis() }
@@ -100,6 +101,18 @@ object WidgetUpdater {
                 Log.e("WidgetUpdater", "Could not draw a widget again; the next alarm tries again", e)
             }
         }
+    }
+
+    /**
+     * The copies of [receiver]'s widget on a home screen, as the system knows them. Glance's own list of a widget's
+     * copies is not used: it is saved in the background, so just after an update that changed the receiver's widget
+     * (DEC-157) it can still be empty, and the alarm would be cancelled with a widget on screen.
+     */
+    private fun placed(context: Context, receiver: Class<out GlanceAppWidgetReceiver>): List<GlanceId> {
+        val manager = GlanceAppWidgetManager(context)
+        return AppWidgetManager.getInstance(context)
+            .getAppWidgetIds(ComponentName(context, receiver))
+            .map { manager.getGlanceIdBy(it) }
     }
 
     /** The start of the minute after [now]: the small widget counts minutes (DEC-064). */
@@ -134,8 +147,8 @@ object WidgetUpdater {
             val alarms = context.getSystemService(AlarmManager::class.java)
             val pending = pendingIntent(context)
             val manager = GlanceAppWidgetManager(context)
-            val prayer = manager.getGlanceIds(PrayerWidget::class.java)
-            val hasHijri = manager.getGlanceIds(HijriWidget::class.java).isNotEmpty()
+            val prayer = placed(context, LargeWidgetReceiver::class.java)
+            val hasHijri = placed(context, HijriWidgetReceiver::class.java).isNotEmpty()
             if (prayer.isEmpty() && !hasHijri) {
                 alarms.cancel(pending)
                 return@withLock
