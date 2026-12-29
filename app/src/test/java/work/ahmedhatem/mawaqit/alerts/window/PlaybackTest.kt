@@ -23,7 +23,8 @@ class PlaybackTest {
     @Test
     fun anAlertRingsForAMinuteAndTheAdhanOnceToItsEnd() {
         assertEquals(Playback("content://sound", loop = true, flash = false, millis = 60_000), plan(AlertSide.BEFORE))
-        assertEquals(Playback("content://sound", loop = false, flash = true, millis = 87_000), plan(AlertSide.ADHAN, flash = true))
+        assertEquals(Playback("content://sound", loop = false, flash = true, millis = 170_000), plan(AlertSide.ADHAN, flash = true))
+        assertEquals(87_000L, plan(AlertSide.ADHAN, ringer = AudioManager.RINGER_MODE_SILENT, flash = true)?.millis)
     }
 
     @Test

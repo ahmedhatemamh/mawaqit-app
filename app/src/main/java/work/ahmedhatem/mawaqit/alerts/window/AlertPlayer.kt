@@ -104,8 +104,8 @@ class AlertPlayer : Service() {
     }
 
     private fun play(sound: Uri, loop: Boolean) {
-        // A chosen sound that was deleted since must not leave the alert mute.
-        if (!start(sound, loop) && loop) start(defaultAlarm(this), loop)
+        // A chosen sound that cannot be opened any more must not leave the alert mute.
+        if (!start(sound, loop)) start(if (loop) defaultAlarm(this) else WindowNotifications.adhanSound(this), loop)
     }
 
     private fun start(sound: Uri, loop: Boolean): Boolean {
@@ -115,6 +115,8 @@ class AlertPlayer : Service() {
             next.setAudioAttributes(AudioAttributes.Builder().setUsage(usage).build())
             next.setDataSource(this, sound)
             next.isLooping = loop
+            // The adhan ends with its sound, and the flash with it (DEC-155).
+            if (!loop) next.setOnCompletionListener { stopSelf() }
             next.prepare()
             next.start()
             player = next
@@ -123,6 +125,8 @@ class AlertPlayer : Service() {
             Log.e(TAG, "The alert sound could not be played", e)
         } catch (e: SecurityException) {
             Log.e(TAG, "The alert sound could not be opened", e)
+        } catch (e: IllegalArgumentException) {
+            Log.e(TAG, "The alert sound's address is not valid", e)
         }
         next.release()
         return false
