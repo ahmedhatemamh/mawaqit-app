@@ -1,6 +1,6 @@
 package work.ahmedhatem.mawaqit.ui
 
-/** The look of the next-prayer card by Hijri month (DEC-025): four special months, the others stay as they are. */
+/** The look of the screen and the widgets by Hijri month (DEC-025, DEC-158): four special months, the others stay as they are. */
 enum class MonthStyle(val label: String?) {
     NORMAL(null),
     MUHARRAM("أول السنة الهجرية"),

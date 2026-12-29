@@ -31,8 +31,10 @@ class MonthStyleCardTest {
         for (special in listOf(1, 7, 9, 12)) {
             month = special
             compose.onNodeWithTag("month_style", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithTag("month_background", useUnmergedTree = true).assertIsDisplayed()
         }
         month = 2
         compose.onNodeWithTag("month_style", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("month_background", useUnmergedTree = true).assertDoesNotExist()
     }
 }
