@@ -24,7 +24,7 @@ class MonthSchemeTest {
             for (background in backgrounds) {
                 for (text in texts) {
                     val ratio = contrast(text, background)
-                    assertTrue("$style: $text on $background is $ratio", ratio >= 4.3f)
+                    assertTrue("$style: $text on $background is $ratio", ratio >= 4.5f)
                 }
             }
         }
