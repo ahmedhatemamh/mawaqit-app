@@ -3,6 +3,8 @@ package work.ahmedhatem.mawaqit.alerts
 import android.Manifest
 import android.app.NotificationManager
 import android.media.AudioAttributes
+import android.media.AudioManager
+import work.ahmedhatem.mawaqit.alerts.window.SilentBuzz
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -77,6 +79,16 @@ class WindowAlertsOnDeviceTest {
         assertEquals(WindowNotifications.adhanSound(context), channel.sound)
         assertEquals(AudioAttributes.USAGE_NOTIFICATION, channel.audioAttributes.usage)
         context.contentResolver.openAssetFileDescriptor(channel.sound, "r")!!.use { assertTrue(it.length > 1_000_000) }
+    }
+
+    @Test
+    fun onSilentTheAppAsksForTheVibrationItself() {
+        // Whether the motor really moves can only be felt on a phone; here: the call is reached without a missing permission.
+        WindowNotifications.createChannels(context)
+        val channel = WindowNotifications.ADHAN_CHANNEL
+        assertTrue(SilentBuzz.buzz(context, channel, AudioManager.RINGER_MODE_SILENT))
+        assertFalse(SilentBuzz.buzz(context, channel, AudioManager.RINGER_MODE_VIBRATE))
+        assertFalse(SilentBuzz.buzz(context, "no_such_channel", AudioManager.RINGER_MODE_SILENT))
     }
 
     private fun post(ring: FiredWindowAlert) {
