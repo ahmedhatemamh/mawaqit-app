@@ -21,7 +21,6 @@ import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
-import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
 import androidx.glance.LocalContext
@@ -71,7 +70,10 @@ class TallWidget : GlanceAppWidget() {
             }
             // Read at each redraw: a running session outlives a change of the font size.
             val fontScale = context.resources.configuration.fontScale
-            GlanceTheme { TallContent(model, fontScale, hijri, fasting) }
+            val style = remember(settings, tick) {
+                widgetMonthStyle(Instant.now(), settings) { HijriCalendar(hijriStore.loadMonths()) }
+            }
+            GlanceTheme { MonthSurface(style) { TallContent(it, model, fontScale, hijri, fasting) } }
         }
     }
 
@@ -81,7 +83,7 @@ class TallWidget : GlanceAppWidget() {
 }
 
 @Composable
-private fun TallContent(model: WidgetModel, fontScale: Float, hijri: String?, fasting: String?) {
+private fun TallContent(surface: GlanceModifier, model: WidgetModel, fontScale: Float, hijri: String?, fasting: String?) {
     // The text is sized to the width and height (decisions 134, 135): shrink before anything is cut off; the date line goes only as a last resort.
     val size = LocalSize.current
     val isMakruh = (listOf(model.previous) + model.following).map { it.slot == WidgetSlot.MAKRUH }
@@ -90,7 +92,7 @@ private fun TallContent(model: WidgetModel, fontScale: Float, hijri: String?, fa
         dateChars = hijri?.length ?: 0, fastingChars = fasting?.length ?: 0, isMakruh = isMakruh,
     )
     Column(
-        modifier = GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(16.dp).padding(8.dp),
+        modifier = surface.padding(8.dp),
         verticalAlignment = Alignment.Vertical.CenterVertically,
     ) {
         if (hijri != null && layout.dateSp != null) {

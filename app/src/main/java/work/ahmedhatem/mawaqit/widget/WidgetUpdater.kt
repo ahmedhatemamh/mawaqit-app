@@ -22,6 +22,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import work.ahmedhatem.mawaqit.engine.EgyptClock
+import work.ahmedhatem.mawaqit.engine.Prayer
+import work.ahmedhatem.mawaqit.engine.PrayerCalculator
 import work.ahmedhatem.mawaqit.settings.settingsStore
 
 /**
@@ -130,10 +133,11 @@ object WidgetUpdater {
 
     /**
      * The moment of the next alarm. The Hijri widget only needs midnight, so with no [model] (none but the Hijri widget
-     * placed) it is Cairo midnight; otherwise it is [nextRefresh].
+     * placed) it is Cairo midnight, or [maghrib] when the month's look may turn then (DEC-124); otherwise [nextRefresh].
      */
-    fun nextAlarm(model: WidgetModel?, now: Instant, small: Boolean): Instant =
-        if (model == null) WidgetModel.nextMidnight(now) else nextRefresh(model, now, small)
+    fun nextAlarm(model: WidgetModel?, now: Instant, small: Boolean, maghrib: Instant? = null): Instant =
+        if (model != null) nextRefresh(model, now, small)
+        else listOfNotNull(WidgetModel.nextMidnight(now), maghrib?.takeIf { it > now }).min()
 
     /** Serializes [scheduleNext]: a late call must not write its alarm from widget state read before another call ran. */
     private val scheduleLock = Mutex()
@@ -163,7 +167,15 @@ object WidgetUpdater {
                 WidgetModel.build(now, settings.place.latitude, settings.place.longitude, settings.makruhMinutes)
             } else null
             // The small and large widgets count the minutes left (decisions 64 and 136).
-            val at = nextAlarm(model, now, hasSmall || hasLarge).toEpochMilli()
+            val maghrib = if (model == null) {
+                val settings = settingsStore(context).settings.first()
+                if (settings.monthStyle) {
+                    val today = EgyptClock.localDateTime(now).toLocalDate()
+                    val minute = PrayerCalculator.timesFor(today, settings.place.latitude, settings.place.longitude)[Prayer.MAGHRIB]
+                    EgyptClock.toInstant(today.atStartOfDay().plusMinutes(minute.toLong()))
+                } else null
+            } else null
+            val at = nextAlarm(model, now, hasSmall || hasLarge, maghrib).toEpochMilli()
             val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
             if (exact) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
             else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)

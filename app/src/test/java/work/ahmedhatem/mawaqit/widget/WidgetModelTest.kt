@@ -201,6 +201,9 @@ class WidgetModelTest {
         val now = at(day, 22, 30)
         val model = build(now)
         assertEquals(WidgetModel.nextMidnight(now), WidgetUpdater.nextAlarm(null, now, small = false))
+        // With the month's look on, the Hijri widget also draws at a coming Maghrib, never at a passed one.
+        assertEquals(now.plusSeconds(60), WidgetUpdater.nextAlarm(null, now, small = false, maghrib = now.plusSeconds(60)))
+        assertEquals(WidgetModel.nextMidnight(now), WidgetUpdater.nextAlarm(null, now, small = false, maghrib = now))
         assertEquals(WidgetModel.refreshAt(model, now), WidgetUpdater.nextAlarm(model, now, small = false))
         assertEquals(WidgetUpdater.nextMinuteStart(now), WidgetUpdater.nextAlarm(model, now, small = true))
     }
