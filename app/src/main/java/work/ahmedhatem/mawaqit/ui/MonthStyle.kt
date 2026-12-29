@@ -1,7 +1,5 @@
 package work.ahmedhatem.mawaqit.ui
 
-import work.ahmedhatem.mawaqit.engine.HijriDate
-
 /** The look of the next-prayer card by Hijri month (DEC-025): four special months, the others stay as they are. */
 enum class MonthStyle(val label: String?) {
     NORMAL(null),
@@ -19,12 +17,6 @@ enum class MonthStyle(val label: String?) {
             9 -> RAMADAN
             12 -> DHUL_HIJJAH
             else -> NORMAL
-        }
-
-        /** When today may belong to either of two months with different looks, neither is claimed. */
-        fun of(hijri: HijriDate, other: HijriDate?): MonthStyle {
-            val style = of(hijri.month)
-            return if (other != null && of(other.month) != style) NORMAL else style
         }
     }
 }
