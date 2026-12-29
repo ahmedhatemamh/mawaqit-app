@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -27,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -110,7 +112,21 @@ fun MawaqitRoot(store: SettingsStore, hijriStore: HijriStore) {
         value = withContext(Dispatchers.IO) { hijriStore.state() }
     }
 
+    // The month's look covers every screen (DEC-159): the live day's month, or the chosen day's while it is shown.
+    val style = remember(now, settings, calendar, chosenDay, tab) {
+        val current = settings
+        val hijri = calendar
+        val chosen = chosenDay
+        if (current == null || hijri == null || !current.monthStyle) MonthStyle.NORMAL
+        else MonthStyle.of(
+            if (tab == Tab.TODAY && chosen != null) TodayModel.forDate(java.time.LocalDate.ofEpochDay(chosen), current, hijri).lookMonth
+            else TodayModel.build(now, current, hijri).lookMonth,
+        )
+    }
+
+    MonthBackground(style) {
     Scaffold(
+        containerColor = if (style == MonthStyle.NORMAL) MaterialTheme.colorScheme.background else Color.Transparent,
         bottomBar = {
             NavigationBar {
                 for (t in Tab.entries) {
@@ -182,5 +198,6 @@ fun MawaqitRoot(store: SettingsStore, hijriStore: HijriStore) {
                 onDismiss = { searching = false },
             )
         }
+    }
     }
 }
