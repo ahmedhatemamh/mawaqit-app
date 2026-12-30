@@ -54,7 +54,10 @@ object PrayerCalculator {
             "coordinates are outside Egypt: $latitude, $longitude"
         }
         val offset = EgyptDst.offsetFor(date)
-        val exact = compute(date, latitude, longitude, offset.hours)
+        // The tables moved some cities in 2027 (DEC-163). Only a city's own point is replaced; a located point is kept.
+        val (lat, lon) = Cities.movedPoints[latitude to longitude]?.takeIf { date.year >= Cities.MOVED_FROM_YEAR }
+            ?: (latitude to longitude)
+        val exact = compute(date, lat, lon, offset.hours)
         return DayTimes(date, exact, offset.hours, offset.confirmed)
     }
 
