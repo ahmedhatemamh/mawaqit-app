@@ -180,10 +180,7 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, modifier: Modifier 
         Text(stringResource(R.string.settings_widgets), style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for ((widget, label) in listOf(
-                PinnableWidget.SMALL to R.string.settings_add_small_widget,
-                PinnableWidget.TALL to R.string.settings_add_tall_widget,
-                PinnableWidget.STRIP to R.string.settings_add_strip_widget,
-                PinnableWidget.LARGE to R.string.settings_add_large_widget,
+                PinnableWidget.PRAYER to R.string.settings_add_prayer_widget,
             )) {
                 OutlinedButton(
                     onClick = {

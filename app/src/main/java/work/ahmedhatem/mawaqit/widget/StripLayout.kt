@@ -54,6 +54,10 @@ private fun fits(slots: List<WidgetSlot>, sp: Float, fontScale: Float, widthDp: 
     return 2 * STRIP_PADDING_DP + 2 * STRIP_CELL_PADDING_DP + lines * 1.25f * sp * fontScale <= heightDp
 }
 
+/** Whether [cells] cells of a strip hold their text at [sp] (see [stripLayout]). */
+internal fun stripFits(cells: Int, sp: Float, widthDp: Float, heightDp: Float, fontScale: Float, slots: List<WidgetSlot>) =
+    fits(if (cells == 1) slots.drop(1).take(1) else slots.take(cells), sp, fontScale.coerceAtLeast(1f), widthDp, heightDp)
+
 /**
  * The text size and number of cells for a strip [widthDp] wide and [heightDp] high at the user's [fontScale].
  * [slots] are the passed moment then the coming ones, in order.

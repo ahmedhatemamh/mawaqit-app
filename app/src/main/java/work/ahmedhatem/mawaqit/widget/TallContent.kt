@@ -40,58 +40,8 @@ import work.ahmedhatem.mawaqit.ui.ArabicFormat
 fun WidgetEntry.timeText(): String =
     if (untilMinute == null) ArabicFormat.time(minute) else "${ArabicFormat.time(minute)} - ${ArabicFormat.time(untilMinute)}"
 
-/** W4: the moment that passed, then the next six, drawn from the clock at the time the system asks. */
-class TallWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Exact
-
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        // Set the alarm of the next moment now: the system asks for a first drawing when the widget is added.
-        WidgetUpdater.scheduleNext(context)
-        val store = settingsStore(context)
-        val first = store.settings.first()
-        val estimated = context.getString(R.string.uncertain_hijri)
-        val hijriStore = HijriSyncWorker.store(context)
-        provideContent {
-            // A running session is not started again by an update: the saved settings arrive as a flow, and the clock
-            // moment arrives as a changed state value (see WidgetUpdater.redraw), so each redraw builds its own model.
-            val settings by store.settings.collectAsState(first)
-            val tick = currentState<Preferences>()[WidgetUpdater.TICK]
-            val model = remember(settings, tick) {
-                WidgetModel.build(Instant.now(), settings.place.latitude, settings.place.longitude, settings.makruhMinutes)
-            }
-            // Read again at each redraw (midnight, a prayer moment, a finished sync): the stored months may have changed.
-            val hijri = remember(tick) {
-                runCatching { WidgetModel.hijriText(HijriCalendar(hijriStore.loadMonths()), Instant.now(), estimated) }
-                    .onFailure { android.util.Log.e("TallWidget", "Could not build the Hijri date line", it) }
-                    .getOrNull()
-            }
-            val fasting = remember(settings, tick) {
-                WidgetFasting.line(context, Instant.now(), settings) { HijriCalendar(hijriStore.loadMonths()) }
-            }
-            // Read at each redraw: a running session outlives a change of the font size.
-            val fontScale = context.resources.configuration.fontScale
-            val style = remember(settings, tick) {
-                widgetMonthStyle(Instant.now(), settings) { HijriCalendar(hijriStore.loadMonths()) }
-            }
-            // The text is sized to the width and height (decisions 134, 135): shrink before anything is cut off; the date line goes only as a last resort.
-            val size = LocalSize.current
-            val isMakruh = (listOf(model.previous) + model.following).map { it.slot == WidgetSlot.MAKRUH }
-            val layout = tallLayoutWithFasting(
-                size.width.value, size.height.value, fontScale,
-                dateChars = hijri?.length ?: 0, fastingChars = fasting?.length ?: 0, isMakruh = isMakruh,
-            )
-            val top = tallTopLine(layout, hijri?.length ?: 0)
-            GlanceTheme { MonthSurface(style, top, fontScale) { TallContent(it, model, layout, hijri, fasting) } }
-        }
-    }
-
-    override suspend fun onDelete(context: Context, glanceId: GlanceId) {
-        WidgetUpdater.scheduleNext(context)
-    }
-}
-
 @Composable
-private fun TallContent(surface: GlanceModifier, model: WidgetModel, layout: TallLayout, hijri: String?, fasting: String?) {
+internal fun TallContent(surface: GlanceModifier, model: WidgetModel, layout: TallLayout, hijri: String?, fasting: String?) {
     Column(
         modifier = surface.padding(8.dp),
         verticalAlignment = Alignment.Vertical.CenterVertically,

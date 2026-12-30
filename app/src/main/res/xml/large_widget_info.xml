@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The large widget (decision 136): resizable, never smaller than 250x110 dp. An alarm redraws it every minute for the countdown (WidgetUpdater), never the periodic update. -->
+<!-- The prayer widget (DEC-157): one widget resized from 70x70 dp up, its look following its size (prayerShape). An alarm redraws it (WidgetUpdater), never the periodic update. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:description="@string/widget_large_description"
+    android:description="@string/widget_prayer_description"
     android:minWidth="250dp"
     android:minHeight="110dp"
-    android:minResizeWidth="250dp"
-    android:minResizeHeight="110dp"
+    android:minResizeWidth="70dp"
+    android:minResizeHeight="70dp"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="4"
     android:targetCellHeight="3"
     android:updatePeriodMillis="0"
-    android:widgetCategory="home_screen"
+    android:widgetCategory="home_screen|keyguard"
     android:initialLayout="@layout/glance_default_loading_layout" />
