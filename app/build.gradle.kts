@@ -12,7 +12,8 @@ android {
         applicationId = "work.ahmedhatem.mawaqit"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
+        // Every CI run gets a higher number, so a newer APK installs over an older one (DEC-165). Local builds stay at 1.
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
         // The commit this build was made from: GitHub Actions sets GITHUB_SHA by itself, a local build says "dev" (DEC-122).
         val commit = System.getenv("GITHUB_SHA")?.takeIf { Regex("[0-9a-f]{7,40}").matches(it) }?.take(7) ?: "dev"
@@ -20,9 +21,25 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // The release key exists only in GitHub Secrets; the workflow writes it to a temporary file (DEC-165).
+    // Without these variables (local builds, pull requests) the release APK is left unsigned.
+    val keystorePath = System.getenv("MAWAQIT_KEYSTORE_FILE")
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("MAWAQIT_KEYSTORE_PASSWORD")
+                keyAlias = "mawaqit"
+                // A PKCS12 keystore uses one password for the store and the key.
+                keyPassword = System.getenv("MAWAQIT_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
